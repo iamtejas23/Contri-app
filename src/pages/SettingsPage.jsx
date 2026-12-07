@@ -23,6 +23,7 @@ import { getDisplayName } from '../lib/utils'
 import { openCreatorLink, openExternalLink, CREATOR_URL, GITHUB_URL } from '../lib/creatorLink'
 import { isNotificationSoundEnabled, persistNotificationSoundPreference } from '../lib/notificationSound'
 import { syncOwnPushSoundPreference } from '../services/pushNotifications'
+import { DeleteAccountDialog } from '../components/settings/DeleteAccountDialog'
 import { DeleteGuestAccountDialog } from '../components/settings/DeleteGuestAccountDialog'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -224,7 +225,7 @@ export const SettingsPage = () => {
             </Button>
           </div>
         </Card>
-        {user?.isAnonymous ? <DeleteGuestAccountDialog user={user} /> : null}
+        {user?.isAnonymous ? <DeleteGuestAccountDialog user={user} /> : (user ? <DeleteAccountDialog user={user} /> : null)}
       </section>
 
       <section aria-labelledby="settings-information" className="space-y-3">

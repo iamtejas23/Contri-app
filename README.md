@@ -22,7 +22,7 @@ A standalone, dependency-free GitHub Pages site lives in [`docs/`](./docs/). It 
 | Notifications | Expense notifications appear in the in-app notification center while the app is running. Background Android push notifications are not implemented. |
 | Profile and settings | Edit a display name, photo URL, and UPI ID; choose light, dark, or system appearance. Theme preference is stored on the current device. |
 | Sharing and exports | Share trip invites and balance summaries through WhatsApp; export an expense CSV or trip-summary PDF. Android exports use the native share sheet. |
-| Receipt images | Existing `receiptURL` links remain supported. On trips created by the verified `tsmane8787@gmail.com` account, that account can upload private JPEG/PNG/WebP receipts to Supabase Storage. Current trip members can request short-lived signed previews/downloads. |
+| Receipt images | Existing `receiptURL` links remain supported. The trip creator (signed in with a verified, non-guest account) can upload private JPEG/PNG/WebP receipts to Supabase Storage and may allow other members to upload. Current trip members can request short-lived signed previews/downloads. |
 | Receipt scanning | OCR reads a selected receipt image on-device and suggests text/amounts. Tesseract.js is loaded from a CDN, so scanning needs network access to load the scanner. Scanning does not upload the scanned image. |
 
 These are capabilities present in the application code, not a claim that a production Firebase project is configured or that every feature has been manually verified on a device.

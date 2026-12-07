@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0A0E1A">
+    <meta name="description" content="How to delete your Contri account and what data is deleted or kept.">
+    <link rel="canonical" href="https://contri.cloudgrains.com/delete-account.html">
+    <link rel="icon" type="image/png" href="./contri-icon.png">
+    <title>Delete your Contri account</title>
+    <style>
+      :root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --bg: #f8fafc; --card: #ffffff; --line: #e2e8f0; --teal: #0f8f83; }
+      @media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --bg: #0a0e1a; --card: #111827; --line: #1f2937; --teal: #2dd4bf; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+      main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+      a { color: var(--teal); }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--ink); }
+      .brand img { width: 36px; height: 36px; border-radius: 10px; }
+      h1 { font-size: 1.9rem; line-height: 1.2; margin: 28px 0 8px; }
+      h2 { font-size: 1.2rem; margin: 0 0 8px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 20px; }
+      .muted { color: var(--muted); }
+      ol, ul { padding-left: 1.3rem; }
+      li + li { margin-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="./"><img src="./contri-icon.png" alt="" aria-hidden="true"><span>contri.</span></a>
+      <h1>Delete your Contri account</h1>
+      <p class="muted">Contri — Trip Expense Sharing (Android package <code>com.contriapp.mobile</code>). You can delete your account yourself at any time, from the Android app or the web app.</p>
+
+      <section class="card" aria-labelledby="steps">
+        <h2 id="steps">How to delete your account</h2>
+        <ol>
+          <li>Open the Contri Android app, or sign in at <a href="https://contri-app.vercel.app/settings">contri-app.vercel.app/settings</a> with the same Google account.</li>
+          <li>Go to <strong>Settings → Delete account</strong> (guest accounts: <strong>Delete guest account</strong>).</li>
+          <li>Type <strong>DELETE</strong> and confirm with Google when asked.</li>
+        </ol>
+        <p class="muted">If you are the only admin of a trip that has other members, make another member an admin first, so the trip is not left without one.</p>
+      </section>
+
+      <section class="card" aria-labelledby="deleted">
+        <h2 id="deleted">What is deleted</h2>
+        <ul>
+          <li>Your sign-in account.</li>
+          <li>Your profile: name, email address, photo and UPI ID.</li>
+          <li>Your in-app notifications and push-notification registrations.</li>
+          <li>Your invite-by-email entry, so other people can no longer find you by email.</li>
+          <li>Your name, email, photo and UPI ID in shared trips, which are replaced with “Deleted user”.</li>
+        </ul>
+        <p class="muted">Deletion happens immediately when you confirm.</p>
+      </section>
+
+      <section class="card" aria-labelledby="kept">
+        <h2 id="kept">What is kept, and why</h2>
+        <p>Shared trips belong to every member. To keep other members' balances correct, these shared records are kept, without your name or contact details:</p>
+        <ul>
+          <li>Expenses, settlements and advance contributions you created or took part in.</li>
+          <li>Receipt images attached to shared expenses.</li>
+          <li>The trip itself and its route.</li>
+        </ul>
+        <p class="muted">A trip admin can remove a trip's shared records with the app's “Clear trip data” or “Delete trip” options.</p>
+      </section>
+
+      <section class="card" aria-labelledby="help">
+        <h2 id="help">Can't sign in?</h2>
+        <p>If you can no longer sign in, contact the developer at the support email address shown on Contri's Google Play listing. Send your request from the email address on the account. We will confirm your identity before deleting anything.</p>
+      </section>
+    </main>
+  </body>
+</html>

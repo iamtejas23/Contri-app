@@ -45,7 +45,7 @@ android {
 }
 
 tasks.configureEach { task ->
-    if (task.name in ['validateSigningRelease', 'packageRelease', 'assembleRelease']) {
+    if (task.name in ['validateSigningRelease', 'packageRelease', 'assembleRelease', 'signReleaseBundle', 'bundleRelease']) {
         task.doFirst {
             if (!hasReleaseSigning) {
                 throw new GradleException('Release signing is not configured. Provide ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD.')

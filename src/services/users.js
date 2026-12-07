@@ -1,25 +1,16 @@
 import { updateProfile } from 'firebase/auth'
-import { collection, doc, getDocs, query, setDoc, where } from 'firebase/firestore'
+import { doc, setDoc } from 'firebase/firestore'
 
 import { auth, db } from '../firebase/config'
 import { notifyFirebaseError } from '../lib/errors'
+import { findUserByLookupEmail, publishUserLookup } from '../lib/userLookup.js'
 import { syncTripMemberProfile } from './memberProfiles.js'
 
 export const findUserByEmail = async (email) => {
   try {
-    const snapshot = await getDocs(
-      query(collection(db, 'users'), where('email', '==', email.trim().toLowerCase())),
-    )
-
-    if (snapshot.empty) {
-      return null
-    }
-
-    const userDoc = snapshot.docs[0]
-    return {
-      uid: userDoc.id,
-      ...userDoc.data(),
-    }
+    // Exact-address lookup through the invite index. User profiles themselves
+    // are private, so registered users cannot enumerate names, emails or UPI IDs.
+    return await findUserByLookupEmail({ database: db, email })
   } catch (error) {
     notifyFirebaseError(error, 'We could not look up that user.')
     throw error
@@ -51,6 +42,13 @@ export const updateUserProfileDoc = async ({ uid, name, photoURL = '', upiId = '
     }
 
     await syncTripMemberProfile({ database: db, uid, name: safeName, photoURL, upiId: safeUpi })
+    if (auth.currentUser?.uid === uid) {
+      try {
+        await publishUserLookup({ database: db, user: auth.currentUser, name: safeName, photoURL })
+      } catch {
+        // The invite index is refreshed again on the next sign-in.
+      }
+    }
   } catch (error) {
     notifyFirebaseError(error, 'We could not save your profile changes.')
     throw error

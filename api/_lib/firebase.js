@@ -183,8 +183,18 @@ export const assertTripMember = (trip, uid) => {
   }
 }
 
+// The trip creator, signed in with a verified non-guest account, owns receipt
+// settings for that trip. No individual account is hard-coded.
+export const isVerifiedTripCreator = (trip, identity) => Boolean(
+  trip?.createdBy
+  && identity?.uid
+  && trip.createdBy === identity.uid
+  && identity.isAnonymous !== true
+  && identity.emailVerified === true,
+)
+
 export const assertAuthorizedCreator = (trip, identity) => {
-  if (identity.email !== 'tsmane8787@gmail.com' || !identity.emailVerified || !trip?.createdBy || trip.createdBy !== identity.uid) {
+  if (!isVerifiedTripCreator(trip, identity)) {
     throw Object.assign(new Error('Receipt uploads are only available to the verified trip creator account.'), { statusCode: 403, code: 'TRIP_AUTHORIZATION_FAILED' })
   }
 }
@@ -196,7 +206,7 @@ export const assertCanUploadReceipt = (trip, identity) => {
   if (identity.isAnonymous || !isCurrentMember) {
     throw Object.assign(new Error('Only current, non-guest trip members can upload receipts.'), { statusCode: 403, code: 'TRIP_AUTHORIZATION_FAILED' })
   }
-  if (identity.uid === trip.createdBy && identity.email === 'tsmane8787@gmail.com' && identity.emailVerified) return
+  if (isVerifiedTripCreator(trip, identity)) return
   // receiptViewerIds is a viewing grant only. A stored members[].isGuest value is
   // not an upload denial; anonymous tokens are rejected above. Missing flag fails closed.
   if (trip.allowMemberReceiptUploads !== true) {

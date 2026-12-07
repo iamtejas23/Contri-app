@@ -130,7 +130,7 @@ const createStorage = () => ({
 
 before(async () => {
   storedObjects = new Map()
-  creator = await makeUser('tsmane8787@gmail.com', true)
+  creator = await makeUser('trip-creator@example.test', true)
   member = await makeUser('trip-member@example.test', true)
   outsider = await makeUser('outsider@example.test', true)
   guest = await makeAnonymousUser()

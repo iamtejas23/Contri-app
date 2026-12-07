@@ -30,7 +30,7 @@ The default Android API origin is `https://contri-app.vercel.app`. `VITE_RECEIPT
 
 ## Authorization and stored data
 
-- Upload is allowed only when the server-verified Firebase identity has verified email `tsmane8787@gmail.com`, its UID matches the trip's stored `createdBy`, and the expense exists. Client-supplied UID, email, path and ownership claims are ignored. The server chooses the random object path and issues a token with overwrite disabled.
+- Upload is allowed when the server-verified Firebase identity is a non-guest account with a verified email whose UID matches the trip's stored `createdBy` (or, when the creator enables member uploads, any current non-guest member), and the expense exists. Client-supplied UID, email, path and ownership claims are ignored. The server chooses the random object path and issues a token with overwrite disabled.
 - The bucket must enforce the 5 MB limit and MIME allowlist. The upload API checks the file type and declared size before issuing the token; the bucket is authoritative for the actual upload.
 - Viewing requires the caller's current `memberIds` membership (or `createdBy`) under the existing Firestore rules, and the exact Supabase object metadata must be attached to that trip expense. The function returns 2-minute signed view and download URLs. Those URLs are bearer links while valid, so do not persist or share them.
 - Deletion requires trip admin authorization and an attached Supabase receipt object. The client removes only that receipt's metadata key after the object deletion succeeds. The trip, expense financial fields, and other receipt entries are untouched.
@@ -43,7 +43,7 @@ Use a disposable Supabase project/bucket and Firebase Auth/Firestore Emulator da
 
 1. Configure the disposable bucket as private with its size/MIME restrictions.
 2. Set the environment variables above in a local Vercel Function environment. Do not include the service-role key in Vite variables.
-3. Sign in as a verified test identity representing `tsmane8787@gmail.com`, create an emulator trip whose `createdBy` is that test UID, and attach a test expense.
+3. Sign in as a verified (non-guest) test identity, create an emulator trip whose `createdBy` is that test UID, and attach a test expense.
 4. Upload one JPEG, PNG and WebP. Confirm each appears in the private bucket and that the expense's existing `receiptFiles` map contains only provider, bucket, opaque path, safe display name, MIME, size and upload time. Confirm the object has no public URL access.
 5. Sign in as a different trip member. Confirm the member endpoint returns temporary signed URLs and the file can be viewed/downloaded. Wait past the URL expiry and confirm the old URL no longer works; request a fresh one through Contri.
 6. Test an outsider, an unverified identity, a non-owner uploader, a member attempting deletion, invalid Firebase token, wrong trip/expense, unsupported MIME and over-limit file. Each must be denied before storage access or rejected by the private bucket.

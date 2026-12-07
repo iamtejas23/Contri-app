@@ -52,6 +52,7 @@ import { useTripData } from '../hooks/useTripData'
 import { createExpense, deleteExpense, updateExpense } from '../services/expenses'
 import { createSettlement, deleteSettlement, updateSettlement, updateSettlementManagementPermission } from '../services/settlements'
 import { findUserByEmail } from '../services/users'
+import { isVerifiedTripCreator } from '../lib/receiptPermissions'
 import { recordTripAdvance, replaceTripAdvance, reverseTripAdvance } from '../services/advances'
 import { deleteTrip, inviteMemberToTrip, updateReceiptUploadPermission, updateReceiptViewPermission, updateTrip, updateTripMemberRole } from '../services/trips'
 import { clearTripDataFromDatabase } from '../services/clearTripData'
@@ -141,14 +142,7 @@ export const TripPage = () => {
   const settlementManagerIds = Array.isArray(trip?.settlementManagerIds) ? trip.settlementManagerIds : EMPTY_MEMBERS
   const receiptViewerIds = Array.isArray(trip?.receiptViewerIds) ? trip.receiptViewerIds : EMPTY_MEMBERS
   const canManageSettlements = canManageTripSettlements(trip, user?.uid)
-  const canManageReceiptPermission = Boolean(
-    canManageTrip
-      && user?.uid
-      && !user.isAnonymous
-      && user.emailVerified === true
-      && user.email?.trim().toLowerCase() === 'tsmane8787@gmail.com'
-      && trip?.createdBy === user.uid,
-  )
+  const canManageReceiptPermission = Boolean(canManageTrip && isVerifiedTripCreator(trip, user))
   const inviteOrigin = Capacitor.isNativePlatform()
     ? (import.meta.env.VITE_MOBILE_AUTH_URL || 'https://contri-app.vercel.app')
     : window.location.origin
@@ -236,7 +230,7 @@ export const TripPage = () => {
       const invitedUser = await findUserByEmail(inviteEmail)
 
       if (!invitedUser) {
-        toast.error('That email is not registered in Contri-app yet.')
+        toast.error('No Contri account found for that email. Ask them to sign in to the latest Contri app with Google, or share the invite link.')
         return
       }
 

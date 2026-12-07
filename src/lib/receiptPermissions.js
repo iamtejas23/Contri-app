@@ -40,12 +40,21 @@ export const canViewTripReceipts = (trip, identity) => {
   return getReceiptViewerIds(trip).includes(uid)
 }
 
+// Mirrors the server and Firestore rule: the trip creator on a verified,
+// non-guest account controls receipts. No individual account is hard-coded.
+export const isVerifiedTripCreator = (trip, identity) => Boolean(
+  trip?.createdBy
+  && identity?.uid
+  && trip.createdBy === identity.uid
+  && identity.isAnonymous !== true
+  && identity.emailVerified === true,
+)
+
 // Upload does not use receiptViewerIds or the stored member isGuest flag.
 // Anonymous Firebase sessions stay denied. A signed-in member is allowed when
 // the trip flag is on, even if an older trip record still says isGuest.
 export const canUploadTripReceipts = (trip, identity) => {
   if (!isActiveTripParticipant(trip, identity) || identity?.isAnonymous === true) return false
-  const email = identity.email?.trim().toLowerCase()
-  if (identity.uid === trip.createdBy && email === 'tsmane8787@gmail.com' && identity.emailVerified === true) return true
+  if (isVerifiedTripCreator(trip, identity)) return true
   return trip.allowMemberReceiptUploads === true
 }

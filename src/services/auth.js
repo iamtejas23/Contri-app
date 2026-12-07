@@ -20,6 +20,7 @@ import { createGuestSession } from '../lib/guestAuth'
 import { getDisplayName } from '../lib/utils'
 import { getGooglePhotoURL, hasGoogleProvider } from '../lib/googleProfile.js'
 import { syncTripMemberProfile } from './memberProfiles.js'
+import { publishUserLookup } from '../lib/userLookup.js'
 
 const ensureUserProfileOnce = async (user) => {
   const userRef = doc(db, 'users', user.uid)
@@ -67,6 +68,19 @@ const ensureUserProfileOnce = async (user) => {
           ? { isGuest: Boolean(profileUser.isAnonymous) }
           : {}),
       })
+    }
+
+    // Keep the invite-by-email index current for verified, non-guest accounts.
+    // Failure here must never block sign-in.
+    try {
+      await publishUserLookup({
+        database: db,
+        user: profileUser,
+        name: displayName,
+        photoURL: googlePhotoURL || snapshot.data()?.photoURL || profileUser.photoURL || '',
+      })
+    } catch {
+      // Retried on the next sign-in or profile save.
     }
 
     // Sync only this authenticated user's embedded member entries. The query

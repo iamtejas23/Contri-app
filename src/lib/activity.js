@@ -22,7 +22,9 @@ export const createActivityPayload = ({ type, actor, message, meta = {} }) => ({
 })
 
 export const getActivityText = (activity, membersMap, currency) => {
-  const actorName = activity.actorName || membersMap?.[activity.actorUid]?.name || 'Someone'
+  // Prefer the trip roster (each member controls only their own entry) over the
+  // self-reported actorName stored on the activity document.
+  const actorName = membersMap?.[activity.actorUid]?.name || activity.actorName || 'Someone'
   const amount = activity.meta?.amount ? formatCurrency(activity.meta.amount, currency) : null
 
   if (activity.message) {

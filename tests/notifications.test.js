@@ -602,14 +602,14 @@ test('trip metadata and member role updates are limited to admins and preserve m
   }))
 })
 
-test('only the verified authorized trip creator can change receipt upload permissions', async () => {
+test('only the verified (non-guest) trip creator can change receipt upload permissions', async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     await updateDoc(doc(context.firestore(), 'trips', tripId), {
       adminIds: ['member-a', 'member-b'],
     })
   })
   const verifiedCreatorDb = environment.authenticatedContext(actor.uid, {
-    email: 'tsmane8787@gmail.com',
+    email: 'creator@example.test',
     email_verified: true,
   }).firestore()
   const ordinaryAdminDb = environment.authenticatedContext('member-b', {
@@ -632,15 +632,23 @@ test('only the verified authorized trip creator can change receipt upload permis
     updatedAt: serverTimestamp(),
   }))
   await assertFails(updateDoc(doc(environment.authenticatedContext(actor.uid, {
-    email: 'tsmane8787@gmail.com', email_verified: false,
+    email: 'creator@example.test', email_verified: false,
   }).firestore(), 'trips', tripId), {
     allowMemberReceiptUploads: false,
     updatedAt: serverTimestamp(),
   }))
+  // A guest session for the creator uid is refused even with a verified flag.
   await assertFails(updateDoc(doc(environment.authenticatedContext(actor.uid, {
-    email: 'other@example.test', email_verified: true,
+    email: 'creator@example.test', email_verified: true, firebase: { sign_in_provider: 'anonymous' },
   }).firestore(), 'trips', tripId), {
     allowMemberReceiptUploads: false,
+    updatedAt: serverTimestamp(),
+  }))
+  // Authorization follows trip ownership, not a specific hard-coded address.
+  await assertSucceeds(updateDoc(doc(environment.authenticatedContext(actor.uid, {
+    email: 'other@example.test', email_verified: true,
+  }).firestore(), 'trips', tripId), {
+    allowMemberReceiptUploads: true,
     updatedAt: serverTimestamp(),
   }))
   await assertFails(updateDoc(ref, {
@@ -732,7 +740,7 @@ test('a trip admin can grant and revoke receipt viewing for an active guest memb
   })
 })
 
-test('an anonymous guest can delete only their own profile and cannot delete shared trips', async () => {
+test('users (including guests) can delete only their own profile and cannot delete shared trips', async () => {
   await environment.withSecurityRulesDisabled(async (context) => {
     const database = context.firestore()
     await setDoc(doc(database, 'users', 'guest-delete'), { name: 'Guest', isGuest: true })
@@ -761,7 +769,7 @@ test('an anonymous guest can delete only their own profile and cannot delete sha
   await assertSucceeds(deleteDoc(doc(guestDb, 'users', 'guest-delete', 'notifications', 'own-note')))
   await assertSucceeds(deleteDoc(doc(guestDb, 'users', 'guest-delete')))
   await assertFails(deleteDoc(doc(guestDb, 'users', 'kept-user')))
-  await assertFails(deleteDoc(doc(memberDb, 'users', 'member-a')))
+  await assertFails(deleteDoc(doc(memberDb, 'users', 'kept-user')))
   await assertFails(deleteDoc(doc(guestDb, 'trips', tripId)))
   await assertFails(deleteDoc(doc(guestDb, 'users', 'kept-user', 'notifications', 'kept-note')))
 

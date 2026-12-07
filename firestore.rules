@@ -214,6 +214,34 @@ service cloud.firestore {
         );
     }
 
+    // Activity entries use a closed set of message templates (rendered with the
+    // trip roster), and each type is limited to the role that can perform it.
+    function validActivity(tripId) {
+      let data = request.resource.data;
+      let templates = {
+        'expense_created': '{actor} added {title} for {amount}.',
+        'expense_updated': '{actor} updated {title}.',
+        'expense_deleted': '{actor} deleted {title}.',
+        'settlement_created': '{actor} recorded a settlement from {from} to {to} for {amount}.',
+        'settlement_updated': '{actor} updated a settlement from {from} to {to} for {amount}.',
+        'settlement_deleted': '{actor} deleted a settlement from {from} to {to} for {amount}.',
+        'trip_member_added': '{actor} added a member to the trip.',
+        'trip_member_joined': '{actor} joined the trip.'
+      };
+      return data.keys().hasOnly(['type', 'actorUid', 'actorName', 'actorEmail', 'message', 'meta', 'timestamp'])
+        && data.actorUid == request.auth.uid
+        && data.type is string
+        && data.type in templates
+        && data.get('message', '') == templates[data.type]
+        && data.get('meta', {}) is map
+        && data.get('actorName', '') is string
+        && data.get('actorName', '').size() <= 120
+        && data.timestamp == request.time
+        && (data.type in ['expense_created', 'trip_member_joined']
+          || (data.type in ['expense_updated', 'expense_deleted', 'trip_member_added'] && isTripAdmin(tripId))
+          || (data.type in ['settlement_created', 'settlement_updated', 'settlement_deleted'] && canManageSettlements(tripId)));
+    }
+
     function validGuestFlag(member) {
       return !('isGuest' in member) || member.isGuest is bool;
     }
@@ -260,8 +288,8 @@ service cloud.firestore {
         && request.resource.data.currency is string;
     }
 
-    // Receipt sharing is an optional, default-off setting. Only the specific
-    // verified account that owns the trip may change this single field.
+    // Receipt sharing is an optional, default-off setting. Only the trip creator,
+    // signed in with a verified (non-guest) account, may change this single field.
     // Per-member receipt viewing is separate from allowMemberReceiptUploads.
     // Only a trip admin may change the list, and every id must be a current member.
     function isReceiptViewPermissionUpdate(tripId) {
@@ -286,7 +314,7 @@ service cloud.firestore {
       let trip = get(/databases/$(database)/documents/trips/$(tripId)).data;
       return signedIn()
         && request.auth.uid == trip.createdBy
-        && request.auth.token.get('email', '') == 'tsmane8787@gmail.com'
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'anonymous'
         && request.auth.token.get('email_verified', false) == true
         && !isTripClearing(tripId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -366,7 +394,9 @@ service cloud.firestore {
         && removedMembers.size() == 1
         && addedMembers[0].uid == request.auth.uid
         && removedMembers[0].uid == request.auth.uid
-        && addedMembers[0].diff(removedMembers[0]).affectedKeys().hasOnly(['name', 'upiId', 'photoURL'])
+        && addedMembers[0].diff(removedMembers[0]).affectedKeys().hasOnly(['name', 'upiId', 'photoURL', 'email'])
+        // Email may only be kept or cleared (account deletion), never replaced.
+        && addedMembers[0].get('email', '') in [removedMembers[0].get('email', ''), '']
         && (!('photoURL' in addedMembers[0]) || (addedMembers[0].photoURL is string && addedMembers[0].photoURL.size() <= 2048));
     }
 
@@ -407,7 +437,10 @@ service cloud.firestore {
       let addedMembers = request.resource.data.members.removeAll(resource.data.members);
       return signedIn()
         && !isTripClearing(tripId)
-        && request.resource.data.diff(resource.data).changedKeys().hasOnly(['members', 'memberIds', 'updatedAt'])
+        // affectedKeys (not changedKeys): changedKeys ignores newly added fields,
+        // which would let a joiner add settlementManagerIds, receiptViewerIds,
+        // allowMemberReceiptUploads or a clearOperation lock in the same write.
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberIds', 'updatedAt'])
         && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
         && request.resource.data.memberIds.hasAll(resource.data.memberIds)
         && addedMemberIds.size() == 1
@@ -429,14 +462,14 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isSelf(uid)
-        || (signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous');
+      // Profiles (name, email, UPI ID) are private to their owner. Trip members
+      // see each other through the trip roster; invite-by-email uses /userLookup.
+      allow read: if isSelf(uid);
       allow create, update: if isSelf(uid);
-      // Anonymous guests may delete only their own profile document. Shared trip,
-      // expense, settlement, and receipt records are not user documents and stay
-      // protected by the trip rules below.
-      allow delete: if isSelf(uid)
-        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+      // Users may delete only their own profile document (guest deletion and
+      // account deletion). Shared trip, expense, settlement, and receipt records
+      // are not user documents and stay protected by the trip rules below.
+      allow delete: if isSelf(uid);
 
       match /notifications/{notificationId} {
         allow get: if isSelf(uid);
@@ -458,7 +491,9 @@ service cloud.firestore {
       // Device tokens are private to their owner. Only a signed-in, non-guest
       // account may register a bounded Android FCM token on its own profile.
       match /deviceTokens/{tokenId} {
-        allow get, list: if false;
+        allow get: if false;
+        // Owners may list their own tokens only to remove them during account deletion.
+        allow list: if isSelf(uid);
         allow create, update: if isSelf(uid)
           && request.auth.token.firebase.sign_in_provider != 'anonymous'
           && request.resource.data.keys().hasOnly(['token', 'platform', 'soundEnabled', 'updatedAt'])
@@ -470,6 +505,29 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if isSelf(uid);
       }
+    }
+
+    // Invite-by-email index. One document per verified sign-in email, written
+    // only by the account that owns that email. A caller must already know the
+    // exact address to read an entry; listing is impossible. Contains no UPI ID.
+    match /userLookup/{emailKey} {
+      allow get: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') is string
+        && emailKey == request.auth.token.get('email', '').lower()
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'photoURL', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.photoURL is string
+        && request.resource.data.photoURL.size() <= 2048
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     match /trips/{tripId} {
@@ -548,8 +606,13 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time
           && request.resource.data.title is string
           && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 500
           && request.resource.data.amount is number
           && request.resource.data.amount > 0
+          && request.resource.data.amount <= 1000000000
+          && (!('splitAmong' in request.resource.data)
+            || (request.resource.data.splitAmong is list
+              && request.resource.data.splitAmong.size() <= 200))
           && request.resource.data.paidBy in get(/databases/$(database)/documents/trips/$(tripId)).data.memberIds;
         allow update: if canManageTripRecords(tripId) || isReceiptMetadataAppend(tripId, expenseId);
         allow delete: if canManageTripRecords(tripId);
@@ -597,7 +660,7 @@ service cloud.firestore {
         allow read: if isTripMember(tripId);
         allow create: if isTripMember(tripId)
           && !isTripClearing(tripId)
-          && request.resource.data.actorUid == request.auth.uid;
+          && validActivity(tripId);
         allow update: if false;
         allow delete: if canManageTripRecords(tripId);
       }
@@ -677,7 +740,11 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/trips/$(tripId)/advances/$(request.resource.data.reversalId)).data.amountPaise == resource.data.amountPaise
           && getAfter(/databases/$(database)/documents/trips/$(tripId)/advances/$(request.resource.data.reversalId)).data.memberUid == resource.data.memberUid
           && getAfter(/databases/$(database)/documents/trips/$(tripId)/advances/$(request.resource.data.reversalId)).data.recordedBy == request.auth.uid;
-        allow delete: if canManageTripRecords(tripId);
+        // Advances are corrected by reversal records. Hard deletion is limited to
+        // the owner of an active clear-trip lock (the explicit clear workflow).
+        allow delete: if isTripAdmin(tripId)
+          && isTripClearing(tripId)
+          && get(/databases/$(database)/documents/trips/$(tripId)).data.clearOperation.ownerUid == request.auth.uid;
       }
     }
   }
