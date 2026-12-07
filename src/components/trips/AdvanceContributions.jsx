@@ -157,17 +157,17 @@ export const AdvanceContributions = ({
             </p>
           )}
         </div>
-        <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-3">
-          <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-3">
-            <p className="text-xs text-dusk">Total advance collected</p>
-            <p className="mt-1 break-words font-display text-xl font-bold text-ink">{formatCurrency(balances.reduce((sum, entry) => sum + (trip?.memberIds?.includes(entry.uid) ? entry.advance || 0 : 0), 0), currency)}</p>
+        <div className="mt-4 grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="col-span-2 min-w-0 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3 sm:col-span-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-dusk">Total advance collected</p>
+            <p className="money mt-1 truncate font-display text-xl font-bold text-ink">{formatCurrency(balances.reduce((sum, entry) => sum + (trip?.memberIds?.includes(entry.uid) ? entry.advance || 0 : 0), 0), currency)}</p>
           </div>
-          <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-3">
-            <p className="text-xs text-dusk">Members who contributed</p>
+          <div className="min-w-0 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-dusk">Contributed</p>
             <p className="mt-1 font-display text-xl font-bold text-ink">{contributedMembers.length}</p>
           </div>
-          <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-3">
-            <p className="text-xs text-dusk">No advance yet</p>
+          <div className="min-w-0 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-dusk">No advance yet</p>
             <p className="mt-1 font-display text-xl font-bold text-ink">{Math.max(0, activeMembers.length - contributedMembers.length)}</p>
           </div>
         </div>
@@ -193,14 +193,14 @@ export const AdvanceContributions = ({
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-display text-lg font-bold text-ink">{formatCurrency(balance?.advance || 0, currency)}</p>
-                    <p className="text-[11px] text-dusk">Remaining {formatCurrency(balance?.remainingContribution || 0, currency)}</p>
+                    <p className="money font-display text-lg font-bold text-ink">{formatCurrency(balance?.advance || 0, currency)}</p>
+                    <p className="money text-[11px] text-dusk">Remaining {formatCurrency(balance?.remainingContribution || 0, currency)}</p>
                   </div>
                 </div>
                 {history.length ? (
                   <ul className="mt-3 space-y-2">
                     {history.map((entry) => (
-                      <li className="flex min-w-0 items-start gap-2 rounded-xl bg-slate-50 px-3 py-2" key={entry.id}>
+                      <li className="flex min-w-0 items-start gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2" key={entry.id}>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-ink">{historyLabel(entry)} · {formatCurrency(fromMinorUnits(entry.amountPaise || 0, currency), currency)}</p>
                           <p className="break-words text-xs text-dusk [overflow-wrap:anywhere]">{formatDate(entry.paymentDate)}{entry.reference ? ` · ${entry.reference}` : ''}{entry.note ? ` · ${entry.note}` : ''}</p>

@@ -21,8 +21,10 @@ export const WhoOwesWhom = ({
 
   if (!suggestions.length) {
     return (
-      <div className="rounded-2xl border border-teal/20 bg-teal/5 px-5 py-6 text-center">
-        <CheckCircle2 className="mx-auto h-8 w-8 text-teal" />
+      <div className="rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-7 text-center" role="status">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-positive shadow-sm">
+          <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
+        </span>
         <p className="mt-3 font-display text-xl font-bold text-ink">Sab clear hai.</p>
         <p className="mt-1 text-sm text-dusk">Trip khatam. Hisab bhi khatam.</p>
       </div>
@@ -56,24 +58,29 @@ export const WhoOwesWhom = ({
         return (
           <article
             key={key}
-            className="animate-rise rounded-2xl border border-slate-200 bg-white p-4 shadow-float"
+            className={`animate-rise relative overflow-hidden rounded-3xl border bg-white p-4 shadow-card sm:p-5 ${
+              youPay ? 'border-orange-200' : youReceive ? 'border-emerald-200' : 'border-slate-200'
+            }`}
           >
+            {youPay || youReceive ? (
+              <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${youPay ? 'bg-orange-500' : 'bg-emerald-500'}`} />
+            ) : null}
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-dusk">{label}</p>
+                <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${youPay ? 'text-negative' : youReceive ? 'text-positive' : 'text-dusk'}`}>{label}</p>
                 <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <MemberAvatar label={`${from?.name || 'Unknown member'}, payer`} member={from || { uid: item.from }} name={from?.name || 'Unknown member'} size="sm" src={from?.photoURL} uid={item.from} />
                     <span className="max-w-[9rem] break-words text-sm font-semibold text-ink">{from?.name || 'Unknown member'}</span>
                   </span>
-                  <ArrowRight aria-label="pays" className="h-4 w-4 flex-shrink-0 text-blue-500" />
+                  <ArrowRight aria-label="pays" className="h-4 w-4 flex-shrink-0 text-slate-400" />
                   <span className="inline-flex min-w-0 items-center gap-2">
                     <MemberAvatar label={`${to?.name || 'Unknown member'}, receiver`} member={to || { uid: item.to }} name={to?.name || 'Unknown member'} size="sm" src={to?.photoURL} uid={item.to} />
                     <span className="max-w-[9rem] break-words text-sm font-semibold text-ink">{to?.name || 'Unknown member'}</span>
                   </span>
                 </div>
               </div>
-              <p className="font-display text-2xl font-bold text-blue-500 sm:text-right">
+              <p className={`money font-display text-2xl font-bold sm:text-right ${youPay ? 'text-negative' : youReceive ? 'text-positive' : 'text-ink'}`}>
                 {formatCurrency(item.amount, currency)}
               </p>
             </div>
@@ -95,7 +102,7 @@ export const WhoOwesWhom = ({
                   size="sm"
                   type="button"
                 >
-                  <Smartphone className="h-4 w-4" />
+                  <Smartphone aria-hidden="true" className="h-4 w-4" />
                   Pay with UPI
                 </Button>
               ) : null}
@@ -105,11 +112,12 @@ export const WhoOwesWhom = ({
                 type="button"
                 variant="secondary"
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle aria-hidden="true" className="h-4 w-4" />
                 WhatsApp
               </Button>
               {onMarkPaid ? (
                 <Button
+                  disabled={Boolean(pendingKey) && pendingKey !== key}
                   loading={pendingKey === key}
                   onClick={async () => {
                     if (pendingRef.current) return
@@ -126,6 +134,7 @@ export const WhoOwesWhom = ({
                   type="button"
                   variant="secondary"
                 >
+                  <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
                   Mark paid
                 </Button>
               ) : null}

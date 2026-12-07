@@ -1,31 +1,25 @@
-import { Card } from './Card'
+import { cn } from '../../lib/utils'
 
 const toneStyles = {
-  coral: { dot: 'bg-coral',    icon: 'bg-orange-50 text-coral' },
-  teal:  { dot: 'bg-teal',     icon: 'bg-teal-50 text-teal' },
-  mint:  { dot: 'bg-mint',     icon: 'bg-teal-50 text-teal' },
-  blue:  { dot: 'bg-blue-500', icon: 'bg-blue-50 text-blue-600' },
+  coral:  'stat-tone--coral',
+  teal:   'stat-tone--teal',
+  mint:   'stat-tone--teal',
+  blue:   'stat-tone--blue',
+  violet: 'stat-tone--violet',
 }
 
-export const StatCard = ({ label, value, tone = 'teal', helper, icon: Icon }) => {
-  const t = toneStyles[tone] ?? toneStyles.teal
-
-  return (
-    <Card className="relative overflow-hidden">
-      {/* Accent bar */}
-      <div className={`absolute left-0 top-0 h-full w-1 rounded-l-2xl ${t.dot}`} />
-      <div className="pl-3">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-widest text-dusk">{label}</p>
-          {Icon ? (
-            <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${t.icon}`}>
-              <Icon className="h-4 w-4" />
-            </span>
-          ) : null}
-        </div>
-        <p className="mt-2 font-display text-2xl font-bold text-ink">{value}</p>
-        {helper ? <p className="mt-1 text-xs text-dusk">{helper}</p> : null}
-      </div>
-    </Card>
-  )
-}
+/** Headline figure with a label and helper line. Values use tabular numerals for scanning. */
+export const StatCard = ({ label, value, tone = 'teal', helper, icon: Icon, className }) => (
+  <div className={cn('stat-card relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5', toneStyles[tone] ?? toneStyles.teal, className)}>
+    <div className="flex items-start justify-between gap-3">
+      <p className="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-dusk">{label}</p>
+      {Icon ? (
+        <span aria-hidden="true" className="stat-card__icon flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9">
+          <Icon className="h-4 w-4" />
+        </span>
+      ) : null}
+    </div>
+    <p className="amount mt-2 break-words font-display text-[1.3rem] font-semibold min-[420px]:text-[1.45rem] sm:text-[1.65rem] leading-tight tracking-tight text-ink [overflow-wrap:anywhere]">{value}</p>
+    {helper ? <p className="mt-1 text-[11px] leading-4 text-dusk sm:text-xs sm:leading-5">{helper}</p> : null}
+  </div>
+)

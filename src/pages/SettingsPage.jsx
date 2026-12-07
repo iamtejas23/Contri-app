@@ -216,7 +216,7 @@ export const SettingsPage = () => {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 sm:flex-shrink-0">
-            <Link className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-ink shadow-sm transition hover:bg-sand focus-visible:outline-teal" to="/profile">
+            <Link className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-teal" to="/profile">
               Manage account
             </Link>
             <Button onClick={logout} type="button" variant="ghost">
@@ -267,7 +267,7 @@ export const SettingsPage = () => {
           </div>
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="flex min-w-0 items-start gap-4">
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-teal text-white shadow-sm">
+              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-teal text-on-teal shadow-sm">
                 <Code2 aria-hidden="true" className="h-5 w-5" />
               </span>
               <div className="min-w-0">

@@ -11,7 +11,8 @@ import { buildActor, getDisplayName } from '../lib/utils'
 import { createTrip } from '../services/trips'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
-import { Skeleton } from '../components/ui/Skeleton'
+import { fieldClassName } from '../components/ui/Input'
+import { Skeleton, SkeletonGroup } from '../components/ui/Skeleton'
 import { TripCard } from '../components/trips/TripCard'
 import { TripFormModal } from '../components/trips/TripFormModal'
 
@@ -50,106 +51,91 @@ export const HomePage = () => {
     navigate(`/trips/${tripId}`)
   }
 
+  const firstName = getDisplayName(profile || user).split(' ')[0]
+
   return (
-    <div className="space-y-8">
-      {/* Hero banner */}
-      <div className="mesh-brand-panel overflow-hidden rounded-2xl">
-        <div className="px-6 py-8 sm:px-8 sm:py-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-white/60">
-            Welcome back, {getDisplayName(profile || user)}
+    <div className="space-y-7 sm:space-y-8">
+      {/* Hero */}
+      <section className="mesh-brand-panel overflow-hidden rounded-3xl text-white">
+        <div className="px-5 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-9">
+          <p className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-slate-300/80">
+            Welcome back, {firstName}
           </p>
-          <h1 className="mt-2 font-display text-3xl font-bold text-white sm:text-4xl">
-            Trip khatam.<br className="hidden sm:block" /> Hisab bhi khatam.
+          <h1 className="mt-2 font-display text-[1.9rem] font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
+            Trip khatam.<br className="hidden sm:block" />{' '}
+            <span className="text-slate-300">Hisab bhi khatam.</span>
           </h1>
-          <p className="mt-3 max-w-xl text-sm text-white/70">
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300/90">
             Log diesel, toll, food, and hotel as they happen. See who owes whom,
             pay with UPI, and send the hisab on WhatsApp.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button
-              className="bg-white text-teal hover:bg-slate-50"
-              onClick={() => setShowCreateModal(true)}
-              size="lg"
-              type="button"
-              variant="white"
-            >
-              <Plus className="h-4 w-4" />
+          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
+            <Button onClick={() => setShowCreateModal(true)} size="lg" type="button">
+              <Plus aria-hidden="true" className="h-4 w-4" />
               Create trip
             </Button>
             <Button
-              className="border border-white/30 bg-white/10 text-white hover:bg-white/20"
+              className="border border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
               onClick={() => navigate('/join')}
               size="lg"
               type="button"
               variant="ghost"
             >
-              <Link2 className="h-4 w-4" />
-              Join Trip
+              <Link2 aria-hidden="true" className="h-4 w-4" />
+              Join trip
             </Button>
           </div>
         </div>
 
-        {/* Stats strip */}
-        <div className="grid grid-cols-2 divide-x divide-white/20 border-t border-white/20 sm:grid-cols-3">
-          <div className="flex items-center gap-2 px-3 py-4 sm:gap-3 sm:px-6">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <Map className="h-4 w-4 text-white" />
+        <dl className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 bg-black/10">
+          {[
+            { label: 'Trips', value: loading ? '–' : stats.tripCount, icon: Map },
+            { label: 'Travelers', value: loading ? '–' : stats.memberCount, icon: Users },
+            { label: 'Settle in', value: '₹ + UPI', icon: Sparkles, small: true },
+          ].map(({ label, value, icon: Icon, small }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2.5 px-3 py-3.5 sm:px-6 sm:py-4">
+              <span className="hidden h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-white/10 min-[420px]:grid">
+                <Icon aria-hidden="true" className="h-4 w-4 text-white/90" />
+              </span>
+              <div className="min-w-0">
+                <dt className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">{label}</dt>
+                <dd className={`amount truncate font-display font-bold text-white ${small ? 'mt-0.5 text-sm' : 'text-xl sm:text-2xl'}`}>{value}</dd>
+              </div>
             </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-white/55">Trips</p>
-              <p className="font-display text-2xl font-bold text-white">{stats.tripCount}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 px-3 py-4 sm:gap-3 sm:px-6">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <Users className="h-4 w-4 text-white" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-white/55">Travelers</p>
-              <p className="font-display text-2xl font-bold text-white">{stats.memberCount}</p>
-            </div>
-          </div>
-          <div className="col-span-2 flex items-center gap-2 px-3 py-4 sm:col-span-1 sm:gap-3 sm:px-6">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-white/15">
-              <Sparkles className="h-4 w-4 text-white" />
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-white/55">Settle in</p>
-              <p className="text-sm font-medium text-white/85">₹ + UPI</p>
-            </div>
-          </div>
-        </div>
-      </div>
+          ))}
+        </dl>
+      </section>
 
-      {/* Trips section */}
-      <section>
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Trips */}
+      <section aria-labelledby="home-trips-heading">
+        <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Your trips</p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-ink">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-dusk">Your trips</p>
+            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink" id="home-trips-heading">
               Open a hisab
             </h2>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             {trips.length > 0 && (
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <div className="relative min-w-0 flex-1 sm:flex-none">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-2 focus:ring-teal/15 sm:w-52"
+                  aria-label="Search trips"
+                  className={`${fieldClassName} h-10 pl-9 sm:w-56`}
+                  enterKeyHint="search"
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search trips…"
-                  aria-label="Search trips"
                   type="search"
                   value={search}
                 />
               </div>
             )}
-            <Button onClick={() => navigate('/join')} size="sm" type="button" variant="secondary">
-              <Link2 className="h-4 w-4" />
-              Join Trip
+            <Button className="hidden sm:inline-flex" onClick={() => navigate('/join')} size="sm" type="button" variant="secondary">
+              <Link2 aria-hidden="true" className="h-4 w-4" />
+              Join trip
             </Button>
-            <Button onClick={() => setShowCreateModal(true)} size="sm" type="button">
-              <Plus className="h-4 w-4" />
+            <Button className="flex-shrink-0" onClick={() => setShowCreateModal(true)} size="sm" type="button">
+              <Plus aria-hidden="true" className="h-4 w-4" />
               New trip
             </Button>
           </div>
@@ -158,28 +144,44 @@ export const HomePage = () => {
         {error && !loading && trips.length === 0 ? (
           <ErrorState description={error} onRetry={retry} title="Trips did not load" />
         ) : loading ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <SkeletonGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" label="Loading your trips">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} className="h-64" />
+              <div key={i} className="rounded-3xl border border-slate-200 bg-white p-5">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-12 w-12 rounded-2xl" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-3 w-1/3" />
+                  </div>
+                </div>
+                <Skeleton className="mt-5 h-16 rounded-2xl" />
+                <Skeleton className="mt-4 h-8 w-1/2" />
+              </div>
             ))}
-          </div>
+          </SkeletonGroup>
         ) : trips.length === 0 ? (
           <EmptyState
             actionLabel="Create your first trip"
-            description="Start a trip, add the group, and log the first bill before the WhatsApp math begins."
+            description="Start a trip, add the group, and log the first bill before the WhatsApp math begins. Got an invite link or code instead?"
             icon={Map}
             onAction={() => setShowCreateModal(true)}
+            onSecondaryAction={() => navigate('/join')}
+            secondaryActionLabel="Join with a code"
             title="No trips yet"
           />
         ) : filtered.length === 0 ? (
           <EmptyState
-            description={`No trips match "${search}". Try a different name.`}
-            title="No results"
+            actionLabel="Clear search"
+            compact
+            description={`No trips match “${search.trim()}”. Try another name or word from the description.`}
+            icon={Search}
+            onAction={() => setSearch('')}
+            title="No matching trips"
           />
         ) : (
           <>
             {error ? (
-              <div className="mb-4 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between" role="alert">
+              <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between" role="alert">
                 <p>Some trip records may be missing. {error}</p>
                 <Button onClick={retry} size="sm" type="button" variant="secondary">Retry</Button>
               </div>

@@ -1,4 +1,4 @@
-import { PencilLine, Trash2, Wallet } from 'lucide-react'
+import { Lock, PencilLine, Sparkles, Trash2, Wallet } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 
@@ -40,6 +40,7 @@ export const SettlementPanel = ({
   const [loading, setLoading] = useState(false)
   const [editingSettlementId, setEditingSettlementId] = useState('')
   const submitLock = useRef(false)
+  const formCardRef = useRef(null)
   const currencyStep = 1 / (10 ** getCurrencyFractionDigits(trip.currency))
 
   const filteredHistory = useMemo(() => {
@@ -121,35 +122,39 @@ export const SettlementPanel = ({
             {balances.map((entry) => (
               <div
                 key={entry.uid}
-                className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-4 py-3"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3 sm:px-4"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <MemberAvatar member={membersMap[entry.uid] || { uid: entry.uid, name: entry.name }} label={`${entry.name || 'Member'} avatar`} name={entry.name} size="sm" src={membersMap[entry.uid]?.photoURL} uid={entry.uid} />
                   <div className="min-w-0">
                     <p className="break-words font-semibold text-ink">{entry.name || 'Unknown member'}</p>
                     <p className="text-xs text-dusk">
-                    Paid {formatCurrency(entry.paid, trip.currency)} · Share {formatCurrency(entry.share, trip.currency)}
+                    Paid <span className="money">{formatCurrency(entry.paid, trip.currency)}</span> · Share <span className="money">{formatCurrency(entry.share, trip.currency)}</span>
                     </p>
                     {entry.advance ? <p className="text-xs text-dusk">Advance {formatCurrency(entry.advance, trip.currency)} · Remaining share {formatCurrency(entry.remainingContribution, trip.currency)}</p> : null}
                   </div>
                 </div>
-                <p className={`font-display text-xl font-bold ${entry.net >= 0 ? 'text-teal' : 'text-coral'}`}>
-                  {formatCurrency(entry.net, trip.currency)}
-                </p>
+                <div className="flex-shrink-0 text-right">
+                  <p className={`money font-display text-lg font-bold sm:text-xl ${entry.net > 0 ? 'text-positive' : entry.net < 0 ? 'text-negative' : 'text-dusk'}`}>
+                    {formatCurrency(entry.net, trip.currency)}
+                  </p>
+                  <p className="text-[11px] font-medium text-dusk">{entry.net > 0 ? 'Gets back' : entry.net < 0 ? 'Owes' : 'Settled'}</p>
+                </div>
               </div>
             ))}
           </div>
         </Card>
 
         {/* Record settlement */}
-        <Card>
-          <h3 className="font-display text-lg font-semibold text-ink">Record settlement</h3>
+        <Card ref={formCardRef} className="scroll-mt-32">
+          <h3 className="font-display text-lg font-semibold text-ink">{editingSettlementId ? 'Edit settlement' : 'Record settlement'}</h3>
           <p className="mt-0.5 text-sm text-dusk">Mark a payment as done.</p>
 
           {suggestions.length && canManage ? (
             <div className="mt-4">
-              <button
-                className="text-sm font-semibold text-teal"
+              <Button
+                size="sm"
+                variant="subtle"
                 onClick={() => {
                   const next = suggestions[0]
                   setForm((current) => ({
@@ -161,8 +166,9 @@ export const SettlementPanel = ({
                 }}
                 type="button"
               >
+                <Sparkles aria-hidden="true" className="h-4 w-4" />
                 Fill the next payment
-              </button>
+              </Button>
             </div>
           ) : null}
 
@@ -203,8 +209,9 @@ export const SettlementPanel = ({
               </div>
             </form>
           ) : (
-            <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-sm text-dusk">
-              Only a trip admin or an authorized member can manage settlements.
+            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-dusk">
+              <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+              <p>Only a trip admin or a member they authorize can record settlements. Ask an admin to mark payments, or to give you access in trip settings.</p>
             </div>
           )}
         </Card>
@@ -230,7 +237,7 @@ export const SettlementPanel = ({
         {filteredHistory.length ? (
           <div className="mt-4 space-y-2">
             {filteredHistory.map((s) => (
-              <div key={s.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center">
+              <div key={s.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3 sm:flex-row sm:items-center sm:px-4">
                 <div className="min-w-0">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <MemberAvatar member={membersMap[s.from] || { uid: s.from }} label={`${membersMap[s.from]?.name || 'Payer'} payer`} name={membersMap[s.from]?.name} size="sm" src={membersMap[s.from]?.photoURL} uid={s.from} />
@@ -239,13 +246,13 @@ export const SettlementPanel = ({
                     <MemberAvatar member={membersMap[s.to] || { uid: s.to }} label={`${membersMap[s.to]?.name || 'Receiver'} receiver`} name={membersMap[s.to]?.name} size="sm" src={membersMap[s.to]?.photoURL} uid={s.to} />
                     <span className="max-w-[10rem] break-words text-sm font-semibold text-ink">{membersMap[s.to]?.name || 'Unknown member'}</span>
                   </div>
-                  <p className="text-xs text-dusk">
+                  <p className="mt-1.5 break-words text-xs text-dusk [overflow-wrap:anywhere]">
                     {formatDate(s.settledAt || s.createdAt || s.updatedAt)} · {(s.method || 'payment').toUpperCase()}
                     {s.note ? ` · ${s.note}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 sm:shrink-0 sm:justify-end">
-                  <p className="font-display text-xl font-bold text-ink">{formatCurrency(s.amount, trip.currency)}</p>
+                  <p className="money font-display text-xl font-bold text-ink">{formatCurrency(s.amount, trip.currency)}</p>
                   {canManage ? (
                     <div className="flex flex-wrap gap-2">
                       <Button
@@ -259,15 +266,16 @@ export const SettlementPanel = ({
                             settledAt: dateForInput(s.settledAt || s.createdAt || s.updatedAt, buildInitialForm(trip).settledAt),
                             note: s.note || '',
                           })
+                          formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                         }}
                         size="sm"
                         type="button"
-                        variant="secondary"
+                        variant="ghost"
                       >
-                        <PencilLine className="h-4 w-4" /> Edit
+                        <PencilLine aria-hidden="true" className="h-4 w-4" /> Edit
                       </Button>
-                      <Button onClick={() => onDelete(s)} size="sm" type="button" variant="danger">
-                        <Trash2 className="h-4 w-4" /> Delete
+                      <Button aria-label="Delete settlement" onClick={() => onDelete(s)} size="sm" title="Delete settlement" type="button" variant="danger-ghost">
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </Button>
                     </div>
                   ) : null}
@@ -277,7 +285,7 @@ export const SettlementPanel = ({
           </div>
         ) : (
           <div className="mt-4">
-            <EmptyState description="Settlements appear here as soon as someone records a payment." icon={Wallet} title="No settlements yet" />
+            <EmptyState compact description={filter === 'all' ? 'Payments show up here as soon as someone records or marks one paid.' : 'No payments recorded for this member yet.'} icon={Wallet} title={filter === 'all' ? 'No settlements yet' : 'Nothing for this member'} />
           </div>
         )}
       </Card>

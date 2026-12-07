@@ -14,6 +14,7 @@ import { getReceiptMimeType } from '../../lib/receiptFile'
 import { canUploadTripReceipts, canViewTripReceipts, RECEIPT_VIEW_DENIED_MESSAGE } from '../../lib/receiptPermissions'
 import { captureReceiptWithNativeCamera, clearPendingReceiptCapture, getCameraCaptureErrorMessage, isCameraCaptureCancelled, savePendingReceiptCapture } from '../../services/receiptCamera'
 import { Button } from '../ui/Button'
+import { useConfirm } from '../ui/confirm-context'
 import { Modal } from '../ui/Modal'
 
 const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) => {
@@ -52,6 +53,7 @@ const UploadJobRow = ({ job, onRetry }) => (
 )
 
 export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = false }) => {
+  const confirm = useConfirm()
   const receiptFiles = expense?.receiptFiles
   const receipts = useMemo(() => getSupabaseReceiptList({ receiptFiles }), [receiptFiles])
   const queueSnapshot = useSyncExternalStore(receiptUploadQueue.subscribe, receiptUploadQueue.getSnapshot, receiptUploadQueue.getSnapshot)
@@ -162,7 +164,11 @@ export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = fal
 
   const removeReceipt = async (receipt) => {
     if (!canManage || deletingFileId) return
-    if (!window.confirm('Delete this receipt image? This does not change the expense.')) return
+    if (!(await confirm({
+      title: 'Delete receipt image?',
+      description: 'The image is permanently removed from private storage. The expense itself does not change.',
+      confirmLabel: 'Delete image',
+    }))) return
     setDeletingFileId(receipt.fileId)
     try {
       await deleteSupabaseReceipt({ tripId: trip.id, expenseId: expense.id, receipt })

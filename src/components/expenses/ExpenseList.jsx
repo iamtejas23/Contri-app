@@ -13,6 +13,7 @@ import { MemberAvatar } from '../ui/MemberAvatar'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { EmptyState } from '../ui/EmptyState'
+import { fieldClassName } from '../ui/Input'
 import { Select } from '../ui/Select'
 import { ExpenseDetailDialog } from './ExpenseDetailDialog'
 
@@ -56,125 +57,135 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <Card className="min-w-0 p-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-teal focus:bg-white focus:ring-2 focus:ring-teal/15"
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search expenses…"
-              value={search}
-            />
-          </div>
-            <div className="flex min-w-0 flex-wrap gap-2">
-            <Select
-              aria-label="Filter expenses by category"
-              className="flex-1 rounded-lg sm:flex-none"
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              options={[{ value: 'all', label: 'All categories' }, ...categories.map((category) => ({ value: category, label: category }))]}
-              value={categoryFilter}
-            />
-          </div>
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative min-w-0 flex-1">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            aria-label="Search expenses"
+            className={`${fieldClassName} h-11 pl-9`}
+            enterKeyHint="search"
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search title, payer or note…"
+            type="search"
+            value={search}
+          />
         </div>
-        {(search || categoryFilter !== 'all') && (
-          <p className="mt-2 text-xs text-dusk">{filtered.length} of {expenses.length} expenses</p>
-        )}
-      </Card>
+        <Select
+          aria-label="Filter expenses by category"
+          className="sm:w-52"
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          options={[{ value: 'all', label: 'All categories' }, ...categories.map((category) => ({ value: category, label: category }))]}
+          value={categoryFilter}
+        />
+      </div>
+      {(search || categoryFilter !== 'all') && filtered.length > 0 ? (
+        <p aria-live="polite" className="-mt-1 text-xs text-dusk">Showing {filtered.length} of {expenses.length} expenses</p>
+      ) : null}
 
       {filtered.length === 0 ? (
-        <EmptyState description="Try a different search or filter." title="No matching expenses" />
+        <EmptyState
+          actionLabel="Clear filters"
+          compact
+          description="Nothing matches this search or category."
+          icon={Search}
+          onAction={() => { setSearch(''); setCategoryFilter('all') }}
+          title="No matching expenses"
+        />
       ) : (
-        newestFirst.map((expense) => {
-          const meta = getCategoryMeta(expense.category)
-          const splitItems = resolveSplitAmounts({ ...expense, currency })
-          const creator = resolveExpenseCreator(expense, membersMap, creationActivityMap)
+        <ul className="space-y-3">
+          {newestFirst.map((expense) => {
+            const meta = getCategoryMeta(expense.category)
+            const splitItems = resolveSplitAmounts({ ...expense, currency })
+            const creator = resolveExpenseCreator(expense, membersMap, creationActivityMap)
+            const payerName = membersMap[expense.paidBy]?.name || 'Unknown member'
 
-          return (
-            <Card key={expense.id} className="min-w-0 overflow-hidden p-0">
-              <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-base ${meta.tone}`}>
+            return (
+              <li key={expense.id}>
+                <Card className="min-w-0 overflow-hidden p-0">
+                  <div className="flex min-w-0 items-start gap-3 p-4 sm:gap-4 sm:p-5">
+                    <span aria-hidden="true" className={`grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl text-xl ${meta.tone}`}>
                       {meta.emoji}
                     </span>
-                    <p className="min-w-0 break-words font-display text-lg font-semibold text-ink">{expense.title || 'Untitled expense'}</p>
-                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${meta.tone}`}>
-                      {expense.category}
-                    </span>
-                  </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-start justify-between gap-3">
+                        <h3 className="min-w-0 break-words font-display text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere] sm:text-lg">
+                          {expense.title || 'Untitled expense'}
+                        </h3>
+                        <p className="money flex-shrink-0 font-display text-lg font-bold text-ink sm:text-xl">
+                          {formatCurrency(expense.amount, currency)}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dusk">
+                        <span className={`rounded-md px-1.5 py-0.5 font-semibold ${meta.tone}`}>{expense.category}</span>
+                        <span>{formatDate(expense.date || expense.createdAt || expense.updatedAt)}</span>
+                        {currentUserId === creator.uid ? <span className="font-medium text-teal">· You added this</span> : null}
+                      </p>
 
-                  <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-                    <span className="inline-flex min-w-0 items-center gap-2 text-sm text-dusk">
-                      <MemberAvatar label={`${creator.name}, expense creator`} member={{ ...membersMap[creator.uid], ...creator }} name={creator.name} size="xs" src={creator.photoURL} uid={creator.uid} />
-                      <span className="min-w-0">Added by <span className="break-words font-semibold text-ink">{creator.name}</span></span>
-                    </span>
-                    <span className="text-slate-300" aria-hidden="true">·</span>
-                    <span className="min-w-0 break-words text-sm text-dusk [overflow-wrap:anywhere]">
-                      Paid by <span className="font-semibold text-ink">{membersMap[expense.paidBy]?.name || 'Unknown member'}</span>
-                    </span>
-                    <span className="hidden text-slate-300 sm:inline" aria-hidden="true">·</span>
-                    <span className="text-sm text-dusk">{formatDate(expense.date || expense.createdAt || expense.updatedAt)}</span>
-                  </div>
-
-                  {expense.note ? (
-                    <p className="mt-2.5 rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm text-dusk">
-                      {expense.note}
-                    </p>
-                  ) : null}
-
-                  {splitItems.length ? (
-                    <div className="mt-3 grid min-w-0 grid-cols-1 gap-1.5 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap">
-                      {splitItems.map((item) => (
-                        <span key={item.uid} className="inline-flex min-w-0 items-center gap-1.5 overflow-hidden rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-dusk sm:max-w-full">
-                          <MemberAvatar label={`${membersMap[item.uid]?.name || 'Member'} avatar`} member={membersMap[item.uid]} name={membersMap[item.uid]?.name} size="xs" src={membersMap[item.uid]?.photoURL} uid={item.uid} />
-                          <span className="min-w-0 break-words">{membersMap[item.uid]?.name || 'Unknown member'}: <span className="font-semibold text-ink">{formatCurrency(item.amount, currency)}</span></span>
+                      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-dusk">
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                          Paid by <span className="font-semibold text-ink">{payerName}</span>
                         </span>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
+                        {creator.uid !== expense.paidBy ? (
+                          <span className="inline-flex min-w-0 items-center gap-1.5">
+                            <MemberAvatar label={`${creator.name}, expense creator`} member={{ ...membersMap[creator.uid], ...creator }} name={creator.name} size="xs" src={creator.photoURL} uid={creator.uid} />
+                            <span className="min-w-0 break-words text-xs">Added by <span className="font-semibold text-ink">{creator.name}</span></span>
+                          </span>
+                        ) : null}
+                      </div>
 
-              <div className="flex min-w-0 flex-col items-start gap-3 border-t border-slate-100 pt-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between min-[480px]:gap-4 min-[480px]:border-0 min-[480px]:pt-0 sm:flex-col sm:items-end">
-                  <p className="shrink-0 font-display text-2xl font-bold text-ink">
-                    {formatCurrency(expense.amount, currency)}
-                  </p>
-                <div className="flex w-full min-w-0 flex-wrap justify-start gap-2 min-[480px]:w-auto min-[480px]:justify-end">
-                  <Button className="min-w-[5.5rem] justify-center" onClick={() => setSelectedExpenseState(expense)} size="sm" type="button" variant="secondary">
-                      <Eye className="h-3.5 w-3.5" />
+                      {expense.note ? (
+                        <p className="mt-2.5 break-words rounded-xl bg-slate-50 px-3 py-2 text-sm text-dusk [overflow-wrap:anywhere]">
+                          {expense.note}
+                        </p>
+                      ) : null}
+
+                      {splitItems.length ? (
+                        <ul aria-label="Split" className="mt-3 flex min-w-0 flex-wrap gap-1.5">
+                          {splitItems.map((item) => (
+                            <li key={item.uid} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2.5 text-xs text-dusk">
+                              <MemberAvatar label={`${membersMap[item.uid]?.name || 'Member'} avatar`} member={membersMap[item.uid]} name={membersMap[item.uid]?.name} size="xs" src={membersMap[item.uid]?.photoURL} uid={item.uid} />
+                              <span className="min-w-0 truncate">{membersMap[item.uid]?.name || 'Unknown member'}</span>
+                              <span className="money font-semibold text-ink">{formatCurrency(item.amount, currency)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
+                    <Button onClick={() => setSelectedExpenseState(expense)} size="sm" type="button" variant="ghost">
+                      <Eye aria-hidden="true" className="h-4 w-4" />
                       Details
                     </Button>
                     {expense.receiptURL && canViewReceipts ? (
                       <a
-                        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-dusk shadow-sm transition hover:bg-slate-50"
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl sm:h-9 px-3 text-sm font-semibold text-dusk transition hover:bg-slate-100 hover:text-ink"
                         href={expense.receiptURL}
                         rel="noreferrer"
                         target="_blank"
                       >
-                        <Receipt className="h-3.5 w-3.5" />
+                        <Receipt aria-hidden="true" className="h-4 w-4" />
                         Receipt
                       </a>
                     ) : null}
                     {canManage ? (
                       <>
-                        <Button className="min-w-[5rem] justify-center" onClick={() => onEdit(expense)} size="sm" type="button" variant="secondary">
-                          <PencilLine className="h-3.5 w-3.5" />
+                        <Button onClick={() => onEdit(expense)} size="sm" type="button" variant="ghost">
+                          <PencilLine aria-hidden="true" className="h-4 w-4" />
                           Edit
                         </Button>
-                        <Button aria-label={`Delete ${expense.title || 'expense'}`} className="min-w-11 justify-center" onClick={() => onDelete(expense)} size="sm" type="button" variant="danger">
-                          <Trash2 className="h-3.5 w-3.5" />
+                        <Button aria-label={`Delete ${expense.title || 'expense'}`} onClick={() => onDelete(expense)} size="sm" title="Delete expense" type="button" variant="danger-ghost">
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </Button>
                       </>
                     ) : null}
                   </div>
-                </div>
-              </div>
-              <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-3 py-1.5 sm:px-4">
-                {currentUserId === creator.uid ? <span className="text-[11px] text-dusk">You added this</span> : null}
-              </div>
-            </Card>
-          )
-        })
+                </Card>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
       <ExpenseDetailDialog

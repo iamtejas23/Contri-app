@@ -17,11 +17,11 @@ export const ActivityFeed = ({ activity, membersMap, currency }) => {
   }
 
   return (
-    <div className="space-y-0">
+    <ol aria-label="Trip activity" className="space-y-0">
       {activity.map((item, index) => (
-        <div key={item.id} className="relative flex gap-4 pb-4">
+        <li key={item.id} className="relative flex gap-3 pb-3 sm:gap-4 sm:pb-4">
           {index < activity.length - 1 ? (
-            <div className="absolute bottom-0 left-[18px] top-11 w-px bg-slate-200" />
+            <div aria-hidden="true" className="absolute bottom-0 left-[18px] top-11 w-px bg-slate-200" />
           ) : null}
 
           <div className="relative z-10 mt-1 flex-shrink-0">
@@ -35,16 +35,16 @@ export const ActivityFeed = ({ activity, membersMap, currency }) => {
             />
           </div>
 
-          <div className="min-w-0 flex-1 rounded-xl border border-slate-100 bg-white p-4 shadow-float">
-            <p className="text-sm leading-relaxed text-ink">
+          <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-card">
+            <p className="break-words text-sm leading-relaxed text-ink [overflow-wrap:anywhere]">
               {getActivityText(item, membersMap, currency)}
             </p>
             <p className="mt-1.5 text-xs font-medium text-dusk">
               {timeAgo(item.timestamp)}
             </p>
           </div>
-        </div>
+        </li>
       ))}
-    </div>
+    </ol>
   )
 }

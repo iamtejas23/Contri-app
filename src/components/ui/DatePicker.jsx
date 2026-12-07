@@ -54,36 +54,36 @@ export const DatePicker = ({ label, hint, className, name, value, onChange, min,
   }
   const disabledDay = (date) => Boolean((minDate && toISO(date) < toISO(minDate)) || (maxDate && toISO(date) > toISO(maxDate)))
   const picker = open && typeof document !== 'undefined' ? createPortal(
-    <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] backdrop-blur-sm" onClick={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
-      <section aria-label={label || 'Choose date'} aria-modal="true" className="flex max-h-[min(90dvh,42rem)] w-full max-w-[26rem] flex-col overflow-hidden rounded-3xl border border-slate-700 bg-[#101010] text-white shadow-2xl" role="dialog">
-        <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center modal-backdrop bg-slate-950/55 p-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] " onClick={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
+      <section aria-label={label || 'Choose date'} aria-modal="true" className="flex max-h-[min(90dvh,42rem)] w-full max-w-[26rem] flex-col overflow-hidden animate-dialog rounded-3xl border border-slate-200 bg-white text-ink shadow-modal" role="dialog">
+        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-zinc-400">{label || 'Select date'}</p>
-            <p className="truncate text-xl font-semibold">{draft ? format(draft, 'EEE, dd MMM yyyy') : 'Choose a date'}</p>
+            <p className="text-xs font-medium text-dusk">{label || 'Select date'}</p>
+            <p className="truncate font-display text-xl font-semibold tracking-tight">{draft ? format(draft, 'EEE, dd MMM yyyy') : 'Choose a date'}</p>
           </div>
-          <button aria-label="Close calendar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-300 hover:bg-white/10" onClick={() => setOpen(false)} type="button"><X className="h-5 w-5" /></button>
+          <button aria-label="Close calendar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-dusk hover:bg-slate-100 hover:text-ink" onClick={() => setOpen(false)} type="button"><X className="h-5 w-5" /></button>
         </header>
         <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1">
-              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-white/10" onClick={() => setChooser(chooser === 'months' ? 'days' : 'months')} type="button">{format(visibleMonth, 'MMMM')}</button>
-              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-white/10" onClick={() => setChooser(chooser === 'years' ? 'days' : 'years')} type="button">{format(visibleMonth, 'yyyy')}</button>
+              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'months' ? 'days' : 'months')} type="button">{format(visibleMonth, 'MMMM')}</button>
+              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'years' ? 'days' : 'years')} type="button">{format(visibleMonth, 'yyyy')}</button>
             </div>
             {chooser === 'days' ? <div className="flex gap-1">
-              <button aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10" onClick={() => setVisibleMonth((month) => subMonths(month, 1))} type="button"><ChevronLeft className="h-5 w-5" /></button>
-              <button aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10" onClick={() => setVisibleMonth((month) => addMonths(month, 1))} type="button"><ChevronRight className="h-5 w-5" /></button>
+              <button aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100" onClick={() => setVisibleMonth((month) => subMonths(month, 1))} type="button"><ChevronLeft className="h-5 w-5" /></button>
+              <button aria-label="Next month" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100" onClick={() => setVisibleMonth((month) => addMonths(month, 1))} type="button"><ChevronRight className="h-5 w-5" /></button>
             </div> : null}
           </div>
-          {chooser === 'months' ? <div className="grid grid-cols-3 gap-2">{Array.from({ length: 12 }, (_, month) => <button className={cn('min-h-12 rounded-xl px-2 text-sm hover:bg-white/10', month === visibleMonth.getMonth() && 'bg-teal-700 font-semibold')} key={month} onClick={() => { setVisibleMonth(new Date(visibleMonth.getFullYear(), month, 1)); setChooser('days') }} type="button">{format(new Date(2020, month, 1), 'MMM')}</button>)}</div>
-            : chooser === 'years' ? <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto">{years.map((year) => <button className={cn('min-h-12 rounded-xl text-sm hover:bg-white/10', year === visibleMonth.getFullYear() && 'bg-teal-700 font-semibold')} key={year} onClick={() => { setVisibleMonth(new Date(year, visibleMonth.getMonth(), 1)); setChooser('days') }} type="button">{year}</button>)}</div>
+          {chooser === 'months' ? <div className="grid grid-cols-3 gap-2">{Array.from({ length: 12 }, (_, month) => <button className={cn('min-h-12 rounded-xl px-2 text-sm hover:bg-slate-100', month === visibleMonth.getMonth() && 'bg-teal font-semibold text-on-teal hover:bg-teal')} key={month} onClick={() => { setVisibleMonth(new Date(visibleMonth.getFullYear(), month, 1)); setChooser('days') }} type="button">{format(new Date(2020, month, 1), 'MMM')}</button>)}</div>
+            : chooser === 'years' ? <div className="grid max-h-64 grid-cols-4 gap-2 overflow-y-auto">{years.map((year) => <button className={cn('min-h-12 rounded-xl text-sm hover:bg-slate-100', year === visibleMonth.getFullYear() && 'bg-teal font-semibold text-on-teal hover:bg-teal')} key={year} onClick={() => { setVisibleMonth(new Date(year, visibleMonth.getMonth(), 1)); setChooser('days') }} type="button">{year}</button>)}</div>
               : <>
-                <div className="grid grid-cols-7 text-center text-xs font-medium text-zinc-400">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <span className="py-2" key={`${day}-${index}`}>{day}</span>)}</div>
-                <div className="grid grid-cols-7 gap-y-1">{days.map((date, index) => date ? <button aria-label={format(date, 'EEEE, MMMM d, yyyy')} aria-pressed={sameDay(date, draft)} className={cn('mx-auto flex aspect-square w-full max-w-12 items-center justify-center rounded-full text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:text-zinc-700', sameDay(date, draft) && 'bg-teal-600 font-semibold text-white hover:bg-teal-600')} disabled={disabledDay(date)} key={toISO(date)} onClick={() => setDraft(date)} type="button">{date.getDate()}</button> : <span aria-hidden="true" key={`empty-${index}`} />)}</div>
+                <div className="grid grid-cols-7 text-center text-xs font-medium text-dusk">{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => <span className="py-2" key={`${day}-${index}`}>{day}</span>)}</div>
+                <div className="grid grid-cols-7 gap-y-1">{days.map((date, index) => date ? <button aria-label={format(date, 'EEEE, MMMM d, yyyy')} aria-pressed={sameDay(date, draft)} className={cn('mx-auto flex aspect-square w-full max-w-12 items-center justify-center rounded-full text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent', sameDay(date, draft) && 'bg-teal font-semibold text-on-teal shadow-sm hover:bg-teal')} disabled={disabledDay(date)} key={toISO(date)} onClick={() => setDraft(date)} type="button">{date.getDate()}</button> : <span aria-hidden="true" key={`empty-${index}`} />)}</div>
               </>}
         </div>
-        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button className="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal-300 hover:bg-white/10" onClick={() => { onChange?.({ target: { name, value: '' } }); setDraft(null); setOpen(false) }} type="button">Clear</button>
-          <div className="flex gap-2"><button className="min-h-11 rounded-lg px-4 text-sm text-zinc-300 hover:bg-white/10" onClick={() => setOpen(false)} type="button">Cancel</button><button className="min-h-11 rounded-lg bg-teal-600 px-5 text-sm font-semibold text-white disabled:opacity-50" disabled={!draft || disabledDay(draft)} onClick={commit} type="button">Apply</button></div>
+        <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <button className="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal hover:bg-teal/10" onClick={() => { onChange?.({ target: { name, value: '' } }); setDraft(null); setOpen(false) }} type="button">Clear</button>
+          <div className="flex gap-2"><button className="min-h-11 rounded-lg px-4 text-sm font-medium text-dusk hover:bg-slate-100 hover:text-ink" onClick={() => setOpen(false)} type="button">Cancel</button><button className="min-h-11 rounded-xl bg-teal px-5 text-sm font-semibold text-on-teal shadow-sm active:scale-[0.98] disabled:opacity-45" disabled={!draft || disabledDay(draft)} onClick={commit} type="button">Apply</button></div>
         </footer>
       </section>
     </div>, document.body,

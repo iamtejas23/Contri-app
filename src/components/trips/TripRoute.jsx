@@ -6,6 +6,8 @@ import { createEmptyTripRoute, getDefaultMaharashtraPosition, getNextUpcomingRou
 import { subscribeTripRoute, updateTripRoute } from '../../services/tripRoutes.js'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
+import { ErrorState } from '../ui/ErrorState'
+import { Skeleton, SkeletonGroup } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { Input } from '../ui/Input'
 import { DateField } from '../ui/DateField'
@@ -225,12 +227,17 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
     setRetryKey((value) => value + 1)
   }
 
-  if (loading) return <Card className="min-h-40 animate-pulse"><p className="text-sm text-dusk">Loading shared trip route…</p></Card>
-  if (error) return <Card role="alert" className="space-y-3"><p className="text-sm text-red-600">{error}</p><Button onClick={retry} type="button" variant="secondary">Try again</Button></Card>
+  if (loading) return (
+    <SkeletonGroup className="space-y-4" label="Loading shared trip route">
+      <Skeleton className="h-40 rounded-3xl" />
+      <Skeleton className="h-72 rounded-3xl" />
+    </SkeletonGroup>
+  )
+  if (error) return <ErrorState description={error} onRetry={retry} title="Route did not load" />
 
   return (
     <section className="min-w-0 space-y-4" aria-label="Trip route">
-      <Card className="overflow-hidden border-slate-700/50 bg-gradient-to-br from-[#111827] via-[#111827] to-[#17223b] p-0 text-white shadow-[0_20px_55px_rgba(37,99,235,0.10)] dark:border-white/10">
+      <div className="mesh-brand-panel overflow-hidden rounded-3xl text-white">
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-300"><RouteIcon aria-hidden="true" className="h-4 w-4" /> Shared journey</p>
@@ -244,9 +251,9 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
         </div>
         {isRouteReady ? <div className="border-t border-white/10 px-4 py-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-200">Journey progress</span><span className="tabular-nums text-slate-300">{progress.completed} of {progress.total} locations · {progress.percent}%</span></div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400 transition-[width] duration-500" style={{ width: `${progress.percent}%` }} /></div>
+          <div aria-label="Journey progress" aria-valuemax={100} aria-valuemin={0} aria-valuenow={progress.percent} className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar"><div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400 transition-[width] duration-500" style={{ width: `${progress.percent}%` }} /></div>
         </div> : null}
-      </Card>
+      </div>
 
       {!isRouteReady ? (
         <Card className="p-3 sm:p-5">

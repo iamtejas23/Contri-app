@@ -33,6 +33,7 @@ import { MemberAvatar } from '../components/ui/MemberAvatar'
 import { Badge } from '../components/ui/Badge'
 import { BudgetBar } from '../components/ui/BudgetBar'
 import { Button } from '../components/ui/Button'
+import { useConfirm } from '../components/ui/confirm-context'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorBoundary } from '../components/ui/ErrorBoundary'
@@ -79,6 +80,7 @@ const EMPTY_MEMBERS = []
 export const TripPage = () => {
   const { tripId } = useParams()
   const navigate = useNavigate()
+  const confirm = useConfirm()
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const targetExpenseId = searchParams.get('expenseId') || ''
@@ -203,7 +205,14 @@ export const TripPage = () => {
     const detail = enabled
       ? 'Current non-guest members will be able to upload receipt images.'
       : 'Only the verified trip creator will be able to upload receipt images.'
-    if (!window.confirm(`${action === 'allow' ? 'Allow' : 'Stop allowing'} trip members to upload receipts for “${trip.name}”?\n\n${detail}`)) return
+    // Granting upload access is confirmed; turning it off is harmless and reversible.
+    if (enabled && !(await confirm({
+      title: 'Allow member receipt uploads?',
+      description: `${action === 'allow' ? 'Allow' : 'Stop allowing'} trip members to upload receipts for “${trip.name}”.`,
+      detail,
+      confirmLabel: 'Allow uploads',
+      tone: 'default',
+    }))) return
 
     setReceiptPermissionSaving(true)
     try {
@@ -270,7 +279,12 @@ export const TripPage = () => {
       return
     }
 
-    if (!window.confirm('Delete this trip and all of its expenses, settlements, and activity?')) {
+    if (!(await confirm({
+      title: 'Delete this trip?',
+      description: `“${trip.name}” and all of its expenses, settlements, and activity will be permanently deleted for every member.`,
+      detail: 'This cannot be undone.',
+      confirmLabel: 'Delete trip',
+    }))) {
       return
     }
 
@@ -337,7 +351,11 @@ export const TripPage = () => {
       return
     }
 
-    if (!window.confirm(`Delete "${expense.title}"?`)) {
+    if (!(await confirm({
+      title: 'Delete expense?',
+      description: `“${expense.title}” (${formatCurrency(expense.amount, trip.currency)}) will be removed and balances recalculated for everyone.`,
+      confirmLabel: 'Delete expense',
+    }))) {
       return
     }
 
@@ -411,7 +429,11 @@ export const TripPage = () => {
 
   const handleSettlementDelete = async (settlement) => {
     if (!canManageSettlements || settlementMutationLock.current) return
-    if (!window.confirm(`Delete this ${formatCurrency(settlement.amount, trip.currency)} settlement? Its amount will be removed from trip balances.`)) return
+    if (!(await confirm({
+      title: 'Delete settlement?',
+      description: `This ${formatCurrency(settlement.amount, trip.currency)} settlement will be removed from trip balances.`,
+      confirmLabel: 'Delete settlement',
+    }))) return
     settlementMutationLock.current = true
     try {
       await deleteSettlement({ tripId: trip.id, settlementId: settlement.id, actor })
@@ -426,7 +448,12 @@ export const TripPage = () => {
     if (member.uid === trip.createdBy || trip.adminIds?.includes(member.uid)) return
     const enabled = !settlementManagerIds.includes(member.uid)
     const verb = enabled ? 'Grant' : 'Revoke'
-    if (!window.confirm(`${verb} settlement management access for ${member.name || 'this member'}?`)) return
+    if (enabled && !(await confirm({
+      title: `${verb} settlement access?`,
+      description: `${member.name || 'This member'} will be able to record, edit and remove settlement records.`,
+      confirmLabel: 'Grant access',
+      tone: 'default',
+    }))) return
     setSettlementPermissionSavingUid(member.uid)
     try {
       await updateSettlementManagementPermission({
@@ -448,7 +475,13 @@ export const TripPage = () => {
     if (member.uid === trip.createdBy || trip.adminIds?.includes(member.uid)) return
     const enabled = !receiptViewerIds.includes(member.uid)
     const verb = enabled ? 'Grant' : 'Revoke'
-    if (!window.confirm(`${verb} receipt viewing for ${member.name || 'this member'}? This does not change who can upload receipts.`)) return
+    if (enabled && !(await confirm({
+      title: `${verb} receipt viewing?`,
+      description: `${member.name || 'This member'} will be able to view receipt images in this trip.`,
+      detail: 'This does not change who can upload receipts.',
+      confirmLabel: 'Grant viewing',
+      tone: 'default',
+    }))) return
     setReceiptViewSavingUid(member.uid)
     try {
       await updateReceiptViewPermission({
@@ -577,79 +610,81 @@ export const TripPage = () => {
   return (
     <div className="min-w-0 space-y-5 pb-16 sm:pb-0">
       {/* Trip header */}
-      <Card className="p-0 overflow-hidden">
-        <div className="flex min-w-0 items-start gap-3 border-b border-slate-100 bg-slate-50 px-4 py-4 sm:items-center sm:gap-4 sm:px-6 sm:py-5">
-          {trip.emoji === 'shivneri-fort' ? (
-            <img alt="Shivneri Fort" className="h-12 w-12 object-contain" src="/shivneri-fort.png" />
-          ) : (
-            <span className="text-4xl">{trip.emoji}</span>
-          )}
+      <Card className="overflow-hidden p-0" tone="raised">
+        <div className="flex min-w-0 items-start gap-3 px-4 pb-3 pt-4 sm:items-center sm:gap-4 sm:px-6 sm:pt-5">
+          <div className="grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl border border-slate-200 bg-slate-50">
+            {trip.emoji === 'shivneri-fort' ? (
+              <img alt="Shivneri Fort" className="h-11 w-11 object-contain" src="/shivneri-fort.png" />
+            ) : (
+              <span aria-hidden="true" className="text-3xl leading-none">{trip.emoji}</span>
+            )}
+          </div>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="break-words font-display text-2xl font-bold text-ink [overflow-wrap:anywhere]">{trip.name}</h1>
+            <h1 className="break-words font-display text-[1.45rem] font-bold leading-tight tracking-tight text-ink [overflow-wrap:anywhere] sm:text-2xl">{trip.name}</h1>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge>{trip.currency}</Badge>
-              {isAdmin ? <Badge tone="teal">Admin</Badge> : null}
+              {isAdmin ? <Badge dot tone="teal">Admin</Badge> : null}
             </div>
-            <p className="mt-1 truncate text-sm text-dusk">
-              {trip.description || 'No description yet.'}
-            </p>
+            {trip.description ? (
+              <p className="mt-1.5 line-clamp-2 text-sm text-dusk">{trip.description}</p>
+            ) : null}
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          {/* Members row */}
-          <div className="flex flex-wrap items-center gap-2">
-            <TripMembersIndicator className="bg-slate-50" members={displayMembers} maxVisible={5} size="regular" />
-          </div>
+        <div className="flex min-w-0 flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+          <TripMembersIndicator className="bg-slate-50" members={displayMembers} maxVisible={5} size="regular" />
 
-          {/* Action buttons */}
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setShowQuickAdd(true)} size="sm" type="button">
-              <Plus className="h-4 w-4" />
+          <div className="flex min-w-0 items-center gap-2">
+            <Button className="flex-shrink-0" onClick={() => setShowQuickAdd(true)} size="sm" type="button">
+              <Plus aria-hidden="true" className="h-4 w-4" />
               Add kharcha
             </Button>
-            <Button onClick={handleShareHisab} size="sm" type="button" variant="secondary">
-              <MessageCircle className="h-4 w-4" />
-              WhatsApp
-            </Button>
-            {canManageTrip ? (
-              <Button onClick={handleShareInvite} size="sm" type="button" variant="secondary">
-                <Link2 className="h-4 w-4" />
-                Invite
+            <div aria-label="Trip actions" className="scroll-row scroll-fade min-w-0 flex-1 pr-4 sm:flex-none sm:pr-0 sm:[mask-image:none] sm:[-webkit-mask-image:none]" role="group">
+              <Button onClick={handleShareHisab} size="sm" type="button" variant="secondary">
+                <MessageCircle aria-hidden="true" className="h-4 w-4" />
+                WhatsApp
               </Button>
-            ) : null}
-            <Button onClick={handlePdfExport} size="sm" type="button" variant="secondary">
-              <FileText className="h-4 w-4" />
-              PDF
-            </Button>
-            <Button onClick={handleCsvExport} size="sm" type="button" variant="secondary">
-              <FileSpreadsheet className="h-4 w-4" />
-              CSV
-            </Button>
-            {canManageTrip ? (
-              <Button onClick={() => setShowTripModal(true)} size="sm" type="button" variant="secondary">
-                <PencilLine className="h-4 w-4" />
-                Edit
+              {canManageTrip ? (
+                <Button onClick={handleShareInvite} size="sm" type="button" variant="secondary">
+                  <Link2 aria-hidden="true" className="h-4 w-4" />
+                  Invite
+                </Button>
+              ) : null}
+              <Button onClick={handlePdfExport} size="sm" type="button" variant="secondary">
+                <FileText aria-hidden="true" className="h-4 w-4" />
+                PDF
               </Button>
-            ) : null}
+              <Button onClick={handleCsvExport} size="sm" type="button" variant="secondary">
+                <FileSpreadsheet aria-hidden="true" className="h-4 w-4" />
+                CSV
+              </Button>
+              {canManageTrip ? (
+                <Button onClick={() => setShowTripModal(true)} size="sm" type="button" variant="secondary">
+                  <PencilLine aria-hidden="true" className="h-4 w-4" />
+                  Edit
+                </Button>
+              ) : null}
+            </div>
           </div>
         </div>
       </Card>
 
       {/* Tabs */}
-      <div aria-label="Trip sections" className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-white p-1 sm:flex sm:flex-wrap">
+      <div aria-label="Trip sections" className="segmented scroll-row sticky top-[calc(env(safe-area-inset-top)+4.25rem)] z-20" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.value}
-            className={`inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition-all min-[400px]:px-3 sm:flex-shrink-0 sm:px-4 sm:text-sm ${
-              activeTab === tab.value
-                ? 'bg-teal text-white shadow-sm'
-                : 'text-dusk hover:bg-slate-100 hover:text-ink'
-            }`}
-            onClick={() => setActiveTab(tab.value)}
+            aria-selected={activeTab === tab.value}
+            className="segmented__tab"
+            id={`trip-tab-${tab.value}`}
+            onClick={(event) => {
+              setActiveTab(tab.value)
+              event.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
+            }}
+            role="tab"
             type="button"
           >
-            {tab.icon ? <tab.icon aria-hidden="true" className="h-4 w-4 shrink-0" /> : <span className="text-sm leading-none">{tab.emoji}</span>}
+            {tab.icon ? <tab.icon aria-hidden="true" className="h-4 w-4 shrink-0" /> : <span aria-hidden="true" className="text-sm leading-none">{tab.emoji}</span>}
             {tab.label}
           </button>
         ))}
@@ -891,7 +926,7 @@ export const TripPage = () => {
       ) : null}
 
       <button
-        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-teal px-5 text-sm font-semibold text-white shadow-elevated transition active:scale-95 sm:hidden"
+        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-teal px-5 text-sm font-semibold text-on-teal shadow-elevated transition active:scale-95 sm:hidden"
         onClick={() => setShowQuickAdd(true)}
         style={{
           bottom: 'calc(var(--app-bottom-nav-height, calc(4.5rem + env(safe-area-inset-bottom))) + 0.75rem)',

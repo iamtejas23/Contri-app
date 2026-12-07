@@ -23,6 +23,10 @@ const chartStyle = {
   },
 }
 
+const compactNumber = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 })
+const compactAxis = (value) => compactNumber.format(value)
+const shortName = (value = '') => (value.length > 9 ? `${value.slice(0, 8)}…` : value)
+
 export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
   if (!metrics.totalSpent) {
     return (
@@ -39,8 +43,8 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
   return (
     <div className="space-y-5">
       {/* KPI row */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        <StatCard icon={DollarSign} label="Total expenses" tone="coral"
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+        <StatCard className="col-span-2 lg:col-span-1" icon={DollarSign} label="Total expenses" tone="violet"
           value={formatCurrency(metrics.totalSpent, trip.currency)}
           helper="Recorded expenses; settlements excluded" />
         <StatCard icon={Wallet} label="Paid by you" tone="blue"
@@ -58,7 +62,7 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
         <StatCard icon={HandCoins} label="Settled" tone="teal"
           value={formatCurrency(metrics.settledAmount, trip.currency)}
           helper="Recorded transfers, not expenses" />
-        <StatCard icon={ArrowUpDown} label="Trip outstanding" tone="blue"
+        <StatCard className="col-span-2 sm:col-span-1" icon={ArrowUpDown} label="Trip outstanding" tone="blue"
           value={formatCurrency(metrics.outstandingAmount, trip.currency)}
           helper="Unsettled amount across the group" />
       </div>
@@ -74,21 +78,21 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
             <Badge>{trip.currency}</Badge>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-orange-50 p-4">
+            <div className="min-w-0 rounded-2xl border border-orange-100 bg-orange-50 p-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-orange-500">Paid most upfront</p>
-              <p className="mt-2 font-display text-lg font-bold text-ink">
+              <p className="mt-2 truncate font-display text-lg font-bold text-ink">
                 {metrics.topSpender?.name || '—'}
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-coral">
+              <p className="money mt-0.5 text-sm font-semibold text-negative">
                 {formatCurrency(metrics.topSpender?.amount || 0, trip.currency)}
               </p>
             </div>
-            <div className="rounded-xl bg-teal-50 p-4">
+            <div className="min-w-0 rounded-2xl border border-teal/15 bg-teal/5 p-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-teal">Most owed</p>
-              <p className="mt-2 font-display text-lg font-bold text-ink">
+              <p className="mt-2 truncate font-display text-lg font-bold text-ink">
                 {metrics.mostOwed?.name || '—'}
               </p>
-              <p className="mt-0.5 text-sm font-semibold text-teal">
+              <p className="money mt-0.5 text-sm font-semibold text-positive">
                 {formatCurrency(metrics.mostOwed?.net || 0, trip.currency)}
               </p>
             </div>
@@ -113,9 +117,10 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             {metrics.categoryData.map((entry, i) => (
-              <span key={entry.name} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-dusk">
+              <span key={entry.name} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-dusk">
                 <span className="h-2 w-2 rounded-full flex-shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
                 {entry.name}
+                <span className="money font-semibold text-ink">{formatCurrency(entry.value, trip.currency)}</span>
               </span>
             ))}
           </div>
@@ -132,7 +137,7 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
               <BarChart data={metrics.dailyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                <YAxis tickFormatter={compactAxis} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} width={44} />
                 <Tooltip formatter={(v) => formatCurrency(v, trip.currency)} {...chartStyle} />
                 <Bar dataKey="value" fill="#0D9488" radius={[6, 6, 2, 2]} />
               </BarChart>
@@ -140,12 +145,12 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
           </div>
           <div className="mt-4 space-y-2" aria-label="Member financial summaries">
             {metrics.contributionsData.map((member) => (
-              <div key={member.uid} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-xl bg-slate-50 px-3 py-2 text-sm sm:grid-cols-4">
+              <div key={member.uid} className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-sm sm:grid-cols-4">
                 <p className="col-span-2 truncate font-semibold text-ink sm:col-span-4" title={member.name}>{member.name}</p>
-                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Paid</span><span className="block truncate font-medium text-ink">{formatCurrency(member.paid || 0, trip.currency)}</span></p>
-                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Share</span><span className="block truncate font-medium text-ink">{formatCurrency(member.share || 0, trip.currency)}</span></p>
-                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Settled sent / received</span><span className="block truncate font-medium text-ink">{formatCurrency(member.settledOut || 0, trip.currency)} / {formatCurrency(member.settledIn || 0, trip.currency)}</span></p>
-                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Net balance</span><span className={`block truncate font-semibold ${(member.net || 0) >= 0 ? 'text-teal' : 'text-coral'}`}>{formatCurrency(member.net || 0, trip.currency)}</span></p>
+                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Paid</span><span className="money block truncate font-medium text-ink">{formatCurrency(member.paid || 0, trip.currency)}</span></p>
+                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Share</span><span className="money block truncate font-medium text-ink">{formatCurrency(member.share || 0, trip.currency)}</span></p>
+                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Settled sent / received</span><span className="money block truncate font-medium text-ink">{formatCurrency(member.settledOut || 0, trip.currency)} / {formatCurrency(member.settledIn || 0, trip.currency)}</span></p>
+                <p className="min-w-0 text-dusk"><span className="block text-[11px] uppercase tracking-wide">Net balance</span><span className={`money block truncate font-semibold ${(member.net || 0) > 0 ? 'text-positive' : (member.net || 0) < 0 ? 'text-negative' : 'text-ink'}`}>{formatCurrency(member.net || 0, trip.currency)}</span></p>
               </div>
             ))}
           </div>
@@ -159,8 +164,8 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
             <ResponsiveContainer height="100%" width="100%">
               <BarChart data={metrics.contributionsData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
-                <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                <XAxis dataKey="name" interval={0} tickFormatter={shortName} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+                <YAxis tickFormatter={compactAxis} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} width={44} />
                 <Tooltip formatter={(v) => formatCurrency(v, trip.currency)} {...chartStyle} />
                 <Bar dataKey="amount" fill="#F97316" radius={[6, 6, 2, 2]} />
               </BarChart>

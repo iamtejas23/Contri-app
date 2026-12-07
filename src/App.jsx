@@ -21,6 +21,7 @@ import { receiptUploadQueue } from './services/receiptUploadQueue'
 import { clearPendingReceiptCapture, PENDING_CAMERA_RECEIPT_KEY } from './services/receiptCamera'
 import { useAuth } from './context/useAuth'
 import { PushNotificationsProvider } from './context/PushNotificationsContext'
+import { ConfirmProvider } from './components/ui/ConfirmDialog'
 
 function App() {
   const { user } = useAuth()
@@ -60,6 +61,7 @@ function App() {
   return (
     <>
       <PushNotificationsProvider user={user}>
+      <ConfirmProvider>
       <Routes>
         <Route element={<PublicOnlyRoute />}>
           <Route element={<AuthPage />} path="/login" />
@@ -80,16 +82,26 @@ function App() {
 
         <Route element={<NotFoundPage />} path="*" />
       </Routes>
+      </ConfirmProvider>
       </PushNotificationsProvider>
 
       <Toaster
-        position="top-right"
+        containerStyle={{ top: 'max(12px, env(safe-area-inset-top))' }}
+        position="top-center"
         toastOptions={{
           style: {
-            borderRadius: '18px',
-            background: '#143334',
-            color: '#fffaf1',
+            maxWidth: 'min(92vw, 26rem)',
+            borderRadius: '16px',
+            border: '1px solid var(--toast-border)',
+            background: 'var(--toast-bg)',
+            color: 'var(--toast-fg)',
+            fontSize: '14px',
+            lineHeight: '1.45',
+            padding: '10px 14px',
+            boxShadow: '0 18px 40px -16px rgb(2 6 23 / 55%)',
           },
+          success: { iconTheme: { primary: '#10b981', secondary: '#ffffff' } },
+          error: { duration: 5000, iconTheme: { primary: '#ef4444', secondary: '#ffffff' } },
         }}
       />
     </>

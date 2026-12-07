@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { fieldClassName } from './Input'
 
 /** A touch-friendly select rendered in a body portal to escape clipped cards/modals. */
 export const Select = ({ label, options = [], className, onChange, value, name, disabled, id, ...props }) => {
@@ -69,7 +70,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
 
   const menu = open && placement && typeof document !== 'undefined' ? createPortal(
     <div
-      className="fixed z-[100] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl"
+      className="select-menu fixed z-[100] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-modal"
       data-select-menu={controlId}
       role="listbox"
       aria-labelledby={controlId}
@@ -81,7 +82,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
           key={`${option.value}-${index}`}
           ref={(node) => { optionRefs.current[index] = node }}
           aria-selected={selected}
-          className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm text-ink hover:bg-slate-100 focus:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50', selected && 'bg-teal/10 font-semibold')}
+          className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm text-ink transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50', selected && 'bg-teal/10 font-semibold text-teal')}
           data-option-index={index}
           disabled={option.disabled}
           onClick={() => select(option)}
@@ -109,7 +110,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
       aria-label={props['aria-label'] || label}
       aria-expanded={open}
       aria-haspopup="listbox"
-      className={cn('flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm text-ink shadow-sm outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/15 disabled:cursor-not-allowed disabled:opacity-60', className)}
+      className={cn(fieldClassName, 'flex min-h-12 items-center justify-between gap-3 text-left', open && 'border-teal ring-4 ring-teal/15', className)}
       disabled={disabled}
       onClick={() => { if (!disabled) { setOpen((shown) => !shown); setTimeout(positionMenu, 0) } }}
       onKeyDown={(event) => {
@@ -118,7 +119,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
       type="button"
     >
       <span className="min-w-0 break-words">{current?.label ?? (value || 'Select')}</span>
-      <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" />
+      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200', open && 'rotate-180 text-teal')} />
     </button>
     {menu}
   </label>

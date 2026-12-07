@@ -16,7 +16,7 @@ import { getConfirmedNotificationClearAction } from '../../services/notification
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Modal } from '../ui/Modal'
-import { Skeleton } from '../ui/Skeleton'
+import { SkeletonGroup, SkeletonRow } from '../ui/Skeleton'
 import { MemberAvatar } from '../ui/MemberAvatar'
 
 export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
@@ -97,7 +97,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       >
         <Bell aria-hidden="true" className="h-5 w-5" />
         {unreadCount > 0 ? (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-coral px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white">
+          <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white ring-2 ring-white">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : null}
@@ -109,22 +109,22 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         open={open}
         title="Notifications"
       >
-        {!loading ? (
+        {!loading && notifications.length ? (
           <div className="mb-4 flex flex-wrap justify-end gap-2">
             <Button
-              className="min-h-11"
               disabled={deleting || Boolean(pendingId)}
               onClick={() => setClearDialog({ kind: 'all-confirm' })}
+              size="sm"
               type="button"
-              variant="danger"
+              variant="danger-ghost"
             >
               <Trash2 aria-hidden="true" className="h-4 w-4" />
               Clear all
             </Button>
             <Button
-              className="min-h-11"
               disabled={deleting || Boolean(pendingId) || loadingTrips}
               onClick={openTripPicker}
+              size="sm"
               type="button"
               variant="secondary"
             >
@@ -142,17 +142,17 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         ) : null}
 
         {loading ? (
-          <div aria-label="Loading notifications" className="space-y-3">
-            {[0, 1, 2].map((item) => <Skeleton className="h-20" key={item} />)}
-          </div>
+          <SkeletonGroup className="space-y-2" label="Loading notifications">
+            {[0, 1, 2].map((item) => <SkeletonRow key={item} />)}
+          </SkeletonGroup>
         ) : notifications.length ? (
-          <div className="space-y-2">
+          <ul className="space-y-2">
             {notifications.map((notification) => {
               const isOwnNotification = notification.actorUid === uid
               const amount = formatCurrency(notification.amount, notification.currency)
               return (
-              <div
-                className={`flex min-h-20 w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition hover:border-teal/30 hover:bg-teal/5 sm:p-4 ${notification.read ? 'border-slate-200 bg-white' : 'border-teal/20 bg-teal/5'}`}
+              <li
+                className={`relative flex min-h-20 w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition hover:border-teal/30 hover:bg-teal/5 sm:p-4 ${notification.read ? 'border-slate-200 bg-white' : 'border-teal/20 bg-teal/5'}`}
                 key={notification.id}
               >
                 <span className="relative mt-1 flex-shrink-0">
@@ -164,12 +164,12 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
                     src={notification.actorPhotoURL || (notification.actorUid === uid ? currentUserPhotoURL : '')}
                     uid={notification.actorUid}
                   />
-                  <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-sand ${notification.read ? 'bg-slate-300 text-slate-700' : 'bg-amber-500 text-black'}`}>
+                  <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-sand ${notification.read ? 'bg-slate-300 text-slate-700' : 'bg-teal text-on-teal'}`}>
                     {notification.read ? <Check aria-hidden="true" className="h-2.5 w-2.5" /> : <Bell aria-hidden="true" className="h-2.5 w-2.5" />}
                   </span>
                 </span>
                 <button
-                  className="min-w-0 flex-1 text-left disabled:opacity-60"
+                  className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-teal disabled:opacity-60"
                   disabled={pendingId === notification.id}
                   onClick={() => openTrip(notification)}
                   type="button"
@@ -185,12 +185,12 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
                   </span>
                 </button>
                 <ExternalLink aria-hidden="true" className="mt-1 h-4 w-4 flex-shrink-0 text-slate-400" />
-              </div>
+              </li>
               )
             })}
-          </div>
+          </ul>
         ) : error ? null : (
-          <EmptyState description="New expenses added by your trip members will show up here." title="You’re all caught up" />
+          <EmptyState compact description="New expenses added by your trip members will show up here." icon={Bell} title="You’re all caught up" />
         )}
       </Modal>
 

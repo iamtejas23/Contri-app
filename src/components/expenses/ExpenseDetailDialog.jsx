@@ -21,7 +21,7 @@ export const ExpenseDetailDialog = ({ expense, open, onClose, currency, membersM
     <Modal description="Expense details" onClose={onClose} open={open} size="profile" title={expense.title || 'Expense details'}>
       <div className="space-y-5">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-          <p className="font-display text-3xl font-bold text-ink">{formatCurrency(expense.amount, currency)}</p>
+          <p className="money font-display text-3xl font-bold tracking-tight text-ink">{formatCurrency(expense.amount, currency)}</p>
           <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm text-dusk">{expense.category || 'Other'}</span>
         </div>
         <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -55,7 +55,7 @@ export const ExpenseDetailDialog = ({ expense, open, onClose, currency, membersM
                 <li className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 p-3" key={share.uid}>
                   <Avatar label={`${name} profile photo`} name={name} size="sm" src={member?.photoURL} uid={share.uid} />
                   <span className="min-w-0 flex-1 break-words text-sm text-ink [overflow-wrap:anywhere]">{name}</span>
-                  <span className="shrink-0 text-sm font-semibold text-ink">{formatCurrency(share.amount, currency)}</span>
+                  <span className="money shrink-0 text-sm font-semibold text-ink">{formatCurrency(share.amount, currency)}</span>
                 </li>
               )
             })}

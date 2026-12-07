@@ -1,17 +1,24 @@
-import { cn } from '../../lib/utils'
+import { useId } from 'react'
 
-export const Textarea = ({ label, hint, className, ...props }) => (
-  <label className="block space-y-1.5">
-    {label ? (
-      <span className="text-sm font-medium text-ink">{label}</span>
-    ) : null}
-    <textarea
-      className={cn(
-        'min-h-[100px] w-full resize-none rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-400 focus:border-teal focus:ring-2 focus:ring-teal/15',
-        className,
-      )}
-      {...props}
-    />
-    {hint ? <span className="text-xs text-dusk">{hint}</span> : null}
-  </label>
-)
+import { cn } from '../../lib/utils'
+import { fieldClassName, fieldErrorClassName } from './Input'
+
+export const Textarea = ({ label, hint, error, className, id, ...props }) => {
+  const generatedId = useId()
+  const inputId = id || generatedId
+  const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
+  return (
+    <label className="block space-y-1.5" htmlFor={inputId}>
+      {label ? <span className="text-sm font-medium text-ink">{label}</span> : null}
+      <textarea
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : undefined}
+        className={cn(fieldClassName, 'min-h-[100px] resize-none leading-6', error && fieldErrorClassName, className)}
+        id={inputId}
+        {...props}
+      />
+      {error ? <span className="block text-xs font-medium text-red-600" id={`${inputId}-error`} role="alert">{error}</span>
+        : hint ? <span className="block text-xs leading-5 text-dusk" id={`${inputId}-hint`}>{hint}</span> : null}
+    </label>
+  )
+}

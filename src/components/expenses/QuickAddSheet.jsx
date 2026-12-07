@@ -252,7 +252,7 @@ export const QuickAddSheet = ({
                   <div
                     key={member.uid}
                     className={`inline-flex min-h-11 items-center gap-2 rounded-full pl-2 pr-3 py-1.5 text-sm font-medium transition ${
-                      active ? 'bg-teal text-white' : 'bg-slate-100 text-dusk'
+                      active ? 'bg-teal text-on-teal' : 'bg-slate-100 text-dusk'
                     }`}
                   >
                     <MemberAvatar member={member} label={`${member.name || 'Member'} avatar`} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />

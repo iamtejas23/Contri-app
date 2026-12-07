@@ -92,7 +92,7 @@ export const TripMembersSection = ({
                     <span aria-hidden="true"> · </span>
                     Share {formatCurrency(finances?.share || 0, currency)}
                     <span aria-hidden="true"> · </span>
-                    Net {formatCurrency(finances?.net || 0, currency)}
+                    Net <span className={`money font-semibold ${(finances?.net || 0) > 0 ? 'text-positive' : (finances?.net || 0) < 0 ? 'text-negative' : 'text-ink'}`}>{formatCurrency(finances?.net || 0, currency)}</span>
                   </p>
                 </div>
               </div>

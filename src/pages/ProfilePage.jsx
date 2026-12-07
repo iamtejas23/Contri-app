@@ -81,7 +81,7 @@ export const ProfilePage = () => {
 
       <div className="grid gap-6 lg:grid-cols-[300px,1fr]">
         {/* Identity card */}
-        <Card className="flex flex-col items-center gap-4 p-8 text-center">
+        <Card className="flex flex-col items-center gap-4 p-6 text-center sm:p-8" tone="raised">
           <button
             aria-label="Open full-screen profile preview"
             className="relative rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
@@ -89,8 +89,8 @@ export const ProfilePage = () => {
             type="button"
           >
             <Avatar name={form.name || getDisplayName(profile || user)} size="lg" src={form.photoURL} uid={user?.uid} />
-            <div className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-teal shadow-md">
-              <Camera className="h-3 w-3 text-white" />
+            <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-teal shadow-md ring-2 ring-white">
+              <Camera aria-hidden="true" className="h-3.5 w-3.5 text-on-teal" />
             </div>
           </button>
 
@@ -103,19 +103,19 @@ export const ProfilePage = () => {
           </div>
 
           <div className="w-full space-y-2 text-left">
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
               <User className="h-4 w-4 flex-shrink-0 text-slate-400" />
               <span className="truncate text-sm text-ink">
                 {form.name || getDisplayName(profile || user)}
               </span>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
               <Mail className="h-4 w-4 flex-shrink-0 text-slate-400" />
               <span className="min-w-0 break-all text-sm text-ink">
                 {profile?.email || profile?.contactEmail || user?.email || 'No email linked'}
               </span>
             </div>
-            <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
               <Shield className="h-4 w-4 flex-shrink-0 text-slate-400" />
               <span className="min-w-0 break-words text-sm text-ink">{accountType}</span>
             </div>
