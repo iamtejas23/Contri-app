@@ -174,3 +174,16 @@ h1, h2, h3, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* Debug / testing build (kept separate from the stable download) */
+.testing-build { margin-block: 0 36px; padding: clamp(24px, 4vw, 40px); border: 1px dashed rgba(251, 191, 36, .45); border-radius: 22px; background: rgba(251, 191, 36, .04); }
+.testing-build h2 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 32px); font-weight: 650; letter-spacing: -.04em; line-height: 1.15; }
+.testing-badge { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid rgba(251, 191, 36, .55); border-radius: 999px; background: rgba(251, 191, 36, .12); color: #fcd34d; letter-spacing: .12em; }
+.testing-description { max-width: 640px; margin: 0; color: var(--muted); }
+.testing-checksum { grid-template-columns: auto minmax(0,1fr) auto; }
+.testing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 20px; }
+.testing-button { border-color: rgba(251, 191, 36, .55); background: rgba(251, 191, 36, .1); color: #fde68a; }
+.testing-button:hover { border-color: #fbbf24; background: rgba(251, 191, 36, .18); }
+.testing-warnings { max-width: 720px; margin: 18px 0 0; padding-left: 18px; color: #929fb3; font-size: 12px; line-height: 1.65; }
+.testing-warnings strong { color: #fde68a; }
+@media (max-width: 760px) { .testing-checksum { grid-template-columns: 1fr; } }
