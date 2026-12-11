@@ -1,6 +1,9 @@
 export const RELEASES_API_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases'
 export const LATEST_RELEASE_API_URL = `${RELEASES_API_URL}/latest`
 export const RELEASES_PAGE_URL = 'https://github.com/iamtejas23/Contri-app/releases'
+// CI pre-releases are published on every push, so fetch a full page to keep
+// enough stable releases in view for the history list.
+export const RELEASE_HISTORY_API_URL = `${RELEASES_API_URL}?per_page=100`
 
 export const isTrustedGitHubUrl = (value) => {
   try {
@@ -22,8 +25,14 @@ export const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+// Stable releases use plain vX.Y.Z tags. CI builds (v1.3.4-ci.7) and testing tags
+// (v1.3.0-debug) are excluded even if GitHub ever reports them as non-prerelease.
+const STABLE_TAG = /^v?\d+\.\d+\.\d+$/
+
+export const isStableTag = (tag) => typeof tag === 'string' && STABLE_TAG.test(tag.trim())
+
 export const isStableRelease = (release) => Boolean(
-  release && typeof release === 'object' && !release.draft && !release.prerelease,
+  release && typeof release === 'object' && !release.draft && !release.prerelease && isStableTag(release.tag_name),
 )
 
 export const latestStableRelease = (releases) => (
@@ -100,4 +109,43 @@ export const fetchJson = async (url, fetchImpl = fetch) => {
     throw error
   }
   return response.json()
+}
+
+
+const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|https:\/\/[^\s)]+)/g
+
+/** Splits a line into plain, bold, code and link segments (no HTML is ever produced). */
+export const inlineSegments = (text) => String(text ?? '')
+  .split(INLINE)
+  .filter(Boolean)
+  .map((part) => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) return { type: 'bold', text: part.slice(2, -2) }
+    if (/^`[^`]+`$/.test(part)) return { type: 'code', text: part.slice(1, -1) }
+    if (/^https:\/\//.test(part)) return isTrustedGitHubUrl(part) ? { type: 'link', text: part, href: part } : { type: 'text', text: part }
+    return { type: 'text', text: part }
+  })
+
+/**
+ * Turns GitHub release-note Markdown into simple blocks for safe DOM rendering.
+ * Headings, bullet lists, quotes and paragraphs are kept; tables are dropped because
+ * version, size and checksum are already shown in the download panel.
+ */
+export const parseReleaseNotes = (markdown) => {
+  const blocks = []
+  let list = null
+  for (const raw of String(markdown ?? '').split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line || line.startsWith('|')) { list = null; continue }
+    const heading = /^#{1,6}\s+(.*)$/.exec(line)
+    const bullet = /^[-*]\s+(.*)$/.exec(line)
+    if (heading) { list = null; blocks.push({ type: 'heading', text: heading[1] }); continue }
+    if (bullet) {
+      if (!list) { list = { type: 'list', items: [] }; blocks.push(list) }
+      list.items.push(bullet[1])
+      continue
+    }
+    list = null
+    blocks.push({ type: 'paragraph', text: line.replace(/^>\s*/, '') })
+  }
+  return blocks
 }

@@ -4,10 +4,12 @@ import {
   fetchJson,
   formatBytes,
   formatDate,
+  inlineSegments,
   isStableRelease,
   isTrustedGitHubUrl,
   LATEST_RELEASE_API_URL,
-  RELEASES_API_URL,
+  parseReleaseNotes,
+  RELEASE_HISTORY_API_URL,
   RELEASES_PAGE_URL,
   selectApkAsset,
   selectChecksumAsset,
@@ -46,9 +48,7 @@ const replaceWithDownloadLink = (apk, version) => {
   oldButton.replaceWith(link)
 }
 
-const getChecksum = async (apk, checksumAsset) => {
-  const digest = checksumFromDigest(apk.digest)
-  if (digest) return digest
+const fetchSidecarChecksum = async (apk, checksumAsset) => {
   if (!checksumAsset) return ''
   try {
     const response = await fetch(checksumAsset.browser_download_url, { headers: { Accept: 'text/plain' } })
@@ -57,6 +57,71 @@ const getChecksum = async (apk, checksumAsset) => {
   } catch {
     return ''
   }
+}
+
+// Prefer the SHA-256 GitHub computes itself from the uploaded APK. GitHub's download
+// URLs send no CORS headers, so the checksum file is only a fallback for older assets.
+const getChecksum = async (apk, checksumAsset) => {
+  const digest = checksumFromDigest(apk.digest)
+  if (digest) return { hash: digest, source: 'github' }
+  const sidecar = await fetchSidecarChecksum(apk, checksumAsset)
+  return { hash: sidecar, source: sidecar ? 'file' : '' }
+}
+
+const checksumSources = {
+  github: 'Computed by GitHub from the published APK.',
+  file: 'Read from the published checksum file.',
+}
+
+const appendInline = (parent, text) => {
+  inlineSegments(text).forEach((segment) => {
+    if (segment.type === 'bold') {
+      const strong = document.createElement('strong')
+      strong.textContent = segment.text
+      parent.append(strong)
+    } else if (segment.type === 'code') {
+      const code = document.createElement('code')
+      code.textContent = segment.text
+      parent.append(code)
+    } else if (segment.type === 'link') {
+      const link = document.createElement('a')
+      link.href = segment.href
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.textContent = segment.text
+      parent.append(link)
+    } else {
+      parent.append(document.createTextNode(segment.text))
+    }
+  })
+}
+
+// Builds release notes with DOM nodes only; release text is never parsed as HTML.
+const renderNotes = (body) => {
+  const container = document.querySelector('#release-notes')
+  container.replaceChildren()
+  const blocks = parseReleaseNotes(typeof body === 'string' ? body : '')
+  if (!blocks.length) {
+    const empty = document.createElement('p')
+    empty.textContent = 'No release notes were provided.'
+    container.append(empty)
+  }
+  blocks.forEach((block) => {
+    if (block.type === 'list') {
+      const list = document.createElement('ul')
+      block.items.forEach((item) => {
+        const li = document.createElement('li')
+        appendInline(li, item)
+        list.append(li)
+      })
+      container.append(list)
+      return
+    }
+    const element = document.createElement(block.type === 'heading' ? 'h4' : 'p')
+    appendInline(element, block.text)
+    container.append(element)
+  })
+  document.querySelector('#release-notes-wrap').hidden = false
 }
 
 const renderRelease = async (release) => {
@@ -71,9 +136,7 @@ const renderRelease = async (release) => {
     document.querySelector('#release-version').textContent = version
     document.querySelector('#release-size').textContent = 'No APK attached'
     document.querySelector('#release-date').textContent = formatDate(release.published_at)
-    const notes = typeof release.body === 'string' ? release.body.trim() : ''
-    document.querySelector('#release-notes').textContent = notes || 'No release notes were provided.'
-    document.querySelector('#release-notes-wrap').hidden = false
+    renderNotes(release.body)
     return
   }
 
@@ -92,16 +155,14 @@ const renderRelease = async (release) => {
   document.querySelector('#release-panel-link').href = isTrustedGitHubUrl(release.html_url) ? release.html_url : RELEASES_PAGE_URL
   releaseState.textContent = 'APK available'
 
-  const notesWrap = document.querySelector('#release-notes-wrap')
-  const notes = typeof release.body === 'string' ? release.body.trim() : ''
-  document.querySelector('#release-notes').textContent = notes || 'No release notes were provided.'
-  notesWrap.hidden = false
+  renderNotes(release.body)
 
   const checksumRow = document.querySelector('#checksum-row')
-  const hash = await getChecksum(apk, checksumAsset)
+  const { hash, source } = await getChecksum(apk, checksumAsset)
   const checksumCode = document.querySelector('#release-checksum')
   const copyButton = document.querySelector('#copy-checksum')
   const checksumLink = document.querySelector('#checksum-download')
+  document.querySelector('#checksum-verified').textContent = checksumSources[source] || ''
   if (hash) {
     checksumCode.textContent = hash
     copyButton.disabled = false
@@ -163,7 +224,7 @@ const renderHistory = (releases) => {
 const loadReleaseData = async () => {
   const [latestResult, historyResult] = await Promise.allSettled([
     fetchJson(LATEST_RELEASE_API_URL).then(validateLatestRelease),
-    fetchJson(`${RELEASES_API_URL}?per_page=20`),
+    fetchJson(RELEASE_HISTORY_API_URL),
   ])
 
   if (historyResult.status === 'fulfilled' && Array.isArray(historyResult.value)) {
