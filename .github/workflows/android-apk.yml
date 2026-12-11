@@ -18,14 +18,9 @@ on:
         required: false
         default: ""
 
+# Read-only by default. Only the publish-release job is granted contents: write.
 permissions:
   contents: read
-
-# Pushes to the same branch supersede each other; manual runs never cancel one another.
-# versionCodes stay unique either way because they come from GitHub's run number.
-concurrency:
-  group: android-apk-${{ github.event_name == 'push' && github.ref || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   FIREBASE_TOOLS_VERSION: "15.32.1"
@@ -35,6 +30,22 @@ jobs:
     name: Lint, test, build and package
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+    # Pushes to the same branch supersede each other's builds; manual runs never cancel
+    # one another. This sits on the build job (not the workflow) so a newer push can
+    # never cancel a release that is already being published.
+    # versionCodes stay unique either way because they come from GitHub's run number.
+    concurrency:
+      group: android-apk-build-${{ github.event_name == 'push' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'push' }}
+    outputs:
+      version_name: ${{ steps.version.outputs.name }}
+      version_code: ${{ steps.version.outputs.code }}
+      stable_tag: ${{ steps.stable.outputs.tag }}
+      artifact: contri-debug-apk-${{ steps.version.outputs.name }}-${{ steps.version.outputs.short_sha }}
+      apk_file: ${{ steps.package.outputs.file }}
+      apk_sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -58,7 +69,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Read-only lookup. This workflow has contents: read, so it cannot create,
+      # Read-only lookup. This job has contents: read, so it cannot create,
       # edit or overwrite any release.
       - name: Find latest stable release
         id: stable
@@ -207,6 +218,7 @@ jobs:
           path: out/
           if-no-files-found: error
           retention-days: 30
+          overwrite: true # a full re-run re-uploads under the same name
 
       - name: Write summary
         run: |
@@ -226,5 +238,115 @@ jobs:
             echo "| Firebase config | ${{ steps.client_config.outputs.firebase }} |"
             echo "| Push (google-services.json) | ${{ steps.client_config.outputs.push }} |"
             echo ""
-            echo "Debug build, signed with the runner's debug key. Download it from **Artifacts** below (kept 30 days)."
+            echo "Debug build, signed with the runner's debug key. Download it from **Artifacts** below (kept 30 days)"
+            echo "or from the CI pre-release created by the next job."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-release:
+    name: Publish CI pre-release
+    needs: apk
+    if: needs.apk.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The only job that can write: it creates/updates the v<version>-ci.<run> pre-release.
+    permissions:
+      contents: write
+    # One publisher per tag at a time; never cancelled mid-upload.
+    concurrency:
+      group: android-apk-release-${{ needs.apk.outputs.version_name }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION_NAME: ${{ needs.apk.outputs.version_name }}
+      VERSION_CODE: ${{ needs.apk.outputs.version_code }}
+      STABLE_TAG: ${{ needs.apk.outputs.stable_tag }}
+      APK_FILE: ${{ needs.apk.outputs.apk_file }}
+      APK_SHA256: ${{ needs.apk.outputs.apk_sha256 }}
+      COMMIT_SHA: ${{ github.sha }}
+    steps:
+      # Only the release script is needed; no app code or build tooling runs here.
+      - name: Check out release script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.apk.outputs.artifact }}
+          path: out
+
+      - name: Verify downloaded APK checksum
+        run: |
+          test -f "out/$APK_FILE" && test -f "out/$APK_FILE.sha256"
+          (cd out && sha256sum -c "$APK_FILE.sha256")
+          actual="$(sha256sum "out/$APK_FILE" | cut -d' ' -f1)"
+          if [ "$actual" != "$APK_SHA256" ]; then
+            echo "::error::Downloaded APK checksum does not match the build job."
+            exit 1
+          fi
+
+      - name: Plan release (duplicate and stable-release protection)
+        id: plan
+        run: |
+          tag="v${VERSION_NAME}"
+          # Every release with this tag, drafts included (an interrupted earlier attempt can leave one).
+          matches="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"${tag}\") | {id, tag_name, draft, prerelease, target_commitish}" | jq -s -c .)"
+          # Commit the tag already points to, if it exists (peeled for annotated tags).
+          tag_commit="$(git ls-remote --tags origin "refs/tags/${tag}" "refs/tags/${tag}^{}" \
+            | sort -k2 | tail -n1 | cut -f1)"
+          MATCHING_RELEASES="$matches" TAG_COMMIT="$tag_commit" NOTES_FILE="$RUNNER_TEMP/notes.md" \
+            BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            node scripts/ci-release.mjs
+
+      - name: Create pre-release
+        if: steps.plan.outputs.action == 'create'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh release create "$TAG" "out/$APK_FILE" "out/$APK_FILE.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$COMMIT_SHA" \
+            --title "Contri ${VERSION_NAME} (CI debug build)" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --prerelease \
+            --latest=false
+
+      - name: Update existing pre-release (re-run)
+        if: steps.plan.outputs.action == 'update'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          gh release upload "$TAG" "out/$APK_FILE" "out/$APK_FILE.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Contri ${VERSION_NAME} (CI debug build)" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --prerelease \
+            --latest=false \
+            --draft=false
+
+      - name: Confirm the stable release is still Latest
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          state="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq '"\(.prerelease) \(.draft)"')"
+          latest="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)"
+          echo "CI release prerelease/draft: $state; latest stable: ${latest:-none}"
+          if [ "$state" != "true false" ] || [ "$latest" = "$TAG" ]; then
+            echo "::error::$TAG is not a published pre-release, or GitHub reports it as Latest. Check the Releases page."
+            exit 1
+          fi
+          {
+            echo "## CI pre-release"
+            echo ""
+            echo "[${TAG}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}) (${{ steps.plan.outputs.action }}d). Latest stable release is still ${latest:-none}."
           } >> "$GITHUB_STEP_SUMMARY"
