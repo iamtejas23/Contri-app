@@ -52,7 +52,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      # Caches downloaded Gradle dependencies between runs, so builds rarely need
+      # to hit Maven Central (which rate-limits shared GitHub runners with HTTP 429).
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       # Read-only lookup. This workflow has contents: read, so it cannot create,
       # edit or overwrite any release.
@@ -145,10 +149,27 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: >-
-          ./gradlew --no-daemon assembleDebug
-          -PCONTRI_VERSION_NAME="${{ steps.version.outputs.name }}"
-          -PCONTRI_VERSION_CODE="${{ steps.version.outputs.code }}"
+        env:
+          # Gradle retries each failed download with backoff (helps with HTTP 429).
+          GRADLE_OPTS: >-
+            -Dorg.gradle.internal.repository.max.tentatives=6
+            -Dorg.gradle.internal.repository.initial.backoff=2000
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon assembleDebug \
+              -PCONTRI_VERSION_NAME="$VERSION_NAME" \
+              -PCONTRI_VERSION_CODE="$VERSION_CODE"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Gradle build attempt $attempt failed; retrying in $((attempt * 30))s (dependency downloads are often rate-limited)."
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "::error::Gradle build failed after 3 attempts."
+          exit 1
 
       - name: Verify APK version matches the resolved version
         run: |
