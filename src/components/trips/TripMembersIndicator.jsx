@@ -23,7 +23,7 @@ export const TripMembersIndicator = ({ members = [], maxVisible = 3, size = 'com
           {visibleMembers.map((member, index) => (
             <MemberAvatar
               key={member.uid || `${member.name || 'member'}-${index}`}
-              className={`relative ${styles.avatar}`}
+              className={`relative ring-2 ring-white ${styles.avatar}`}
               label={`${member.name || 'Member'} avatar`}
               member={member}
               name={member.name}
@@ -33,7 +33,7 @@ export const TripMembersIndicator = ({ members = [], maxVisible = 3, size = 'com
             />
           ))}
           {remaining > 0 ? (
-            <span className={`relative inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 font-bold leading-none text-white ring-2 ring-sand ${styles.badge}`}>
+            <span className={`relative inline-flex shrink-0 items-center justify-center rounded-full bg-orange-500 font-bold leading-none text-white ring-2 ring-white ${styles.badge}`}>
               +{remaining}
             </span>
           ) : null}

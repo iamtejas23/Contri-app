@@ -1,4 +1,6 @@
 import {
+  AlertTriangle,
+  Eraser,
   FileSpreadsheet,
   FileText,
   Link2,
@@ -35,6 +37,7 @@ import { BudgetBar } from '../components/ui/BudgetBar'
 import { Button } from '../components/ui/Button'
 import { useConfirm } from '../components/ui/confirm-context'
 import { Card } from '../components/ui/Card'
+import { Switch } from '../components/ui/Switch'
 import { EmptyState } from '../components/ui/EmptyState'
 import { ErrorBoundary } from '../components/ui/ErrorBoundary'
 import { ErrorState } from '../components/ui/ErrorState'
@@ -822,24 +825,19 @@ export const TripPage = () => {
           </Card>
 
           <Card>
-            <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
+            <div className={`flex min-w-0 gap-4 ${canManageReceiptPermission ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-center sm:justify-between'}`}>
+              <div className="min-w-0 flex-1">
                 <h2 className="font-display text-lg font-semibold text-ink">Receipt upload permissions</h2>
                 <p className="mt-1 text-sm text-dusk">When enabled, members of this trip can attach receipt images to expenses.</p>
                 <p className="mt-1 text-xs text-dusk">Guest accounts cannot upload receipts. Viewing is controlled separately below.</p>
               </div>
               {canManageReceiptPermission ? (
-                <button
-                  aria-checked={trip.allowMemberReceiptUploads === true}
-                  aria-label="Allow trip members to upload receipts"
-                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal ${trip.allowMemberReceiptUploads === true ? 'bg-teal' : 'bg-slate-300'} ${receiptPermissionSaving ? 'cursor-wait opacity-60' : ''}`}
-                  disabled={receiptPermissionSaving}
-                  onClick={handleReceiptPermissionChange}
-                  role="switch"
-                  type="button"
-                >
-                  <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${trip.allowMemberReceiptUploads === true ? 'translate-x-6' : 'translate-x-1'}`} />
-                </button>
+                <Switch
+                  checked={trip.allowMemberReceiptUploads === true}
+                  label="Allow trip members to upload receipts"
+                  loading={receiptPermissionSaving}
+                  onChange={() => handleReceiptPermissionChange()}
+                />
               ) : (
                 <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium ${trip.allowMemberReceiptUploads === true ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-dusk'}`}>
                   {trip.allowMemberReceiptUploads === true ? 'Members can upload receipts' : 'Only trip creator can upload'}
@@ -899,22 +897,36 @@ export const TripPage = () => {
                   </Button>
                 </form>
 
-                <div className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4">
-                  <p className="text-sm font-semibold text-red-600">Danger zone</p>
-                  {canManageAdvances ? (
-                    <>
-                      <p className="mt-1 text-xs text-red-500">Clear trip records while keeping the trip, members, roles, invitations and settings.</p>
-                      <Button className="mt-3" onClick={() => setShowClearTripData(true)} size="sm" type="button" variant="danger">
-                        <Trash2 className="h-4 w-4" />
-                        Clear trip data
+                <section aria-labelledby="trip-danger-zone" className="mt-6 overflow-hidden rounded-2xl border border-red-200">
+                  <h3 className="flex items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700" id="trip-danger-zone">
+                    <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+                    Danger zone
+                  </h3>
+                  <div className="divide-y divide-slate-100 bg-white">
+                    {canManageAdvances ? (
+                      <div className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink">Clear trip data</p>
+                          <p className="mt-0.5 text-xs leading-5 text-dusk">Removes trip records but keeps the trip, members, roles, invitations and settings.</p>
+                        </div>
+                        <Button className="w-full flex-none whitespace-nowrap sm:w-auto" onClick={() => setShowClearTripData(true)} size="sm" type="button" variant="danger-outline">
+                          <Eraser aria-hidden="true" className="h-4 w-4" />
+                          Clear trip data
+                        </Button>
+                      </div>
+                    ) : null}
+                    <div className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-ink">Delete trip</p>
+                        <p className="mt-0.5 text-xs leading-5 text-dusk">Permanently deletes this trip for every member. This cannot be undone.</p>
+                      </div>
+                      <Button className="w-full flex-none whitespace-nowrap sm:w-auto" onClick={handleTripDelete} size="sm" type="button" variant="danger">
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
+                        Delete trip
                       </Button>
-                    </>
-                  ) : null}
-                  <Button className="mt-3" onClick={handleTripDelete} size="sm" type="button" variant="danger">
-                    <Trash2 className="h-4 w-4" />
-                    Delete trip
-                  </Button>
-                </div>
+                    </div>
+                  </div>
+                </section>
               </>
             ) : (
               <div className="mt-5 rounded-xl bg-slate-50 px-4 py-4 text-sm text-dusk">

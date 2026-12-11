@@ -35,15 +35,19 @@ export const Avatar = ({ name, src, uid, size = 'md', className = '', label }) =
   const identity = uid || name || 'unknown-member'
   const accessibleName = label || (name ? `${name} profile photo` : 'Member without a profile photo')
   const fallback = getInitials(name, '?')
-  const fallbackClass = `${s} flex flex-shrink-0 items-center justify-center rounded-full font-display font-bold text-white ring-2 ring-sand ${fallbackColors[getColorIndex(identity)]} ${className}`
+  // Fixed square box + aspect-square + overflow-hidden keeps every avatar a true circle,
+  // even inside flex rows that would otherwise stretch or squeeze it.
+  const base = `${s} relative inline-flex aspect-square flex-none select-none items-center justify-center overflow-hidden rounded-full align-middle leading-none ${fallbackColors[getColorIndex(identity)]}`
+  const fallbackClass = `${base} font-display font-bold text-white ${className}`
 
   if (src && failedSrc !== src) {
     return (
-      <span aria-label={accessibleName} className={`${s} relative inline-flex flex-shrink-0 items-center justify-center rounded-full ring-2 ring-sand ${fallbackColors[getColorIndex(identity)]} ${className}`} role="img">
+      <span aria-label={accessibleName} className={`${base} ${className}`} role="img">
         {loadedSrc !== src ? <span aria-hidden="true" className="font-display font-bold text-white">{fallback}</span> : null}
         <img
           alt=""
-          className={`absolute inset-0 h-full w-full rounded-full object-cover transition-opacity ${loadedSrc === src ? 'opacity-100' : 'opacity-0'}`}
+          className={`absolute inset-0 block h-full w-full max-w-none rounded-full object-cover object-center transition-opacity ${loadedSrc === src ? 'opacity-100' : 'opacity-0'}`}
+          decoding="async"
           loading="lazy"
           onError={() => setFailedSrc(src)}
           onLoad={() => setLoadedSrc(src)}
@@ -55,12 +59,12 @@ export const Avatar = ({ name, src, uid, size = 'md', className = '', label }) =
   }
 
   return (
-    <div
+    <span
       aria-label={label || `${name || 'Unknown member'} avatar`}
       className={fallbackClass}
       role="img"
     >
       {fallback}
-    </div>
+    </span>
   )
 }

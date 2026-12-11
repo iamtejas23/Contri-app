@@ -84,11 +84,11 @@ export const ProfilePage = () => {
         <Card className="flex flex-col items-center gap-4 p-6 text-center sm:p-8" tone="raised">
           <button
             aria-label="Open full-screen profile preview"
-            className="relative rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+            className="relative inline-flex flex-none rounded-full leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
             onClick={() => setShowProfilePreview(true)}
             type="button"
           >
-            <Avatar name={form.name || getDisplayName(profile || user)} size="lg" src={form.photoURL} uid={user?.uid} />
+            <Avatar className="ring-4 ring-white shadow-sm" name={form.name || getDisplayName(profile || user)} size="xl" src={form.photoURL} uid={user?.uid} />
             <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-teal shadow-md ring-2 ring-white">
               <Camera aria-hidden="true" className="h-3.5 w-3.5 text-on-teal" />
             </div>

@@ -157,7 +157,7 @@ export const QuickAddSheet = ({
           </div>
           <button
             aria-label="Close"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-dusk"
+            className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-ink active:scale-95"
             onClick={onClose}
             type="button"
           >

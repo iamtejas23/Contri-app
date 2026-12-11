@@ -23,11 +23,13 @@ import { getDisplayName } from '../lib/utils'
 import { openCreatorLink, openExternalLink, CREATOR_URL, GITHUB_URL } from '../lib/creatorLink'
 import { isNotificationSoundEnabled, persistNotificationSoundPreference } from '../lib/notificationSound'
 import { syncOwnPushSoundPreference } from '../services/pushNotifications'
+import { AppVersionCard } from '../components/settings/AppVersionCard'
 import { DeleteAccountDialog } from '../components/settings/DeleteAccountDialog'
 import { DeleteGuestAccountDialog } from '../components/settings/DeleteGuestAccountDialog'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { SettingRow, Switch } from '../components/ui/Switch'
 import { BrandMark } from '../components/BrandMark'
 
 const appearanceOptions = [
@@ -86,6 +88,14 @@ export const SettingsPage = () => {
         </p>
       </header>
 
+      <section aria-labelledby="settings-version" className="space-y-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Updates</p>
+          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-version">App version</h2>
+        </div>
+        <AppVersionCard />
+      </section>
+
       <section aria-labelledby="settings-appearance" className="space-y-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Personalize</p>
@@ -124,31 +134,15 @@ export const SettingsPage = () => {
               )
             })}
           </div>
-          <div className="mt-5 flex min-w-0 flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl ${soundEnabled ? 'bg-teal/10 text-teal' : 'bg-slate-100 text-dusk'}`}>
-                {soundEnabled
-                  ? <Volume2 aria-hidden="true" className="h-5 w-5" />
-                  : <VolumeX aria-hidden="true" className="h-5 w-5" />}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink">Sound On/Off</span>
-                <span className="mt-0.5 block text-xs leading-5 text-dusk">Use Android’s standard notification sound for trip alerts when enabled.</span>
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                aria-checked={soundEnabled}
-                aria-label={soundEnabled ? 'Sound On' : 'Sound Off'}
-                className={`relative inline-flex h-8 w-14 flex-shrink-0 items-center rounded-full transition-colors focus-visible:outline-teal ${soundEnabled ? 'bg-teal' : 'bg-slate-300'}`}
-                onClick={handleSoundToggle}
-                role="switch"
-                type="button"
-              >
-                <span className={`inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${soundEnabled ? 'translate-x-7' : 'translate-x-1'}`} />
-              </button>
-            </div>
-          </div>
+          <SettingRow
+            className="mt-5 border-t border-slate-200 pt-4"
+            description="Use Android’s standard notification sound for trip alerts when enabled."
+            icon={soundEnabled ? Volume2 : VolumeX}
+            iconClassName={soundEnabled ? 'bg-teal/10 text-teal' : undefined}
+            title="Notification sound"
+          >
+            <Switch checked={soundEnabled} label="Notification sound" onChange={() => handleSoundToggle()} />
+          </SettingRow>
         </Card>
       </section>
 
@@ -157,38 +151,28 @@ export const SettingsPage = () => {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Stay in the loop</p>
           <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-push">Push notifications</h2>
         </div>
-        <Card className="flex min-w-0 flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <Bell aria-hidden="true" className="h-5 w-5" />
-            </span>
-            <span className="min-w-0">
-              <span className="block font-semibold text-ink">Trip updates on this device</span>
-              <span className="mt-1 block text-sm leading-5 text-dusk">
+        <Card>
+          <SettingRow
+            description={(
+              <>
                 {user?.isAnonymous
                   ? 'Guest accounts do not register for push notifications.'
                   : !push.supported
                     ? 'Remote push delivery is currently supported in the Contri Android app.'
                     : 'Receive a private alert when another member records a trip update.'}
-              </span>
-              {push.permission === 'denied' && push.supported && !user?.isAnonymous ? (
-                <span className="mt-1 block text-xs text-amber-700">Permission is denied. Enable Contri notifications in Android Settings.</span>
-              ) : null}
-            </span>
-          </div>
-          {push.supported && user && !user.isAnonymous ? (
-            <button
-              aria-checked={push.enabled}
-              aria-label={push.enabled ? 'Push notifications on' : 'Push notifications off'}
-              className={`relative inline-flex h-8 w-14 flex-shrink-0 items-center rounded-full transition-colors focus-visible:outline-teal disabled:cursor-wait disabled:opacity-60 ${push.enabled ? 'bg-teal' : 'bg-slate-300'}`}
-              disabled={push.busy}
-              onClick={handlePushToggle}
-              role="switch"
-              type="button"
-            >
-              <span className={`inline-block h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${push.enabled ? 'translate-x-7' : 'translate-x-1'}`} />
-            </button>
-          ) : null}
+                {push.permission === 'denied' && push.supported && !user?.isAnonymous ? (
+                  <span className="mt-1 block text-amber-700">Permission is denied. Enable Contri notifications in Android Settings.</span>
+                ) : null}
+              </>
+            )}
+            icon={Bell}
+            iconClassName={push.enabled ? 'bg-teal/10 text-teal' : 'bg-amber-100 text-amber-700'}
+            title="Trip updates on this device"
+          >
+            {push.supported && user && !user.isAnonymous ? (
+              <Switch checked={push.enabled} label="Push notifications" loading={push.busy} onChange={() => handlePushToggle()} />
+            ) : null}
+          </SettingRow>
         </Card>
       </section>
 

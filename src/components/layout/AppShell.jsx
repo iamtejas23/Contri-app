@@ -82,7 +82,7 @@ export const AppShell = () => {
             <NotificationCenter currentUserPhotoURL={profile?.photoURL || user?.photoURL} uid={user?.uid} />
             <NavLink
               aria-label={`Open profile for ${displayName}`}
-              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl transition hover:bg-slate-100 active:scale-95"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95"
               title="Open your profile"
               to="/profile"
             >

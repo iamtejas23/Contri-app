@@ -9,6 +9,7 @@ const variants = {
   ghost:     'text-dusk hover:bg-slate-100 hover:text-ink active:bg-slate-200',
   danger:    'bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800',
   'danger-ghost': 'text-red-600 hover:bg-red-50 active:bg-red-100',
+  'danger-outline': 'border border-red-200 bg-white text-red-600 shadow-sm hover:border-red-300 hover:bg-red-50 active:bg-red-100',
   white:     'border border-slate-100 bg-white text-ink shadow-sm hover:bg-slate-50',
 }
 
@@ -31,7 +32,7 @@ export const Button = ({
   <button
     aria-busy={loading || undefined}
     className={cn(
-      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold tracking-[-0.005em] transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-out',
+      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl [&_svg]:shrink-0 font-semibold tracking-[-0.005em] transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-out',
       'active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
       'disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none',
       variants[variant] ?? variants.primary,

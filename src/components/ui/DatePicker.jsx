@@ -66,8 +66,8 @@ export const DatePicker = ({ label, hint, className, name, value, onChange, min,
         <div className="min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1">
-              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'months' ? 'days' : 'months')} type="button">{format(visibleMonth, 'MMMM')}</button>
-              <button className="min-h-11 rounded-lg px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'years' ? 'days' : 'years')} type="button">{format(visibleMonth, 'yyyy')}</button>
+              <button className="min-h-11 rounded-xl px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'months' ? 'days' : 'months')} type="button">{format(visibleMonth, 'MMMM')}</button>
+              <button className="min-h-11 rounded-xl px-3 text-base font-semibold hover:bg-slate-100" onClick={() => setChooser(chooser === 'years' ? 'days' : 'years')} type="button">{format(visibleMonth, 'yyyy')}</button>
             </div>
             {chooser === 'days' ? <div className="flex gap-1">
               <button aria-label="Previous month" className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100" onClick={() => setVisibleMonth((month) => subMonths(month, 1))} type="button"><ChevronLeft className="h-5 w-5" /></button>
@@ -82,8 +82,8 @@ export const DatePicker = ({ label, hint, className, name, value, onChange, min,
               </>}
         </div>
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <button className="min-h-11 rounded-lg px-3 text-sm font-semibold text-teal hover:bg-teal/10" onClick={() => { onChange?.({ target: { name, value: '' } }); setDraft(null); setOpen(false) }} type="button">Clear</button>
-          <div className="flex gap-2"><button className="min-h-11 rounded-lg px-4 text-sm font-medium text-dusk hover:bg-slate-100 hover:text-ink" onClick={() => setOpen(false)} type="button">Cancel</button><button className="min-h-11 rounded-xl bg-teal px-5 text-sm font-semibold text-on-teal shadow-sm active:scale-[0.98] disabled:opacity-45" disabled={!draft || disabledDay(draft)} onClick={commit} type="button">Apply</button></div>
+          <button className="min-h-11 rounded-xl px-3 text-sm font-semibold text-teal hover:bg-teal/10" onClick={() => { onChange?.({ target: { name, value: '' } }); setDraft(null); setOpen(false) }} type="button">Clear</button>
+          <div className="flex gap-2"><button className="min-h-11 rounded-xl px-4 text-sm font-semibold text-dusk hover:bg-slate-100 hover:text-ink" onClick={() => setOpen(false)} type="button">Cancel</button><button className="min-h-11 rounded-xl bg-teal px-5 text-sm font-semibold text-on-teal shadow-sm active:scale-[0.98] disabled:opacity-45" disabled={!draft || disabledDay(draft)} onClick={commit} type="button">Apply</button></div>
         </footer>
       </section>
     </div>, document.body,
