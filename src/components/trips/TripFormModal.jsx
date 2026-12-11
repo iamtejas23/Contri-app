@@ -167,7 +167,7 @@ export const TripFormModal = ({
 
           <div className="space-y-2">
             <span className="text-sm font-medium text-dusk">Cover icon</span>
-            <div className="grid grid-cols-6 gap-2 rounded-[1.5rem] border border-ink/10 bg-white/70 p-3">
+            <div className="grid grid-cols-6 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
               {TRIP_EMOJIS.map((emoji) => (
                 <button
                   key={emoji}

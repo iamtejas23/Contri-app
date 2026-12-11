@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CircleCheck, Clock, EllipsisVertical, IndianRupee, PencilLine, ShieldCheck, Trash2, WalletCards } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { CircleCheck, Clock, IndianRupee, PencilLine, ShieldCheck, Trash2, WalletCards } from 'lucide-react'
 
 import { advanceStatusForMember, isActiveRecordedAdvance } from '../../lib/advances'
 import { formatCurrency } from '../../lib/currency'
@@ -12,9 +12,16 @@ import { DatePicker } from '../ui/DatePicker'
 import { EmptyState } from '../ui/EmptyState'
 import { Input } from '../ui/Input'
 import { Modal } from '../ui/Modal'
+import { Ticket, TicketTear } from '../ui/Ticket'
 import { Select } from '../ui/Select'
 
 const today = () => new Date().toISOString().slice(0, 10)
+
+const advanceAccent = {
+  partial: 'negative',
+  covered: 'positive',
+  credit: 'violet',
+}
 
 const statusTone = {
   none: 'text-dusk',
@@ -62,7 +69,6 @@ export const AdvanceContributions = ({
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
-  const [menuId, setMenuId] = useState('')
   const [editing, setEditing] = useState(null)
   const [editForm, setEditForm] = useState(emptyForm)
   const [editError, setEditError] = useState('')
@@ -80,13 +86,6 @@ export const AdvanceContributions = ({
   }, [advances])
   const contributedMembers = activeMembers.filter((member) => (balanceByUid[member.uid]?.advance || 0) > 0)
   const memberName = (uid) => activeMembers.find((member) => member.uid === uid)?.name || members.find((member) => member.uid === uid)?.name || 'Traveler'
-
-  useEffect(() => {
-    if (!menuId) return undefined
-    const close = () => setMenuId('')
-    window.addEventListener('click', close)
-    return () => window.removeEventListener('click', close)
-  }, [menuId])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -124,7 +123,6 @@ export const AdvanceContributions = ({
   }
 
   const openEdit = (entry) => {
-    setMenuId('')
     setEditError('')
     setEditing(entry)
     setEditForm({
@@ -182,11 +180,11 @@ export const AdvanceContributions = ({
             const status = advanceStatusForMember({ advancePaise, sharePaise })
             const history = [...(historyByUid.get(member.uid) || [])].sort((first, second) => String(second.paymentDate || '').localeCompare(String(first.paymentDate || '')))
             return (
-              <Card className="min-w-0 p-4" key={member.uid}>
-                <div className="flex min-w-0 items-start gap-3">
+              <Ticket accent={advanceAccent[status.id]} as="article" key={member.uid}>
+                <div className="ticket__body flex min-w-0 items-start gap-3">
                   <MemberAvatar label={`${member.name || 'Member'} profile photo`} member={member} name={member.name} size="sm" src={member.photoURL} uid={member.uid} />
                   <div className="min-w-0 flex-1">
-                    <p className="break-words font-semibold text-ink [overflow-wrap:anywhere]">{member.name || 'Traveler'}</p>
+                    <p className="truncate font-semibold text-ink" title={member.name || 'Traveler'}>{member.name || 'Traveler'}</p>
                     <p className={`mt-1 inline-flex items-center gap-1 text-xs font-medium ${statusTone[status.id] || 'text-dusk'}`}>
                       {status.id === 'none' ? <Clock aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : <CircleCheck aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />}
                       <span className="break-words [overflow-wrap:anywhere]">{status.id === 'none' ? status.label : `Advance paid · ${status.label}`}</span>
@@ -198,45 +196,37 @@ export const AdvanceContributions = ({
                   </div>
                 </div>
                 {history.length ? (
-                  <ul className="mt-3 space-y-2">
-                    {history.map((entry) => (
-                      <li className="flex min-w-0 items-start gap-2 rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2" key={entry.id}>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium text-ink">{historyLabel(entry)} · {formatCurrency(fromMinorUnits(entry.amountPaise || 0, currency), currency)}</p>
-                          <p className="break-words text-xs text-dusk [overflow-wrap:anywhere]">{formatDate(entry.paymentDate)}{entry.reference ? ` · ${entry.reference}` : ''}{entry.note ? ` · ${entry.note}` : ''}</p>
-                        </div>
-                        {canManage && isActiveRecordedAdvance(entry, advances) ? (
-                          <div className="relative shrink-0">
-                            <button
-                              aria-haspopup="menu"
-                              aria-label="Advance actions"
-                              className="flex h-11 w-11 items-center justify-center rounded-xl text-dusk transition hover:bg-white hover:text-ink"
-                              disabled={saving}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                setMenuId((current) => current === entry.id ? '' : entry.id)
-                              }}
-                              type="button"
-                            >
-                              <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
-                            </button>
-                            {menuId === entry.id ? (
-                              <div className="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg" role="menu">
-                                <button className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm text-ink hover:bg-slate-50" onClick={() => openEdit(entry)} role="menuitem" type="button">
-                                  <PencilLine aria-hidden="true" className="h-4 w-4" /> Edit Advance
-                                </button>
-                                <button className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm text-red-600 hover:bg-red-50" onClick={() => { setMenuId(''); setDeleting(entry) }} role="menuitem" type="button">
-                                  <Trash2 aria-hidden="true" className="h-4 w-4" /> Delete Advance
-                                </button>
-                              </div>
-                            ) : null}
+                  <>
+                    <TicketTear />
+                    <ul aria-label={`Advance history for ${member.name || 'member'}`} className="ticket__stub divide-y divide-slate-100 py-1">
+                      {history.map((entry) => (
+                        <li className="flex min-w-0 items-center gap-2 py-1.5" key={entry.id}>
+                          <div className="min-w-0 flex-1">
+                            <p className="flex min-w-0 items-baseline justify-between gap-3 text-sm text-ink">
+                              <span className="min-w-0 truncate font-medium">{historyLabel(entry)}</span>
+                              <span className="money flex-shrink-0 font-semibold">{formatCurrency(fromMinorUnits(entry.amountPaise || 0, currency), currency)}</span>
+                            </p>
+                            <p className="receipt-mono break-words uppercase text-dusk [overflow-wrap:anywhere]">
+                              {formatDate(entry.paymentDate, 'dd MMM yyyy')}{entry.reference ? ` · ${entry.reference}` : ''}
+                            </p>
+                            {entry.note ? <p className="mt-0.5 break-words text-xs text-dusk [overflow-wrap:anywhere]">{entry.note}</p> : null}
                           </div>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
+                          {canManage && isActiveRecordedAdvance(entry, advances) ? (
+                            <div className="-mr-1.5 flex flex-shrink-0 gap-0.5">
+                              <Button aria-label="Edit advance" className="w-10 px-0 sm:w-9" disabled={saving} onClick={() => openEdit(entry)} size="sm" title="Edit advance" type="button" variant="ghost">
+                                <PencilLine aria-hidden="true" className="h-4 w-4" />
+                              </Button>
+                              <Button aria-label="Delete advance" className="w-10 px-0 sm:w-9" disabled={saving} onClick={() => setDeleting(entry)} size="sm" title="Delete advance" type="button" variant="danger-ghost">
+                                <Trash2 aria-hidden="true" className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
                 ) : null}
-              </Card>
+              </Ticket>
             )
           })}
         </div>

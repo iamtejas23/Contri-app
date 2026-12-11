@@ -2,10 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { Link2 } from 'lucide-react'
 
-import { getCategoryMeta } from '../../lib/categories'
 import {
   DEFAULT_EXPENSE_FORM,
-  EXPENSE_CATEGORIES,
   SPLIT_MODES,
 } from '../../lib/constants'
 import { ReceiptScanButton } from './ReceiptScanButton'
@@ -25,7 +23,8 @@ import { DatePicker } from '../ui/DatePicker'
 import { Input } from '../ui/Input'
 import { Modal } from '../ui/Modal'
 import { Select } from '../ui/Select'
-import { MemberAvatar } from '../ui/MemberAvatar'
+import { MemberChip } from '../ui/MemberChip'
+import { CategoryPicker } from './CategoryPicker'
 import { Textarea } from '../ui/Textarea'
 
 const buildInitialForm = (members, initialExpense, trip, currentUserId) => ({
@@ -185,25 +184,7 @@ export const ExpenseFormModal = ({
 
         <div className="space-y-2">
           <span className="text-sm font-medium text-ink">Category</span>
-          <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
-            {EXPENSE_CATEGORIES.map((item) => {
-              const meta = getCategoryMeta(item)
-              const active = form.category === item
-              return (
-                <button
-                  key={item}
-                  className={`rounded-2xl border px-2 py-2.5 text-center transition active:scale-95 ${
-                    active ? 'border-teal bg-teal/10' : 'border-slate-200 bg-white'
-                  }`}
-                  onClick={() => setForm((current) => ({ ...current, category: item }))}
-                  type="button"
-                >
-                  <span className="text-lg">{meta.emoji}</span>
-                  <span className="mt-0.5 block text-[11px] font-semibold text-ink">{meta.label}</span>
-                </button>
-              )
-            })}
-          </div>
+          <CategoryPicker onChange={(item) => setForm((current) => ({ ...current, category: item }))} value={form.category} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -243,21 +224,16 @@ export const ExpenseFormModal = ({
 
         <div className="space-y-2">
           <span className="text-sm font-medium text-dusk">Who is splitting this?</span>
-          <div className="flex flex-wrap gap-2 rounded-[1.5rem] border border-ink/10 bg-white/70 p-3">
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
             {members.map((member) => {
               const active = selectedMemberIds.includes(member.uid)
               return (
-                <div
+                <MemberChip
                   key={member.uid}
-                  className={`inline-flex min-h-11 items-center gap-2 rounded-full pl-2 pr-3 py-2 text-sm font-medium transition ${
-                    active ? 'bg-ink text-white' : 'bg-sand text-dusk'
-                  }`}
-                >
-                  <MemberAvatar member={member} label={`${member.name || 'Member'} avatar`} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />
-                  <button className="min-h-8" onClick={() => toggleMember(member.uid)} type="button">
-                    {member.name || 'Member'}
-                  </button>
-                </div>
+                  member={member}
+                  onClick={() => toggleMember(member.uid)}
+                  selected={active}
+                />
               )
             })}
           </div>
@@ -265,27 +241,29 @@ export const ExpenseFormModal = ({
 
         <div className="space-y-3">
           <span className="text-sm font-medium text-dusk">Split mode</span>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {SPLIT_MODES.map((mode) => (
-              <button
-                key={mode.value}
-                className={`rounded-[1.5rem] border px-4 py-4 text-left transition ${
-                  form.splitMode === mode.value
-                    ? 'border-teal bg-teal/10'
-                    : 'border-ink/10 bg-white/65 hover:bg-white'
-                }`}
-                onClick={() => setForm((current) => ({ ...current, splitMode: mode.value }))}
-                type="button"
-              >
-                <p className="font-semibold text-ink">{mode.label}</p>
-                <p className="mt-1 text-sm text-dusk/65">{mode.helper}</p>
-              </button>
-            ))}
+          <div aria-label="Split mode" className="grid grid-cols-2 gap-2" role="group">
+            {SPLIT_MODES.map((mode) => {
+              const active = form.splitMode === mode.value
+              return (
+                <button
+                  aria-pressed={active}
+                  key={mode.value}
+                  className={`min-w-0 rounded-2xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
+                    active ? 'border-teal bg-teal/10 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                  onClick={() => setForm((current) => ({ ...current, splitMode: mode.value }))}
+                  type="button"
+                >
+                  <p className={`text-sm font-semibold ${active ? 'text-teal' : 'text-ink'}`}>{mode.label}</p>
+                  <p className="mt-0.5 text-xs leading-4 text-dusk">{mode.helper}</p>
+                </button>
+              )
+            })}
           </div>
         </div>
 
         {form.splitMode !== 'equal' ? (
-          <div className="grid gap-3 rounded-[1.75rem] border border-ink/10 bg-white/65 p-4 sm:grid-cols-2">
+          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 sm:p-4">
             {members
               .filter((member) => selectedMemberIds.includes(member.uid))
               .map((member) => (
@@ -325,7 +303,7 @@ export const ExpenseFormModal = ({
           }}
         />
 
-        <div className="rounded-[1.75rem] border border-dashed border-ink/10 bg-sand/70 p-4">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
           <div className="flex items-center gap-2 text-sm font-medium text-dusk">
             <Link2 className="h-4 w-4" />
             Receipt link
@@ -364,7 +342,7 @@ export const ExpenseFormModal = ({
         ) : null}
 
         {previewSplit.length ? (
-          <div className="rounded-[1.75rem] border border-ink/10 bg-white/65 p-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
             <p className="text-sm font-medium text-dusk">Preview</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {previewSplit.map((item) => (

@@ -7,6 +7,7 @@ import { buildPaymentMessage, openWhatsApp } from '../../lib/share'
 import { buildUpiLink, openUpiPayment } from '../../lib/upi'
 import { Button } from '../ui/Button'
 import { MemberAvatar } from '../ui/MemberAvatar'
+import { Ticket, TicketTear } from '../ui/Ticket'
 
 export const WhoOwesWhom = ({
   suggestions = [],
@@ -56,36 +57,34 @@ export const WhoOwesWhom = ({
         })
 
         return (
-          <article
-            key={key}
-            className={`animate-rise relative overflow-hidden rounded-3xl border bg-white p-4 shadow-card sm:p-5 ${
-              youPay ? 'border-orange-200' : youReceive ? 'border-emerald-200' : 'border-slate-200'
-            }`}
-          >
-            {youPay || youReceive ? (
-              <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${youPay ? 'bg-orange-500' : 'bg-emerald-500'}`} />
-            ) : null}
-            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Ticket accent={youPay ? 'negative' : youReceive ? 'violet' : undefined} as="article" className="ticket-enter" key={key}>
+            <div className="ticket__body flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <p className={`text-xs font-semibold uppercase tracking-[0.12em] ${youPay ? 'text-negative' : youReceive ? 'text-positive' : 'text-dusk'}`}>{label}</p>
-                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="inline-flex min-w-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${youPay ? 'bg-orange-50 text-orange-700' : youReceive ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-dusk'}`}>
+                    {youPay ? 'You owe' : youReceive ? 'Owed to you' : 'Pending'}
+                  </span>
+                  <p className="min-w-0 truncate text-xs font-medium text-dusk">{label}</p>
+                </div>
+                <div className="mt-2.5 flex min-w-0 items-center gap-2">
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                     <MemberAvatar label={`${from?.name || 'Unknown member'}, payer`} member={from || { uid: item.from }} name={from?.name || 'Unknown member'} size="sm" src={from?.photoURL} uid={item.from} />
-                    <span className="max-w-[9rem] break-words text-sm font-semibold text-ink">{from?.name || 'Unknown member'}</span>
+                    <span className="min-w-0 truncate text-sm font-semibold text-ink" title={from?.name || 'Unknown member'}>{from?.name || 'Unknown member'}</span>
                   </span>
                   <ArrowRight aria-label="pays" className="h-4 w-4 flex-shrink-0 text-slate-400" />
-                  <span className="inline-flex min-w-0 items-center gap-2">
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                     <MemberAvatar label={`${to?.name || 'Unknown member'}, receiver`} member={to || { uid: item.to }} name={to?.name || 'Unknown member'} size="sm" src={to?.photoURL} uid={item.to} />
-                    <span className="max-w-[9rem] break-words text-sm font-semibold text-ink">{to?.name || 'Unknown member'}</span>
+                    <span className="min-w-0 truncate text-sm font-semibold text-ink" title={to?.name || 'Unknown member'}>{to?.name || 'Unknown member'}</span>
                   </span>
                 </div>
               </div>
-              <p className={`money font-display text-2xl font-bold sm:text-right ${youPay ? 'text-negative' : youReceive ? 'text-positive' : 'text-ink'}`}>
+              <p className={`money font-display text-2xl font-bold sm:text-right ${youPay ? 'text-negative' : youReceive ? 'text-purple-700' : 'text-ink'}`}>
                 {formatCurrency(item.amount, currency)}
               </p>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <TicketTear />
+            <div className="ticket__stub flex flex-wrap gap-2">
               {canUpi && (youPay || !currentUserId) ? (
                 <Button
                   onClick={() => {
@@ -140,11 +139,11 @@ export const WhoOwesWhom = ({
               ) : null}
             </div>
             {currency === 'INR' && !to?.upiId ? (
-              <p className="mt-3 text-xs text-dusk">
+              <p className="ticket__stub -mt-1 pt-0 text-xs text-dusk">
                 {to?.name || 'They'} has no UPI ID yet. Ask on WhatsApp, or add yours in Profile.
               </p>
             ) : null}
-          </article>
+          </Ticket>
         )
       })}
     </div>

@@ -212,6 +212,7 @@ html[data-theme='dark'] select,
 html[data-theme='dark'] textarea { color-scheme: dark; }
 html[data-theme='dark'] input::placeholder,
 html[data-theme='dark'] textarea::placeholder { color: #94a3b8; }
+html[data-theme='dark'] .bg-white\/60,
 html[data-theme='dark'] .bg-white\/65,
 html[data-theme='dark'] .bg-white\/70,
 html[data-theme='dark'] .bg-white\/80,
@@ -899,3 +900,109 @@ html[data-theme='dark'] .border-blue-200 { border-color: rgb(96 165 250 / 26%) !
 html[data-theme='dark'] .border-red-200 { border-color: rgb(248 113 113 / 28%) !important; }
 html[data-theme='dark'] .text-emerald-700, html[data-theme='dark'] .text-emerald-800 { color: #6ee7b7 !important; }
 html[data-theme='dark'] .border-orange-100 { border-color: rgb(251 146 60 / 20%) !important; }
+
+/* ───────────────── Ticket & receipt surfaces ─────────────────
+   Used selectively: expense cards, the transaction detail, settlement and
+   advance records. Perforated side edges come from a mask, so the shadow sits
+   on the wrapper (.ticket-shadow) as a drop-shadow that follows the cut-outs. */
+.ticket-shadow {
+  filter: drop-shadow(0 1px 1px rgb(15 23 42 / 6%)) drop-shadow(0 8px 14px rgb(15 23 42 / 7%));
+}
+html[data-theme='dark'] .ticket-shadow {
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 4%)) drop-shadow(0 10px 18px rgb(0 0 0 / 45%));
+}
+.ticket {
+  --ticket-notch: 5px;
+  --ticket-step: 14px;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--surface-color);
+  -webkit-mask:
+    radial-gradient(circle var(--ticket-notch) at 0 50%, #0000 97%, #000) left / 51% var(--ticket-step) repeat-y,
+    radial-gradient(circle var(--ticket-notch) at 100% 50%, #0000 97%, #000) right / 51% var(--ticket-step) repeat-y;
+  mask:
+    radial-gradient(circle var(--ticket-notch) at 0 50%, #0000 97%, #000) left / 51% var(--ticket-step) repeat-y,
+    radial-gradient(circle var(--ticket-notch) at 100% 50%, #0000 97%, #000) right / 51% var(--ticket-step) repeat-y;
+}
+/* Keeps content clear of the perforations */
+.ticket__body { padding: 1rem 1.15rem 0.9rem; }
+@media (min-width: 640px) { .ticket__body { padding: 1.15rem 1.5rem 1rem; } }
+
+/* Light receipt stub under the main section */
+.ticket__stub {
+  background: var(--surface-muted);
+  padding: 0.6rem 1.15rem 0.7rem;
+}
+@media (min-width: 640px) { .ticket__stub { padding: 0.65rem 1.5rem 0.75rem; } }
+
+/* Dotted tear line between ticket sections */
+.ticket__tear {
+  height: 2px;
+  margin: 0 0.9rem;
+  background-image: radial-gradient(circle, var(--border-strong) 1.1px, transparent 1.5px);
+  background-size: 7px 2px;
+  background-repeat: repeat-x;
+}
+
+/* Monospace receipt details (dates, refs) */
+.receipt-mono {
+  font-family: ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin accent rail on the left of a ticket (status colour) */
+.ticket[data-accent]::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ticket-accent);
+}
+.ticket[data-accent='positive'] { --ticket-accent: var(--positive); }
+.ticket[data-accent='negative'] { --ticket-accent: var(--negative); }
+.ticket[data-accent='violet'] { --ticket-accent: rgb(139 92 246); }
+.ticket[data-accent='teal'] { --ticket-accent: rgb(var(--color-teal)); }
+
+/* Featured ticket: dark stub in both themes with a second layer peeking behind */
+.ticket-stack { position: relative; padding-top: 0.55rem; }
+.ticket-stack::before {
+  content: '';
+  position: absolute;
+  inset: 0 0.85rem auto;
+  height: 2.5rem;
+  border-radius: 1rem 1rem 0 0;
+  background: linear-gradient(180deg, rgb(139 92 246 / 30%), rgb(59 130 246 / 14%));
+  opacity: 0.9;
+}
+html[data-theme='dark'] .ticket-stack::before { background: linear-gradient(180deg, rgb(139 92 246 / 40%), rgb(59 130 246 / 18%)); }
+.ticket--featured {
+  color: #f1f5f9;
+  background:
+    radial-gradient(ellipse 70% 90% at 100% 0%, rgb(139 92 246 / 26%), transparent 60%),
+    radial-gradient(ellipse 60% 80% at 0% 100%, rgb(16 185 129 / 16%), transparent 60%),
+    linear-gradient(160deg, #111a2e 0%, #0a0f1c 100%);
+}
+.ticket--featured .ticket__tear {
+  background-image: radial-gradient(circle, rgb(148 163 184 / 45%) 1.1px, transparent 1.5px);
+}
+
+/* Decorative barcode (aria-hidden; drawn from the record id) */
+.ticket-barcode { display: flex; height: 2.25rem; align-items: stretch; gap: 1.5px; }
+.ticket-barcode > span { background: currentColor; border-radius: 0.5px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-enter { animation: ticket-in 0.28s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes ticket-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+.ticket--featured .ticket__stub { background: rgb(255 255 255 / 4%); }
+html[data-theme='dark'] .ticket--featured .text-emerald-300 { color: #6ee7b7 !important; }
+html[data-theme='dark'] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--border-color) !important; }
+
+/* Number fields: no spin buttons (amounts are typed, and the arrows overlap text on phones) */
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }

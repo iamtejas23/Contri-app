@@ -20,7 +20,7 @@ import { Modal } from '../ui/Modal'
 const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) => {
   const isImage = String(receipt.mimeType || '').startsWith('image/')
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-ink/10 bg-white/70 p-2.5">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5">
       <button aria-label={`Open ${receipt.fileName || 'receipt'}`} className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-dusk" onClick={() => onOpen(receipt)} type="button">
         {isImage && urls?.thumbnail
           ? <img alt="Receipt thumbnail" className="h-full w-full object-cover" loading="lazy" onError={() => onRefresh(receipt)} src={urls.thumbnail} />
@@ -38,7 +38,7 @@ const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) =>
 }
 
 const UploadJobRow = ({ job, onRetry }) => (
-  <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-ink/10 bg-white/70 p-2.5" aria-live="polite">
+  <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5" aria-live="polite">
     <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-dusk">
       {job.previewUrl ? <img alt="Selected receipt preview" className="h-full w-full object-cover" src={job.previewUrl} /> : <FileImage className="h-5 w-5" />}
     </div>

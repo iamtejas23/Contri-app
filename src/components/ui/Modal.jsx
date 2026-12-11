@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { acquireBodyScrollLock } from '../../lib/bodyScrollLock.js'
+import { useKeepFocusedFieldVisible } from '../../hooks/useKeepFocusedFieldVisible'
 
 export const Modal = ({ open, onClose, title, description, children, footer, bodyClassName = '', fullScreen = false, mobileFullScreen = false, bottomSheet = false, size = 'wide' }) => {
   const onCloseRef = useRef(onClose)
@@ -9,6 +10,7 @@ export const Modal = ({ open, onClose, title, description, children, footer, bod
   const titleId = useId()
   const descriptionId = useId()
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
+  useKeepFocusedFieldVisible(panelRef, open)
 
   useEffect(() => {
     if (!open) return undefined

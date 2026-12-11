@@ -1,0 +1,209 @@
+name: Android debug APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+    inputs:
+      base_version:
+        description: "Base version X.Y.Z (blank = next patch after the latest stable release). -ci.<run number> is always appended."
+        required: false
+        default: ""
+      version_code:
+        description: "versionCode override, below 2000000000 (blank = automatic, unique per run)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# Pushes to the same branch supersede each other; manual runs never cancel one another.
+# versionCodes stay unique either way because they come from GitHub's run number.
+concurrency:
+  group: android-apk-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+env:
+  FIREBASE_TOOLS_VERSION: "15.32.1"
+
+jobs:
+  apk:
+    name: Lint, test, build and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags are needed to derive the version name
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      # Read-only lookup. This workflow has contents: read, so it cannot create,
+      # edit or overwrite any release.
+      - name: Find latest stable release
+        id: stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stable_re='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          tag=""
+          if api_tag="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null)" \
+            && printf '%s' "$api_tag" | grep -Eq "$stable_re"; then
+            tag="$api_tag"
+          fi
+          if [ -z "$tag" ]; then
+            # Fallback: newest plain vX.Y.Z tag (pre-release tags such as v1.3.0-debug are skipped)
+            tag="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E "$stable_re" | head -n1 || true)"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Latest stable release: ${tag:-none}"
+
+      - name: Resolve version
+        id: version
+        env:
+          LATEST_STABLE_TAG: ${{ steps.stable.outputs.tag }}
+          INPUT_BASE_VERSION: ${{ github.event.inputs.base_version }}
+          INPUT_VERSION_CODE: ${{ github.event.inputs.version_code }}
+        run: |
+          node scripts/ci-version.mjs
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Firebase CLI (emulators for tests)
+        run: npm install --global "firebase-tools@${FIREBASE_TOOLS_VERSION}"
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (Firebase emulators, demo project only)
+        run: npm test
+
+      # Public Firebase web config and the Supabase publishable key are build-time
+      # values. They are read from GitHub Secrets so they stay out of the repo and logs.
+      - name: Write build-time client config
+        id: client_config
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_MOBILE_AUTH_URL: ${{ secrets.VITE_MOBILE_AUTH_URL }}
+          VITE_RECEIPT_API_BASE_URL: ${{ secrets.VITE_RECEIPT_API_BASE_URL }}
+          VITE_PUSH_API_BASE_URL: ${{ secrets.VITE_PUSH_API_BASE_URL }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          umask 077
+          : > .env.production.local
+          for name in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID \
+            VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID \
+            VITE_FIREBASE_MEASUREMENT_ID VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY \
+            VITE_MOBILE_AUTH_URL VITE_RECEIPT_API_BASE_URL VITE_PUSH_API_BASE_URL; do
+            if [ -n "${!name}" ]; then printf '%s=%s\n' "$name" "${!name}" >> .env.production.local; fi
+          done
+          if [ -n "$VITE_FIREBASE_API_KEY" ] && [ -n "$VITE_FIREBASE_PROJECT_ID" ]; then
+            echo "firebase=configured" >> "$GITHUB_OUTPUT"
+          else
+            echo "firebase=missing" >> "$GITHUB_OUTPUT"
+            echo "::warning::Firebase secrets are not set. The APK will build, but sign-in will not work."
+          fi
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+            echo "push=configured" >> "$GITHUB_OUTPUT"
+          else
+            echo "push=missing" >> "$GITHUB_OUTPUT"
+            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. Push notifications will not work in this APK."
+          fi
+
+      - name: Production web build
+        run: npm run build
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: >-
+          ./gradlew --no-daemon assembleDebug
+          -PCONTRI_VERSION_NAME="${{ steps.version.outputs.name }}"
+          -PCONTRI_VERSION_CODE="${{ steps.version.outputs.code }}"
+
+      - name: Verify APK version matches the resolved version
+        run: |
+          aapt2="$(ls "${ANDROID_HOME}"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -n1)"
+          aapt2="${aapt2:-$(command -v aapt2)}"
+          if [ -z "$aapt2" ]; then echo "::error::aapt2 not found"; exit 1; fi
+          badging="$("$aapt2" dump badging android/app/build/outputs/apk/debug/app-debug.apk | head -n1)"
+          name="$(printf '%s' "$badging" | sed -nE "s/.*versionName='([^']*)'.*/\1/p")"
+          code="$(printf '%s' "$badging" | sed -nE "s/.*versionCode='([^']*)'.*/\1/p")"
+          echo "APK reports versionName=$name versionCode=$code"
+          if [ "$name" != "${{ steps.version.outputs.name }}" ] || [ "$code" != "${{ steps.version.outputs.code }}" ]; then
+            echo "::error::APK version ($name / $code) does not match the resolved version (${{ steps.version.outputs.name }} / ${{ steps.version.outputs.code }})."
+            exit 1
+          fi
+
+      - name: Package APK and checksum
+        id: package
+        run: |
+          mkdir -p out
+          file="Contri-${{ steps.version.outputs.name }}-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/$file"
+          (cd out && sha256sum "$file" > "$file.sha256")
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(cut -d' ' -f1 "out/$file.sha256")" >> "$GITHUB_OUTPUT"
+          echo "size=$(stat -c %s "out/$file")" >> "$GITHUB_OUTPUT"
+
+      - name: Remove build-time config
+        if: always()
+        run: rm -f .env.production.local android/app/google-services.json
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: contri-debug-apk-${{ steps.version.outputs.name }}-${{ steps.version.outputs.short_sha }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Write summary
+        run: |
+          {
+            echo "## Contri debug APK"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | ${{ steps.version.outputs.name }} (versionCode ${{ steps.version.outputs.code }}) |"
+            echo "| Base version | ${{ steps.version.outputs.base }} (${{ steps.version.outputs.base_source }}) |"
+            echo "| versionCode source | ${{ steps.version.outputs.code_source }} |"
+            echo "| Latest stable release | ${{ steps.stable.outputs.tag || 'none' }} (unchanged) |"
+            echo "| Build number | ${GITHUB_RUN_NUMBER} |"
+            echo "| Commit | \`${GITHUB_SHA}\` |"
+            echo "| File | ${{ steps.package.outputs.file }} (${{ steps.package.outputs.size }} bytes) |"
+            echo "| SHA-256 | \`${{ steps.package.outputs.sha256 }}\` |"
+            echo "| Firebase config | ${{ steps.client_config.outputs.firebase }} |"
+            echo "| Push (google-services.json) | ${{ steps.client_config.outputs.push }} |"
+            echo ""
+            echo "Debug build, signed with the runner's debug key. Download it from **Artifacts** below (kept 30 days)."
+          } >> "$GITHUB_STEP_SUMMARY"

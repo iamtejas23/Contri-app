@@ -3,14 +3,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 
-import { EXPENSE_CATEGORIES } from '../../lib/constants'
 import { getCategoryMeta } from '../../lib/categories'
 import { currencySymbol, formatCurrency } from '../../lib/currency'
 import { getCurrencyFractionDigits } from '../../lib/money.js'
 import { buildSplitAmongPayload, resolveSplitAmounts, validateSplitConfig } from '../../lib/splits'
 import { getDisplayName } from '../../lib/utils'
 import { ReceiptScanButton } from './ReceiptScanButton'
-import { MemberAvatar } from '../ui/MemberAvatar'
+import { useKeepFocusedFieldVisible } from '../../hooks/useKeepFocusedFieldVisible'
+import { fieldClassName } from '../ui/Input'
+import { MemberChip } from '../ui/MemberChip'
+import { CategoryPicker } from './CategoryPicker'
 import { Button } from '../ui/Button'
 import { acquireBodyScrollLock } from '../../lib/bodyScrollLock.js'
 
@@ -76,6 +78,9 @@ export const QuickAddSheet = ({
     [amount, selectedIds, currency],
   )
 
+  const panelRef = useRef(null)
+  useKeepFocusedFieldVisible(panelRef, open)
+
   if (!open) return null
 
   const toggleMember = (uid) => {
@@ -140,6 +145,7 @@ export const QuickAddSheet = ({
     <div className="quick-add-backdrop fixed inset-0 z-[60] flex items-end justify-center overflow-hidden overscroll-contain bg-ink/40 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:items-center sm:p-4">
       <button aria-label="Close add expense" className="absolute inset-0" onClick={onClose} type="button" />
       <form
+        ref={panelRef}
         className="quick-add-panel animate-sheet relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-modal sm:rounded-3xl"
         style={{ maxHeight: 'calc(var(--app-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom))' }}
         onSubmit={handleSubmit}
@@ -178,46 +184,28 @@ export const QuickAddSheet = ({
             </div>
           </label>
 
-          <div className="flex gap-2 overflow-x-auto scrollbar-none">
+          <div className="scroll-row">
             {QUICK_AMOUNTS.map((value) => (
               <button
                 key={value}
-                className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-ink transition hover:bg-teal/10 hover:text-teal active:scale-95"
+                className="money min-h-10 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-semibold text-ink transition hover:border-teal/40 hover:text-teal active:scale-95"
                 onClick={() => setAmount(String(value))}
                 type="button"
               >
-                {formatCurrency(value, currency)}
+                {formatCurrency(value, currency).replace(/\.00$/, '')}
               </button>
             ))}
           </div>
 
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Category</p>
-            <div className="mt-2 grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
-              {EXPENSE_CATEGORIES.map((item) => {
-                const meta = getCategoryMeta(item)
-                const active = category === item
-                return (
-                  <button
-                    key={item}
-                    className={`rounded-2xl border px-2 py-3 text-center transition active:scale-95 ${
-                      active ? 'border-teal bg-teal/10' : 'border-slate-200 bg-white'
-                    }`}
-                    onClick={() => setCategory(item)}
-                    type="button"
-                  >
-                    <span className="text-xl">{meta.emoji}</span>
-                    <span className="mt-1 block text-xs font-semibold text-ink">{meta.label}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <CategoryPicker className="mt-2" onChange={setCategory} value={category} />
           </div>
 
           <label className="block">
             <span className="text-xs font-semibold uppercase tracking-widest text-dusk">What was it?</span>
             <input
-              className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/15"
+              className={`${fieldClassName} mt-2`}
               onChange={(event) => setTitle(event.target.value)}
               placeholder={getCategoryMeta(category).label}
               value={title}
@@ -228,17 +216,13 @@ export const QuickAddSheet = ({
             <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Paid by</p>
             <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
               {members.map((member) => (
-                <div
+                <MemberChip
                   key={member.uid}
-                  className={`inline-flex min-h-11 flex-shrink-0 items-center gap-2 rounded-full pl-2 pr-3 py-1.5 text-sm font-medium transition ${
-                    paidBy === member.uid ? 'bg-ink text-white' : 'bg-slate-100 text-dusk'
-                  }`}
-                >
-                  <MemberAvatar member={member} label={`${member.name || 'Member'} avatar`} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />
-                  <button className="min-h-8" onClick={() => setPaidBy(member.uid)} type="button">
-                    {member.uid === currentUserId ? 'You' : member.name || 'Member'}
-                  </button>
-                </div>
+                  label={member.uid === currentUserId ? 'You' : member.name || 'Member'}
+                  member={member}
+                  onClick={() => setPaidBy(member.uid)}
+                  selected={paidBy === member.uid}
+                />
               ))}
             </div>
           </div>
@@ -249,17 +233,13 @@ export const QuickAddSheet = ({
               {members.map((member) => {
                 const active = selectedIds.includes(member.uid)
                 return (
-                  <div
+                  <MemberChip
                     key={member.uid}
-                    className={`inline-flex min-h-11 items-center gap-2 rounded-full pl-2 pr-3 py-1.5 text-sm font-medium transition ${
-                      active ? 'bg-teal text-on-teal' : 'bg-slate-100 text-dusk'
-                    }`}
-                  >
-                    <MemberAvatar member={member} label={`${member.name || 'Member'} avatar`} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />
-                    <button className="min-h-8" onClick={() => toggleMember(member.uid)} type="button">
-                      {member.uid === currentUserId ? 'You' : member.name || 'Member'}
-                    </button>
-                  </div>
+                    label={member.uid === currentUserId ? 'You' : member.name || 'Member'}
+                    member={member}
+                    onClick={() => toggleMember(member.uid)}
+                    selected={active}
+                  />
                 )
               })}
             </div>

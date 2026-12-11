@@ -62,7 +62,7 @@ export const TripDashboard = ({ trip, metrics, onAddExpense }) => {
         <StatCard icon={HandCoins} label="Settled" tone="teal"
           value={formatCurrency(metrics.settledAmount, trip.currency)}
           helper="Recorded transfers, not expenses" />
-        <StatCard className="col-span-2 sm:col-span-1" icon={ArrowUpDown} label="Trip outstanding" tone="blue"
+        <StatCard icon={ArrowUpDown} label="Trip outstanding" tone="blue"
           value={formatCurrency(metrics.outstandingAmount, trip.currency)}
           helper="Unsettled amount across the group" />
       </div>

@@ -11,10 +11,11 @@ import { canViewTripReceipts } from '../../lib/receiptPermissions'
 import { resolveSplitAmounts } from '../../lib/splits'
 import { MemberAvatar } from '../ui/MemberAvatar'
 import { Button } from '../ui/Button'
-import { Card } from '../ui/Card'
 import { EmptyState } from '../ui/EmptyState'
 import { fieldClassName } from '../ui/Input'
 import { Select } from '../ui/Select'
+import { Ticket, TicketTear } from '../ui/Ticket'
+import { ticketRef } from '../../lib/ticket'
 import { ExpenseDetailDialog } from './ExpenseDetailDialog'
 
 export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onEdit, onDelete, onCreate, currentUserId, currentUser, trip, canManage = false, targetExpenseId = '', onDismissTarget }) => {
@@ -99,10 +100,13 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
             const creator = resolveExpenseCreator(expense, membersMap, creationActivityMap)
             const payerName = membersMap[expense.paidBy]?.name || 'Unknown member'
 
+            const splitCount = splitItems.length
+            const equalSplit = splitCount > 1 && splitItems.every((item) => item.amount === splitItems[0].amount)
+
             return (
-              <li key={expense.id}>
-                <Card className="min-w-0 overflow-hidden p-0">
-                  <div className="flex min-w-0 items-start gap-3 p-4 sm:gap-4 sm:p-5">
+              <li className="ticket-enter" key={expense.id}>
+                <Ticket as="article" aria-label={`${expense.title || 'Untitled expense'}, ${formatCurrency(expense.amount, currency)}`}>
+                  <div className="ticket__body flex min-w-0 items-start gap-3">
                     <span aria-hidden="true" className={`grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl text-xl ${meta.tone}`}>
                       {meta.emoji}
                     </span>
@@ -111,77 +115,84 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
                         <h3 className="min-w-0 break-words font-display text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere] sm:text-lg">
                           {expense.title || 'Untitled expense'}
                         </h3>
-                        <p className="money flex-shrink-0 font-display text-lg font-bold text-ink sm:text-xl">
+                        <p className="money flex-shrink-0 font-display text-lg font-bold leading-snug text-ink sm:text-xl">
                           {formatCurrency(expense.amount, currency)}
                         </p>
                       </div>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dusk">
+                      <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dusk">
                         <span className={`rounded-md px-1.5 py-0.5 font-semibold ${meta.tone}`}>{expense.category}</span>
-                        <span>{formatDate(expense.date || expense.createdAt || expense.updatedAt)}</span>
-                        {currentUserId === creator.uid ? <span className="font-medium text-teal">· You added this</span> : null}
-                      </p>
-
-                      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-dusk">
                         <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                           Paid by <span className="font-semibold text-ink">{payerName}</span>
                         </span>
-                        {creator.uid !== expense.paidBy ? (
-                          <span className="inline-flex min-w-0 items-center gap-1.5">
-                            <MemberAvatar label={`${creator.name}, expense creator`} member={{ ...membersMap[creator.uid], ...creator }} name={creator.name} size="xs" src={creator.photoURL} uid={creator.uid} />
-                            <span className="min-w-0 break-words text-xs">Added by <span className="font-semibold text-ink">{creator.name}</span></span>
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {expense.note ? (
-                        <p className="mt-2.5 break-words rounded-xl bg-slate-50 px-3 py-2 text-sm text-dusk [overflow-wrap:anywhere]">
-                          {expense.note}
+                      </p>
+                      {creator.uid !== expense.paidBy ? (
+                        <p className="mt-1.5 inline-flex min-w-0 items-center gap-1.5 text-xs text-dusk">
+                          <MemberAvatar label={`${creator.name}, expense creator`} member={{ ...membersMap[creator.uid], ...creator }} name={creator.name} size="xs" src={creator.photoURL} uid={creator.uid} />
+                          <span className="min-w-0 break-words">Added by <span className="font-semibold text-ink">{creator.name}</span></span>
                         </p>
                       ) : null}
-
-                      {splitItems.length ? (
-                        <ul aria-label="Split" className="mt-3 flex min-w-0 flex-wrap gap-1.5">
-                          {splitItems.map((item) => (
-                            <li key={item.uid} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full bg-slate-100 py-0.5 pl-0.5 pr-2.5 text-xs text-dusk">
-                              <MemberAvatar label={`${membersMap[item.uid]?.name || 'Member'} avatar`} member={membersMap[item.uid]} name={membersMap[item.uid]?.name} size="xs" src={membersMap[item.uid]?.photoURL} uid={item.uid} />
-                              <span className="min-w-0 truncate">{membersMap[item.uid]?.name || 'Unknown member'}</span>
-                              <span className="money font-semibold text-ink">{formatCurrency(item.amount, currency)}</span>
-                            </li>
-                          ))}
-                        </ul>
+                      {expense.note ? (
+                        <p className="mt-2 line-clamp-2 break-words text-sm text-dusk [overflow-wrap:anywhere]">
+                          “{expense.note}”
+                        </p>
                       ) : null}
                     </div>
                   </div>
 
-                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
-                    <Button onClick={() => setSelectedExpenseState(expense)} size="sm" type="button" variant="ghost">
-                      <Eye aria-hidden="true" className="h-4 w-4" />
-                      Details
-                    </Button>
-                    {expense.receiptURL && canViewReceipts ? (
-                      <a
-                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl sm:h-9 px-3 text-sm font-semibold text-dusk transition hover:bg-slate-100 hover:text-ink"
-                        href={expense.receiptURL}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        <Receipt aria-hidden="true" className="h-4 w-4" />
-                        Receipt
-                      </a>
-                    ) : null}
-                    {canManage ? (
-                      <>
-                        <Button onClick={() => onEdit(expense)} size="sm" type="button" variant="ghost">
-                          <PencilLine aria-hidden="true" className="h-4 w-4" />
-                          Edit
-                        </Button>
-                        <Button aria-label={`Delete ${expense.title || 'expense'}`} onClick={() => onDelete(expense)} size="sm" title="Delete expense" type="button" variant="danger-ghost">
-                          <Trash2 aria-hidden="true" className="h-4 w-4" />
-                        </Button>
-                      </>
-                    ) : null}
+                  <TicketTear />
+
+                  <div className="ticket__stub flex min-w-0 items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {splitCount ? (
+                        <span className="hidden flex-shrink-0 -space-x-1.5 min-[400px]:flex">
+                          {splitItems.slice(0, 4).map((item) => (
+                            <MemberAvatar className="ring-2 ring-white" key={item.uid} label={`${membersMap[item.uid]?.name || 'Member'}, ${formatCurrency(item.amount, currency)}`} member={membersMap[item.uid]} name={membersMap[item.uid]?.name} size="xs" src={membersMap[item.uid]?.photoURL} uid={item.uid} />
+                          ))}
+                        </span>
+                      ) : null}
+                      <div className="min-w-0">
+                        <p className="break-words text-xs font-medium text-ink">
+                          {splitCount
+                            ? <>Split {splitCount} {splitCount === 1 ? 'way' : 'ways'}{equalSplit ? <> · <span className="money">{formatCurrency(splitItems[0].amount, currency)}</span> each</> : null}</>
+                            : 'No split recorded'}
+                        </p>
+                        <p className="receipt-mono mt-0.5 break-words uppercase leading-4 text-dusk">
+                          {formatDate(expense.date || expense.createdAt || expense.updatedAt, 'dd MMM yyyy')} · #{ticketRef(expense.id)}
+                          {currentUserId === creator.uid ? <span className="normal-case tracking-normal text-teal"> · You added</span> : null}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="-mr-1.5 flex flex-shrink-0 items-center gap-0.5">
+                      <Button aria-label={`Details for ${expense.title || 'expense'}`} className="w-10 px-0 min-[420px]:w-auto min-[420px]:px-3.5" onClick={() => setSelectedExpenseState(expense)} size="sm" title="Expense details" type="button" variant="ghost">
+                        <Eye aria-hidden="true" className="h-4 w-4" />
+                        <span className="hidden min-[420px]:inline">Details</span>
+                      </Button>
+                      {expense.receiptURL && canViewReceipts ? (
+                        <a
+                          aria-label="Open receipt"
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-dusk transition hover:bg-slate-100 hover:text-ink sm:h-9 sm:w-9"
+                          href={expense.receiptURL}
+                          rel="noreferrer"
+                          target="_blank"
+                          title="Open receipt"
+                        >
+                          <Receipt aria-hidden="true" className="h-4 w-4" />
+                        </a>
+                      ) : null}
+                      {canManage ? (
+                        <>
+                          <Button aria-label={`Edit ${expense.title || 'expense'}`} className="w-10 px-0 sm:w-9" onClick={() => onEdit(expense)} size="sm" title="Edit expense" type="button" variant="ghost">
+                            <PencilLine aria-hidden="true" className="h-4 w-4" />
+                          </Button>
+                          <Button aria-label={`Delete ${expense.title || 'expense'}`} className="w-10 px-0 sm:w-9" onClick={() => onDelete(expense)} size="sm" title="Delete expense" type="button" variant="danger-ghost">
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
                   </div>
-                </Card>
+                </Ticket>
               </li>
             )
           })}
