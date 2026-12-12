@@ -110,6 +110,7 @@ export const TripPage = () => {
   }
   const [showExpenseModal, setShowExpenseModal] = useState(false)
   const [showQuickAdd, setShowQuickAdd] = useState(false)
+  const [pdfExporting, setPdfExporting] = useState(false)
   const [expensePrefill, setExpensePrefill] = useState(null)
   const [editingExpense, setEditingExpense] = useState(null)
   const [showTripModal, setShowTripModal] = useState(false)
@@ -162,15 +163,25 @@ export const TripPage = () => {
   const inviteLink = trip ? buildTripInviteLink(trip.id, inviteOrigin) : ''
 
   const handlePdfExport = async () => {
-    const { exportTripSummaryPdf } = await import('../lib/exports')
-
-    await exportTripSummaryPdf({
-      trip,
-      expenses,
-      balances: metrics.balances,
-      suggestions: metrics.suggestions,
-      membersMap,
-    })
+    if (pdfExporting) return
+    setPdfExporting(true)
+    try {
+      const { exportTripSummaryPdf } = await import('../lib/exports')
+      await exportTripSummaryPdf({
+        trip,
+        expenses,
+        settlements,
+        balances: metrics.balances,
+        suggestions: metrics.suggestions,
+        metrics,
+        membersMap,
+      })
+    } catch (error) {
+      // Closing the Android share sheet rejects with "Share canceled": not a failure.
+      if (!/cancel/i.test(String(error?.message || ''))) toast.error('Could not create the PDF report. Try again.')
+    } finally {
+      setPdfExporting(false)
+    }
   }
 
   const handleCsvExport = async () => {
@@ -660,8 +671,8 @@ export const TripPage = () => {
                   Invite
                 </Button>
               ) : null}
-              <Button onClick={handlePdfExport} size="sm" type="button" variant="secondary">
-                <FileText aria-hidden="true" className="h-4 w-4" />
+              <Button loading={pdfExporting} onClick={handlePdfExport} size="sm" type="button" variant="secondary">
+                {pdfExporting ? null : <FileText aria-hidden="true" className="h-4 w-4" />}
                 PDF
               </Button>
               <Button onClick={handleCsvExport} size="sm" type="button" variant="secondary">

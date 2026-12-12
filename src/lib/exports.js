@@ -1,12 +1,10 @@
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import Papa from 'papaparse'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 
-import { formatCurrency } from './currency'
 import { formatDate } from './date'
+import { reportFileName } from './pdf/reportFileName.js'
 
 const blobToBase64 = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader()
@@ -61,63 +59,47 @@ export const exportExpensesCsv = async ({ trip, expenses = [], membersMap }) => 
   )
 }
 
+// Report fonts ship with the app (SIL OFL, see src/assets/fonts/pdf) and are
+// fetched only when someone exports, so they never touch startup.
+const REPORT_FONT_URLS = {
+  latinRegular: new URL('../assets/fonts/pdf/NotoSans-Regular-latin.ttf', import.meta.url).href,
+  latinSemibold: new URL('../assets/fonts/pdf/NotoSans-SemiBold-latin.ttf', import.meta.url).href,
+  devaRegular: new URL('../assets/fonts/pdf/NotoSansDevanagari-Regular.ttf', import.meta.url).href,
+  devaSemibold: new URL('../assets/fonts/pdf/NotoSansDevanagari-SemiBold.ttf', import.meta.url).href,
+}
+
+const loadReportFonts = async () => {
+  const entries = await Promise.all(Object.entries(REPORT_FONT_URLS).map(async ([key, url]) => {
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`Could not load report font (${response.status}).`)
+    return [key, new Uint8Array(await response.arrayBuffer())]
+  }))
+  return Object.fromEntries(entries)
+}
+
 export const exportTripSummaryPdf = async ({
   trip,
   expenses = [],
-  balances = [],
-  suggestions = [],
-  membersMap,
+  settlements = [],
+  balances,
+  suggestions,
+  metrics = {},
+  membersMap = {},
 }) => {
-  const doc = new jsPDF()
-
-  doc.setFontSize(22)
-  doc.text(trip.name, 14, 20)
-  doc.setFontSize(11)
-  doc.text(`Currency: ${trip.currency}`, 14, 28)
-  doc.text(
-    `Dates: ${formatDate(trip.startDate)} - ${formatDate(trip.endDate)}`,
-    14,
-    34,
-  )
-
-  autoTable(doc, {
-    startY: 42,
-    head: [['Expense', 'Category', 'Paid By', 'Date', 'Amount']],
-    body: expenses.map((expense) => [
-      expense.title,
-      expense.category,
-      membersMap[expense.paidBy]?.name || expense.paidBy,
-      expense.date || formatDate(expense.createdAt || expense.updatedAt),
-      formatCurrency(expense.amount, trip.currency),
-    ]),
+  const [{ buildTripReportPdf }, fontBytes] = await Promise.all([
+    import('./pdf/tripReport.js'),
+    loadReportFonts(),
+  ])
+  const { bytes } = await buildTripReportPdf({
+    trip,
+    expenses,
+    settlements,
+    balances: balances ?? metrics.balances ?? [],
+    suggestions: suggestions ?? metrics.suggestions ?? [],
+    metrics,
+    membersMap,
+    fontBytes,
   })
 
-  autoTable(doc, {
-    startY: doc.lastAutoTable.finalY + 10,
-    head: [['Member', 'Paid', 'Share', 'Net']],
-    body: balances.map((entry) => [
-      entry.name,
-      formatCurrency(entry.paid, trip.currency),
-      formatCurrency(entry.share, trip.currency),
-      formatCurrency(entry.net, trip.currency),
-    ]),
-  })
-
-  if (suggestions.length) {
-    autoTable(doc, {
-      startY: doc.lastAutoTable.finalY + 10,
-      head: [['From', 'To', 'Amount']],
-      body: suggestions.map((item) => [
-        membersMap[item.from]?.name || item.from,
-        membersMap[item.to]?.name || item.to,
-        formatCurrency(item.amount, trip.currency),
-      ]),
-    })
-  }
-
-  await downloadBlob(
-    `${trip.name.toLowerCase().replace(/[^\w]+/g, '-')}-summary.pdf`,
-    doc.output('blob'),
-    'application/pdf',
-  )
+  await downloadBlob(reportFileName(trip), new Blob([bytes], { type: 'application/pdf' }), 'application/pdf')
 }
