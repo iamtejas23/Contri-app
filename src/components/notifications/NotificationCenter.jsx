@@ -146,7 +146,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
             {[0, 1, 2].map((item) => <SkeletonRow key={item} />)}
           </SkeletonGroup>
         ) : notifications.length ? (
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          <ul className="content-in divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {notifications.map((notification) => {
               const isOwnNotification = notification.actorUid === uid
               const amount = formatCurrency(notification.amount, notification.currency)

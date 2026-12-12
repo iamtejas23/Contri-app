@@ -70,7 +70,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
 
   const menu = open && placement && typeof document !== 'undefined' ? createPortal(
     <div
-      className="select-menu fixed z-[100] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1 shadow-float"
+      className={cn('select-menu fixed z-[100] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1 shadow-float', placement.bottom !== undefined && 'select-menu--up')}
       data-select-menu={controlId}
       role="listbox"
       aria-labelledby={controlId}
@@ -119,7 +119,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
       type="button"
     >
       <span className="min-w-0 break-words">{current?.label ?? (value || 'Select')}</span>
-      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180 text-brand')} />
+      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-ink-3 transition-transform duration-base ease-standard', open && 'rotate-180 text-brand')} />
     </button>
     {menu}
   </label>

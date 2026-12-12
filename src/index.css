@@ -92,6 +92,16 @@
     /* Categorical chart inks: muted, distinct in hue and lightness. */
     --chart-1: #0B5563; --chart-2: #B7791F; --chart-3: #7A4B6E;
     --chart-4: #6B7A2E; --chart-5: #5B7590; --chart-6: #A4532A;
+
+    /* Ledger motion: calm, quick, settles without bounce. */
+    --motion-quick: 120ms;
+    --motion-base: 200ms;
+    --motion-slow: 280ms;
+    --motion-celebrate: 360ms;
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-enter: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+    --stagger: 30ms;
   }
   html[data-theme='dark'] {
     --chart-1: #6CC3CF; --chart-2: #E0B25C; --chart-3: #C792B8;
@@ -183,15 +193,65 @@ html[data-keyboard-open='true'] .app-main { padding-bottom: max(1rem, env(safe-a
 .segmented__tab[aria-selected='true']::after { background: rgb(var(--c-brand)); }
 @media (min-width: 1024px) { .segmented__tab { flex: 1 1 auto; } }
 
-/* ── Motion ─────────────────────────────────────────────────────── */
+/* ── Motion (Ledger) ────────────────────────────────────────────
+   Only transform + opacity. Entrances decelerate, exits leave ~35% faster.
+   Money never moves on its own. */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes sheet-up { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes dialog-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
-.modal-backdrop { background: rgb(10 14 14 / 52%); animation: fade-in .16s ease-out both; }
+.modal-backdrop { background: rgb(10 14 14 / 52%); animation: fade-in var(--motion-base) var(--ease-standard) both; }
 html[data-theme='dark'] .modal-backdrop { background: rgb(0 0 0 / 64%); }
-.animate-sheet { animation: sheet-up .22s cubic-bezier(.2, 0, 0, 1) both; }
-.animate-dialog { animation: dialog-in .18s cubic-bezier(.2, 0, 0, 1) both; }
-.ticket-enter { animation: fade-in .2s ease-out both; }
+.animate-sheet { animation: sheet-up var(--motion-slow) var(--ease-enter) both; }
+.animate-dialog { animation: dialog-in var(--motion-base) var(--ease-enter) both; }
+
+/* Lists: rows rise 8px in a short cascade (--i set inline, capped at 8).
+   Fill mode is `backwards`, so after entering, transforms are free for FLIP. */
+@keyframes row-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes row-out { to { opacity: 0; transform: translateX(-12px); } }
+.list-row { animation: row-in var(--motion-base) var(--ease-standard) backwards; animation-delay: calc(var(--i, 0) * var(--stagger)); }
+.list-row.is-leaving-row { animation: row-out var(--motion-base) var(--ease-exit) forwards; animation-delay: 0s; pointer-events: none; }
+
+/* Press: quick in (120ms), settles back over 200ms. Colour changes ride along. */
+.press { transition-property: color, background-color, border-color, opacity, transform; transition-duration: var(--motion-base); transition-timing-function: var(--ease-standard); }
+.press:active:not(:disabled) { transform: scale(.97); transition-duration: var(--motion-quick); }
+
+/* Select menu: drops 4px from its trigger (rises when it opens upward). */
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes menu-in-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.select-menu { animation: menu-in var(--motion-quick) var(--ease-standard) both; }
+.select-menu--up { animation-name: menu-in-up; }
+
+/* Loading → content. Skeletons wait 120ms before showing, so fast loads never
+   flash a placeholder; content then fades in where the skeleton stood. */
+.skeleton-in { animation: fade-in var(--motion-base) var(--ease-standard) 120ms backwards; }
+.content-in { animation: fade-in var(--motion-base) var(--ease-standard) backwards; }
+
+/* Empty / error: the icon leads, the words and action follow 40ms later. */
+.state-in { animation: fade-in var(--motion-base) var(--ease-standard) backwards; }
+.state-in > * { animation: row-in var(--motion-base) var(--ease-standard) backwards; }
+.state-in > :not(:first-child) { animation-delay: 40ms; }
+
+/* Success moments: under 400ms, no overshoot, never on the amount itself.
+   A just-added row glows once with a faint tint; a just-recorded settlement's
+   badge and check settle in; "all settled" rises with its check leading. */
+@keyframes new-glow { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes badge-in { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+.is-new::after { content: ''; position: absolute; inset: 0; z-index: 0; background: rgb(var(--c-brand) / .1); pointer-events: none; animation: new-glow var(--motion-celebrate) var(--ease-standard) forwards; }
+.ticket.is-new::after { background: rgb(var(--c-credit) / .12); }
+.is-new .settle-badge { animation: badge-in var(--motion-celebrate) var(--ease-enter) backwards; }
+.is-new .settle-badge svg { animation: badge-in var(--motion-base) var(--ease-enter) 120ms backwards; }
+.settle-in { animation: fade-in var(--motion-base) var(--ease-standard) backwards; }
+.settle-in > svg { animation: badge-in var(--motion-celebrate) var(--ease-enter) backwards; }
+.settle-in > p { animation: row-in var(--motion-base) var(--ease-standard) 80ms backwards; }
+
+/* Exits: shorter than entrances, accelerate away, never catch taps. */
+@keyframes sheet-down { from { transform: none; opacity: 1; } to { transform: translateY(24px); opacity: 0; } }
+@keyframes dialog-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.98); } }
+.modal-backdrop.is-leaving { animation: fade-out var(--motion-base) var(--ease-exit) both; }
+.animate-sheet.is-leaving { animation: sheet-down var(--motion-base) var(--ease-exit) both; }
+.animate-dialog.is-leaving { animation: dialog-out var(--motion-quick) var(--ease-exit) both; }
+.is-leaving, .is-leaving * { pointer-events: none !important; }
 
 /* Skeleton: a slow opacity pulse, no shimmer sweep. */
 .skeleton { background-color: rgb(var(--c-inset)); animation: skeleton-pulse 1.6s ease-in-out infinite; }
@@ -199,8 +259,16 @@ html[data-theme='dark'] .modal-backdrop { background: rgb(0 0 0 / 64%); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .animate-sheet, .animate-dialog { animation: fade-in .12s linear both; }
+  .animate-sheet, .animate-dialog { animation: fade-in var(--motion-quick) linear both; }
+  .animate-sheet.is-leaving, .animate-dialog.is-leaving { animation: fade-out var(--motion-quick) linear both; }
   .skeleton { animation: none; }
+  .press:active:not(:disabled) { transform: none; }
+  .state-in > * { animation: none; }
+  .is-new::after { display: none; }
+  .is-new .settle-badge, .is-new .settle-badge svg, .settle-in > svg, .settle-in > p { animation: none; }
+  .list-row { animation: fade-in var(--motion-quick) linear backwards; animation-delay: 0s; }
+  .list-row.is-leaving-row { animation: fade-out var(--motion-quick) linear forwards; }
+  .select-menu { animation: fade-in var(--motion-quick) linear both; }
   .scanner-line { animation: none; opacity: .8; }
   *, *::before, *::after { transition-duration: 0ms !important; }
 }

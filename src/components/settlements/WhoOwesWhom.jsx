@@ -8,6 +8,9 @@ import { buildUpiLink, openUpiPayment } from '../../lib/upi'
 import { Button } from '../ui/Button'
 import { MemberAvatar } from '../ui/MemberAvatar'
 import { Ticket, TicketTear } from '../ui/Ticket'
+import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
+
+const suggestionKey = (item) => `${item.from}-${item.to}-${item.amount}`
 
 export const WhoOwesWhom = ({
   suggestions = [],
@@ -19,10 +22,13 @@ export const WhoOwesWhom = ({
 }) => {
   const [pendingKey, setPendingKey] = useState('')
   const pendingRef = useRef(false)
+  const rows = useListPresence(suggestions, suggestionKey)
+  const listRef = useRef(null)
+  useFlip(listRef, rows.map((row) => row.key))
 
   if (!suggestions.length) {
     return (
-      <div className="rounded-xl border border-credit/30 bg-credit-tint/60 px-5 py-7 text-center" role="status">
+      <div className="settle-in rounded-xl border border-credit/30 bg-credit-tint/60 px-5 py-7 text-center" role="status">
         <CheckCircle2 aria-hidden="true" className="mx-auto h-8 w-8 text-credit" strokeWidth={1.75} />
         <p className="mt-2 font-display text-xl font-semibold text-ink">Sab clear hai.</p>
         <p className="mt-1 text-sm text-ink-2">Trip khatam. Hisab bhi khatam.</p>
@@ -31,11 +37,11 @@ export const WhoOwesWhom = ({
   }
 
   return (
-    <div className="space-y-3">
-      {suggestions.map((item) => {
+    <div ref={listRef} className="space-y-3">
+      {rows.map(({ item, leaving }, index) => {
         const from = membersMap[item.from]
         const to = membersMap[item.to]
-        const key = `${item.from}-${item.to}-${item.amount}`
+        const key = suggestionKey(item)
         const youPay = item.from === currentUserId
         const youReceive = item.to === currentUserId
         const canUpi = currency === 'INR' && Boolean(to?.upiId)
@@ -55,7 +61,7 @@ export const WhoOwesWhom = ({
         })
 
         return (
-          <Ticket accent={youPay ? 'negative' : youReceive ? 'violet' : undefined} as="article" className="ticket-enter" key={key}>
+          <Ticket accent={youPay ? 'negative' : youReceive ? 'violet' : undefined} aria-hidden={leaving || undefined} as="article" className={`list-row ${leaving ? 'is-leaving-row' : ''}`} data-flip-key={key} inert={leaving ? '' : undefined} key={key} style={staggerStyle(index)}>
             <div className="ticket__body flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

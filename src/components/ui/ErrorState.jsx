@@ -18,7 +18,7 @@ export const ErrorState = ({
 }) => {
   const { Icon, ink, surface } = variants[variant] ?? variants.error
   return (
-    <div className={`flex flex-col items-center rounded-xl border px-6 py-10 text-center ${surface}`} role="alert">
+    <div className={`state-in flex flex-col items-center rounded-xl border px-6 py-10 text-center ${surface}`} role="alert">
       <Icon aria-hidden="true" className={`mb-3 h-8 w-8 ${ink}`} strokeWidth={1.75} />
       <p className="font-display text-lg font-semibold text-ink">{title}</p>
       <p className="mx-auto mt-1 max-w-sm text-sm text-ink-2">{description}</p>

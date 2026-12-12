@@ -20,7 +20,7 @@ export const EmptyState = ({
 }) => (
   <div
     className={cn(
-      'flex flex-col items-center rounded-xl border border-dashed border-line-strong/60 text-center',
+      'state-in flex flex-col items-center rounded-xl border border-dashed border-line-strong/60 text-center',
       compact ? 'px-5 py-8' : 'px-6 py-12',
       className,
     )}

@@ -1,6 +1,6 @@
 import { Map, Settings2, UserCircle2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '../../context/useAuth'
 import { getDisplayName } from '../../lib/utils'
@@ -15,8 +15,29 @@ const navItems = [
   { to: '/settings', label: 'Settings', icon: Settings2 },
 ]
 
+const readMotionMs = (name, fallback) => {
+  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))
+  return Number.isFinite(value) ? value : fallback
+}
+
 export const AppShell = () => {
   const bottomNavRef = useRef(null)
+  const mainRef = useRef(null)
+  const { pathname } = useLocation()
+
+  // Page entrance: a short fade when the path changes (not on ?tab= changes).
+  // Opacity only: a transform here would re-anchor the fixed "Add kharcha"
+  // button to the page for the length of the animation.
+  useLayoutEffect(() => {
+    const main = mainRef.current
+    if (!main?.animate) return undefined
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const animation = main.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: reduce ? readMotionMs('--motion-quick', 120) : readMotionMs('--motion-slow', 280),
+      easing: reduce ? 'linear' : 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+    })
+    return () => animation.cancel()
+  }, [pathname])
   const { profile, user } = useAuth()
   const displayName = getDisplayName(profile || user)
 
@@ -93,7 +114,7 @@ export const AppShell = () => {
       </header>
 
       {/* Page content */}
-      <main className="app-main mx-auto min-w-0 max-w-7xl pb-[calc(6.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
+      <main ref={mainRef} className="app-main mx-auto min-w-0 max-w-7xl pb-[calc(6.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
         <Outlet />
       </main>
 

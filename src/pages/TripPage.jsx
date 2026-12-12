@@ -28,6 +28,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ActivityFeed } from '../components/feed/ActivityFeed'
 import { ExpenseFormModal } from '../components/expenses/ExpenseFormModal'
 import { ExpenseList } from '../components/expenses/ExpenseList'
+import { Presence } from '../components/ui/presence'
 import { QuickAddSheet } from '../components/expenses/QuickAddSheet'
 import { SettlementPanel } from '../components/settlements/SettlementPanel'
 import { TripFormModal } from '../components/trips/TripFormModal'
@@ -594,7 +595,7 @@ export const TripPage = () => {
 
   if (loading) {
     return (
-      <div className="space-y-4">
+      <div aria-busy="true" aria-label="Loading trip" className="skeleton-in space-y-4" role="status">
         <Skeleton className="h-40" />
         <Skeleton className="h-12" />
         <Skeleton className="h-28" />
@@ -615,7 +616,7 @@ export const TripPage = () => {
   }
 
   return (
-    <div className="min-w-0 space-y-5 pb-16 sm:pb-0">
+    <div className="content-in min-w-0 space-y-5 pb-16 sm:pb-0">
       {/* Trip header */}
       <Card className="overflow-hidden p-0">
         <div className="flex min-w-0 items-start gap-3 px-4 pb-3 pt-4 sm:items-center sm:gap-4 sm:px-6 sm:pt-5">
@@ -945,7 +946,7 @@ export const TripPage = () => {
       ) : null}
 
       <button
-        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand shadow-float transition-colors hover:bg-brand/90 sm:hidden"
+        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand shadow-float press hover:bg-brand/90 sm:hidden"
         onClick={() => setShowQuickAdd(true)}
         style={{
           bottom: 'calc(var(--app-bottom-nav-height, calc(4.5rem + env(safe-area-inset-bottom))) + 0.75rem)',
@@ -957,7 +958,7 @@ export const TripPage = () => {
         Add kharcha
       </button>
 
-      {showQuickAdd ? (
+      <Presence when={showQuickAdd}>
         <QuickAddSheet
           currency={trip.currency}
           currentUserId={user?.uid}
@@ -972,9 +973,9 @@ export const TripPage = () => {
           open={showQuickAdd}
           trip={trip}
         />
-      ) : null}
+      </Presence>
 
-      {showExpenseModal ? (
+      <Presence when={showExpenseModal}>
         <ExpenseFormModal
           currency={trip.currency}
           currentUserId={user?.uid}
@@ -989,9 +990,9 @@ export const TripPage = () => {
           open={showExpenseModal}
           trip={trip}
         />
-      ) : null}
+      </Presence>
 
-      {showTripModal ? (
+      <Presence when={showTripModal}>
         <TripFormModal
           currencyLocked={Boolean(expenses.length || settlements.length)}
           initialValues={trip}
@@ -1001,7 +1002,7 @@ export const TripPage = () => {
           submitLabel="Save trip"
           title="Edit trip"
         />
-      ) : null}
+      </Presence>
 
       <ClearTripDataDialog
         loading={clearTripLoading}

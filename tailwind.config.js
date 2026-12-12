@@ -61,8 +61,10 @@ export default {
         card: 'none',
         elevated: 'none',
       },
-      transitionDuration: { DEFAULT: '160ms' },
-      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.2, 0, 0, 1)' },
+      // Ledger motion tokens (values live in index.css :root).
+      transitionDuration: { DEFAULT: '160ms', quick: 'var(--motion-quick)', base: 'var(--motion-base)', slow: 'var(--motion-slow)' },
+      transitionTimingFunction: { DEFAULT: 'cubic-bezier(0.2, 0, 0, 1)', standard: 'var(--ease-standard)', enter: 'var(--ease-enter)', exit: 'var(--ease-exit)' },
+      transitionDelay: { stagger: 'var(--stagger)' },
     },
   },
   plugins: [],

@@ -34,7 +34,7 @@ export const Button = ({
   <button
     aria-busy={loading || undefined}
     className={cn(
-      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold transition-colors [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem] [&_svg]:shrink-0',
+      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold press [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem] [&_svg]:shrink-0',
       'disabled:pointer-events-none disabled:opacity-40',
       variants[variant] ?? variants.primary,
       sizes[size] ?? sizes.md,

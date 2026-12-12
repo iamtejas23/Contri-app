@@ -236,7 +236,7 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
   if (error) return <ErrorState description={error} onRetry={retry} title="Route did not load" />
 
   return (
-    <section className="min-w-0 space-y-4" aria-label="Trip route">
+    <section className="content-in min-w-0 space-y-4" aria-label="Trip route">
       <div className="overflow-hidden rounded-xl bg-panel text-white">
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">

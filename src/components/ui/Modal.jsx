@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { acquireBodyScrollLock } from '../../lib/bodyScrollLock.js'
 import { useKeepFocusedFieldVisible } from '../../hooks/useKeepFocusedFieldVisible'
+import { Frozen, usePresence } from './presence'
 
 export const Modal = ({ open, onClose, title, description, children, footer, bodyClassName = '', fullScreen = false, mobileFullScreen = false, bottomSheet = false, size = 'wide' }) => {
   const onCloseRef = useRef(onClose)
@@ -11,6 +12,7 @@ export const Modal = ({ open, onClose, title, description, children, footer, bod
   const descriptionId = useId()
   useEffect(() => { onCloseRef.current = onClose }, [onClose])
   useKeepFocusedFieldVisible(panelRef, open)
+  const { mounted, leaving } = usePresence(open)
 
   useEffect(() => {
     if (!open) return undefined
@@ -32,22 +34,25 @@ export const Modal = ({ open, onClose, title, description, children, footer, bod
     }
   }, [open])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return createPortal((
     <div
-      className={`modal-backdrop fixed inset-0 z-[60] flex overflow-hidden overscroll-contain ${bottomSheet ? 'items-end p-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:items-center sm:justify-center sm:px-4 sm:py-4' : 'items-center justify-center'} ${fullScreen ? 'p-0 sm:px-4 sm:py-4' : bottomSheet ? '' : 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]'} ${mobileFullScreen ? 'modal-mobile-fullscreen-backdrop' : ''}`}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-hidden={leaving || undefined}
+      className={`modal-backdrop ${leaving ? 'is-leaving' : ''} fixed inset-0 z-[60] flex overflow-hidden overscroll-contain ${bottomSheet ? 'items-end p-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:items-center sm:justify-center sm:px-4 sm:py-4' : 'items-center justify-center'} ${fullScreen ? 'p-0 sm:px-4 sm:py-4' : bottomSheet ? '' : 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]'} ${mobileFullScreen ? 'modal-mobile-fullscreen-backdrop' : ''}`}
+      onClick={(e) => !leaving && e.target === e.currentTarget && onClose()}
     >
       <div
         ref={panelRef}
         aria-describedby={description ? descriptionId : undefined}
         aria-labelledby={titleId}
         aria-modal="true"
-        className={`modal-panel ${bottomSheet ? 'animate-sheet' : 'animate-dialog'} my-auto flex w-full min-w-0 flex-col overflow-hidden bg-surface shadow-float outline-none ${fullScreen ? 'h-full max-h-dvh max-w-none rounded-none sm:h-auto sm:max-w-md sm:rounded-3xl' : bottomSheet ? 'mb-0 max-w-none rounded-t-3xl sm:my-auto sm:max-w-sm sm:rounded-3xl' : `${size === 'profile' ? 'max-w-sm' : size === 'compact' ? 'max-w-sm' : 'max-w-2xl'} rounded-3xl`} ${mobileFullScreen ? 'modal-mobile-fullscreen-panel' : ''}`}
+        className={`modal-panel ${bottomSheet ? 'animate-sheet' : 'animate-dialog'} ${leaving ? 'is-leaving' : ''} my-auto flex w-full min-w-0 flex-col overflow-hidden bg-surface shadow-float outline-none ${fullScreen ? 'h-full max-h-dvh max-w-none rounded-none sm:h-auto sm:max-w-md sm:rounded-3xl' : bottomSheet ? 'mb-0 max-w-none rounded-t-3xl sm:my-auto sm:max-w-sm sm:rounded-3xl' : `${size === 'profile' ? 'max-w-sm' : size === 'compact' ? 'max-w-sm' : 'max-w-2xl'} rounded-3xl`} ${mobileFullScreen ? 'modal-mobile-fullscreen-panel' : ''}`}
+        inert={leaving ? '' : undefined}
         role="dialog"
         tabIndex={-1}
         style={{ maxHeight: fullScreen ? 'var(--app-viewport-height, 100dvh)' : 'calc(var(--app-viewport-height, 100dvh) - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)))' }}>
+        <Frozen frozen={leaving}>
         {bottomSheet ? <span aria-hidden="true" className="mx-auto mt-2 block h-1 w-8 shrink-0 rounded-full bg-line-strong sm:hidden" /> : null}
         {/* Header */}
         <div className={`flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6 sm:py-5 ${fullScreen ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]' : ''}`}>
@@ -73,6 +78,7 @@ export const Modal = ({ open, onClose, title, description, children, footer, bod
             {footer}
           </div>
         ) : null}
+        </Frozen>
       </div>
     </div>
   ), document.body)

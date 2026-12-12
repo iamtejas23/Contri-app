@@ -18,6 +18,9 @@ import { Select } from '../ui/Select'
 import { MemberAvatar } from '../ui/MemberAvatar'
 import { Ticket, TicketTear } from '../ui/Ticket'
 import { ticketRef } from '../../lib/ticket'
+import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
+
+const settlementKey = (settlement) => settlement.id
 
 const dateForInput = (value, fallback) => {
   const date = toDateValue(value)
@@ -49,6 +52,10 @@ export const SettlementPanel = ({
     if (filter === 'all') return settlements
     return settlements.filter((s) => s.from === filter || s.to === filter)
   }, [filter, settlements])
+  const allSettlementIds = useMemo(() => settlements.map(settlementKey), [settlements])
+  const historyRows = useListPresence(filteredHistory, settlementKey, { allKeys: allSettlementIds })
+  const historyRef = useRef(null)
+  useFlip(historyRef, historyRows.map((row) => row.key))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -237,14 +244,23 @@ export const SettlementPanel = ({
         </div>
 
         {filteredHistory.length ? (
-          <div className="mt-4 space-y-3">
-            {filteredHistory.map((s) => {
+          <div ref={historyRef} className="mt-4 space-y-3">
+            {historyRows.map(({ item: s, leaving, isNew }, index) => {
               const fromName = membersMap[s.from]?.name || 'Unknown member'
               const toName = membersMap[s.to]?.name || 'Unknown member'
               const received = s.to === currentUserId
               const sent = s.from === currentUserId
               return (
-                <Ticket accent="positive" as="article" key={s.id}>
+                <Ticket
+                  accent="positive"
+                  aria-hidden={leaving || undefined}
+                  as="article"
+                  className={`list-row ${leaving ? 'is-leaving-row' : ''} ${isNew ? 'is-new' : ''}`}
+                  data-flip-key={s.id}
+                  inert={leaving ? '' : undefined}
+                  key={s.id}
+                  style={staggerStyle(index)}
+                >
                   <div className="ticket__body flex min-w-0 items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
@@ -258,7 +274,7 @@ export const SettlementPanel = ({
                     </div>
                     <div className="flex-shrink-0 text-right">
                       <p className="money font-display text-lg font-semibold text-ink sm:text-xl">{formatCurrency(s.amount, trip.currency)}</p>
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-sm bg-credit-tint px-2 py-0.5 text-2xs font-semibold text-credit">
+                      <span className="settle-badge mt-1 inline-flex items-center gap-1 rounded-sm bg-credit-tint px-2 py-0.5 text-2xs font-semibold text-credit">
                         <CircleCheck aria-hidden="true" className="h-3 w-3" />
                         {received ? 'Received' : 'Paid'}
                       </span>

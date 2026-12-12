@@ -10,6 +10,8 @@ import { DEFAULT_TRIP_FORM } from '../lib/constants'
 import { buildActor, getDisplayName } from '../lib/utils'
 import { createTrip } from '../services/trips'
 import { Button } from '../components/ui/Button'
+import { Presence } from '../components/ui/presence'
+import { staggerStyle } from '../components/ui/listMotion'
 import { EmptyState } from '../components/ui/EmptyState'
 import { fieldClassName } from '../components/ui/Input'
 import { Skeleton, SkeletonGroup } from '../components/ui/Skeleton'
@@ -174,19 +176,20 @@ export const HomePage = () => {
               </div>
             ) : null}
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {filtered.map((trip) => (
-                <TripCard
-                  key={trip.id}
-                  currentUser={currentUserCard}
-                  trip={trip}
-                />
+              {filtered.map((trip, index) => (
+                <div className="list-row min-w-0" key={trip.id} style={staggerStyle(index)}>
+                  <TripCard
+                    currentUser={currentUserCard}
+                    trip={trip}
+                  />
+                </div>
               ))}
             </div>
           </>
         )}
       </section>
 
-      {showCreateModal ? (
+      <Presence when={showCreateModal}>
         <TripFormModal
           initialValues={DEFAULT_TRIP_FORM}
           onClose={() => setShowCreateModal(false)}
@@ -195,7 +198,7 @@ export const HomePage = () => {
           submitLabel="Create trip"
           title="Create a new trip"
         />
-      ) : null}
+      </Presence>
 
     </div>
   )

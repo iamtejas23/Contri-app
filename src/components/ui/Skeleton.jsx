@@ -18,7 +18,7 @@ export const SkeletonRow = ({ className = '' }) => (
 )
 
 export const SkeletonGroup = ({ label = 'Loading', children, className = '' }) => (
-  <div aria-busy="true" aria-label={label} className={className} role="status">
+  <div aria-busy="true" aria-label={label} className={cn('skeleton-in', className)} role="status">
     {children}
   </div>
 )

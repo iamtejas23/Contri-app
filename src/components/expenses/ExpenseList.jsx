@@ -1,7 +1,7 @@
 import { PencilLine, Receipt, Search, Trash2 } from 'lucide-react'
 
 import { CategoryIcon } from './categoryIcon'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { formatCurrency } from '../../lib/currency'
 import { formatDate } from '../../lib/date'
@@ -15,6 +15,9 @@ import { fieldClassName } from '../ui/Input'
 import { Select } from '../ui/Select'
 import { ticketRef } from '../../lib/ticket'
 import { ExpenseDetailDialog } from './ExpenseDetailDialog'
+import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
+
+const expenseKey = (expense) => expense.id
 
 export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onEdit, onDelete, onCreate, currentUserId, currentUser, trip, canManage = false, targetExpenseId = '', onDismissTarget }) => {
   const [search, setSearch]               = useState('')
@@ -40,6 +43,10 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
   }, [expenses, search, categoryFilter, membersMap])
   const newestFirst = useMemo(() => sortExpensesNewestFirst(filtered, creationActivityMap), [filtered, creationActivityMap])
   const canViewReceipts = canViewTripReceipts(trip, currentUser || { uid: currentUserId })
+  const allExpenseIds = useMemo(() => expenses.map(expenseKey), [expenses])
+  const rows = useListPresence(newestFirst, expenseKey, { allKeys: allExpenseIds })
+  const listRef = useRef(null)
+  useFlip(listRef, rows.map((row) => row.key))
 
   if (!expenses.length) {
     return (
@@ -91,8 +98,8 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
           title="No matching expenses"
         />
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-          {newestFirst.map((expense) => {
+        <ul ref={listRef} className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {rows.map(({ item: expense, leaving, isNew }, index) => {
             const splitItems = resolveSplitAmounts({ ...expense, currency })
             const creator = resolveExpenseCreator(expense, membersMap, creationActivityMap)
             const payerName = membersMap[expense.paidBy]?.name || 'Unknown member'
@@ -102,7 +109,14 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
             const title = expense.title || 'Untitled expense'
 
             return (
-              <li className="ticket-enter relative" key={expense.id}>
+              <li
+                aria-hidden={leaving || undefined}
+                className={`list-row relative ${leaving ? 'is-leaving-row' : ''} ${isNew ? 'is-new' : ''}`}
+                data-flip-key={expense.id}
+                inert={leaving ? '' : undefined}
+                key={expense.id}
+                style={staggerStyle(index)}
+              >
                 <article aria-label={`${title}, ${formatCurrency(expense.amount, currency)}`} className="flex min-w-0 items-start gap-3 px-4 py-3.5 transition-colors hover:bg-inset/50">
                   <span aria-hidden="true" className="mt-0.5 grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-inset text-ink-2">
                     <CategoryIcon category={expense.category} className="h-5 w-5" strokeWidth={1.75} />

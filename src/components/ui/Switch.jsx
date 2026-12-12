@@ -26,13 +26,13 @@ export const Switch = ({ checked = false, onChange, disabled = false, loading = 
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-brand group-focus-visible:ring-offset-2 group-disabled:opacity-50',
+        'relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-base ease-standard group-focus-visible:ring-2 group-focus-visible:ring-brand group-focus-visible:ring-offset-2 group-disabled:opacity-50',
         checked ? 'border-brand bg-brand' : 'border-line-strong bg-line',
       )}
     >
       <span
         className={cn(
-          'grid h-5 w-5 place-items-center rounded-full bg-surface  transition-transform duration-200 motion-reduce:transition-none',
+          'grid h-5 w-5 place-items-center rounded-full bg-surface transition-transform duration-base ease-standard group-active:scale-90 group-disabled:scale-100 motion-reduce:transition-none',
           checked ? 'translate-x-[1.25rem]' : 'translate-x-0.5',
         )}
       >
