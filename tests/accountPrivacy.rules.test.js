@@ -238,7 +238,7 @@ test('members cannot forge activity text, types or other members\' actions', asy
 test('expense creation rejects absurd amounts and oversized payloads', async () => {
   await seed(['trips', 'exp-bounds'], receiptTrip('exp-admin'))
   const member = db('r-member', google('r-member@example.test'))
-  const expense = (extra) => ({ title: 'x', amount: 10, paidBy: 'r-member', createdBy: 'r-member', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
+  const expense = (extra) => ({ title: 'x', amount: 10, category: 'Food', paidBy: 'r-member', splitMode: 'equal', splitAmong: [{ uid: 'r-member', value: 1 }], createdBy: 'r-member', createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra })
   const ref = (id) => doc(member, 'trips', 'exp-bounds', 'expenses', id)
   await assertSucceeds(setDoc(ref('ok'), expense({ amount: 1234.56, splitAmong: [{ uid: 'r-member', value: 1 }] })))
   await assertFails(setDoc(ref('huge'), expense({ amount: 1e300 })))

@@ -971,6 +971,7 @@ export const TripPage = () => {
 
       <Presence when={showQuickAdd}>
         <QuickAddSheet
+          canChoosePayer={isAdmin}
           currency={trip.currency}
           currentUserId={user?.uid}
           members={displayMembers}
@@ -988,6 +989,7 @@ export const TripPage = () => {
 
       <Presence when={showExpenseModal}>
         <ExpenseFormModal
+          canChoosePayer={isAdmin}
           currency={trip.currency}
           currentUserId={user?.uid}
           initialExpense={editingExpense || expensePrefill}

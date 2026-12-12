@@ -9,6 +9,7 @@ import { CategoryIcon } from './categoryIcon'
 import { ticketRef } from '../../lib/ticket'
 import { Avatar } from '../ui/Avatar'
 import { Ticket, TicketTear } from '../ui/Ticket'
+import { ExternalAnchor } from '../ui/ExternalAnchor'
 import { Modal } from '../ui/Modal'
 import { ReceiptAttachments } from './ReceiptAttachments'
 
@@ -104,9 +105,9 @@ export const ExpenseDetailDialog = ({ expense, open, onClose, currency, membersM
         </section>
 
         {expense.receiptURL && canViewReceipts ? (
-          <a className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition hover:bg-inset/60" href={expense.receiptURL} rel="noreferrer" target="_blank">
+          <ExternalAnchor className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition hover:bg-inset/60" href={expense.receiptURL}>
             <ExternalLink aria-hidden="true" className="h-4 w-4" /> View receipt
-          </a>
+          </ExternalAnchor>
         ) : null}
         {expense.receiptURL && !canViewReceipts ? (
           <p className="rounded-xl bg-canvas px-3 py-2 text-sm leading-5 text-ink-2">{RECEIPT_VIEW_DENIED_MESSAGE}</p>

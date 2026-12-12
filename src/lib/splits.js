@@ -1,4 +1,5 @@
 import { fromMinorUnits, getCurrencyFractionDigits, parseMinorUnits, toMinorUnits } from './money.js'
+import { MAX_EXACT_SPLIT_ENTRIES, MAX_SPLIT_ENTRIES } from './splitLimits.js'
 
 const normalizeMembers = (splitAmong = []) => {
   const seen = new Set()
@@ -81,6 +82,12 @@ export const validateSplitConfig = ({ amount, currency = 'INR', splitMode, selec
   if (!selectedMemberIds.length) return { valid: false, message: 'Select at least one member for the split.' }
   if (new Set(selectedMemberIds).size !== selectedMemberIds.length || selectedMemberIds.some((uid) => !uid)) {
     return { valid: false, message: 'Each trip member can only appear once in the split.' }
+  }
+  if (selectedMemberIds.length > MAX_SPLIT_ENTRIES) {
+    return { valid: false, message: `One expense can be split between at most ${MAX_SPLIT_ENTRIES} people.` }
+  }
+  if (splitMode === 'exact' && selectedMemberIds.length > MAX_EXACT_SPLIT_ENTRIES) {
+    return { valid: false, message: `Exact amounts can be split between at most ${MAX_EXACT_SPLIT_ENTRIES} people. Use equal, percentage or shares instead.` }
   }
 
   if (splitMode === 'percentage') {

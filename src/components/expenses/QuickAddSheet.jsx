@@ -37,10 +37,13 @@ export const QuickAddSheet = ({
   currency = 'INR',
   trip,
   currentUserId,
+  canChoosePayer = false,
 }) => {
-  const defaultPayer = members.some((member) => member.uid === currentUserId)
-    ? currentUserId
+  // Members record only what they paid themselves; admins may pick any member.
+  const defaultPayer = members.some((member) => member.uid === currentUserId) || !canChoosePayer
+    ? currentUserId || ''
     : members[0]?.uid || ''
+  const payerOptions = canChoosePayer ? members : members.filter((member) => member.uid === currentUserId)
   const [amount, setAmount] = useState('')
   const [category, setCategory] = useState('Food')
   const [title, setTitle] = useState('')
@@ -217,7 +220,7 @@ export const QuickAddSheet = ({
           <div>
             <p className="text-sm font-medium text-ink">Paid by</p>
             <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
-              {members.map((member) => (
+              {payerOptions.map((member) => (
                 <MemberChip
                   key={member.uid}
                   label={member.uid === currentUserId ? 'You' : member.name || 'Member'}
@@ -227,6 +230,7 @@ export const QuickAddSheet = ({
                 />
               ))}
             </div>
+            {!canChoosePayer ? <p className="mt-1.5 text-xs text-ink-2">Only trip admins can record a payment for someone else.</p> : null}
           </div>
 
           <div>

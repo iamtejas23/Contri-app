@@ -1,5 +1,7 @@
 import clsx from 'clsx'
 
+import { safeExternalUrl } from './safeUrl.js'
+
 export const cn = (...inputs) => clsx(inputs)
 
 export const roundCurrency = (value) => Number(Number(value || 0).toFixed(2))
@@ -59,17 +61,11 @@ export const buildActor = (user, profile) => ({
 export const sanitizeFileName = (name = 'receipt') =>
   name.replace(/[^\w.-]+/g, '-').toLowerCase()
 
+// Empty is allowed (the field is optional); anything else must be a plain
+// http(s) link that Firestore rules will also accept.
 export const isValidUrl = (value) => {
-  if (!value) {
-    return true
-  }
-
-  try {
-    const parsed = new URL(value)
-    return ['http:', 'https:'].includes(parsed.protocol)
-  } catch {
-    return false
-  }
+  const trimmed = String(value ?? '').trim()
+  return !trimmed || safeExternalUrl(trimmed) !== null
 }
 
 export const uniqueBy = (items, selector) => {

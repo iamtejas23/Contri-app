@@ -123,6 +123,278 @@ service cloud.firestore {
             && receipt.thumbnailSize <= 262144));
     }
 
+    // ----- Expense schema (security audit H1 + M1) -----
+    function isSafeReceiptUrl(value) {
+      return value is string
+        && (value == ''
+          || (value.size() <= 2048
+            && value.matches('^[hH][tT][tT][pP][sS]?://[^\\s]+$')));
+    }
+
+    // BEGIN GENERATED SPLIT RULES (scripts/generate-split-rules.mjs)
+    // Split entries are read in blocks of 10: up to MAX_SPLIT_ENTRIES (50),
+    // or MAX_EXACT_SPLIT_ENTRIES (30) for exact amounts, which also sum every value.
+    function splitUidBlock0(l) {
+      return l.size() >= 10
+        ? [l[0].uid, l[1].uid, l[2].uid, l[3].uid, l[4].uid, l[5].uid, l[6].uid, l[7].uid, l[8].uid, l[9].uid]
+        : (l.size() > 0 ? [l[0].uid] : [])
+          .concat((l.size() > 1 ? [l[1].uid] : []))
+          .concat((l.size() > 2 ? [l[2].uid] : []))
+          .concat((l.size() > 3 ? [l[3].uid] : []))
+          .concat((l.size() > 4 ? [l[4].uid] : []))
+          .concat((l.size() > 5 ? [l[5].uid] : []))
+          .concat((l.size() > 6 ? [l[6].uid] : []))
+          .concat((l.size() > 7 ? [l[7].uid] : []))
+          .concat((l.size() > 8 ? [l[8].uid] : []))
+          .concat((l.size() > 9 ? [l[9].uid] : []));
+    }
+
+    function splitExactSumBlock0(l) {
+      return l.size() >= 10
+        ? math.pow(math.sqrt(l[0].value), 2)
+          + math.pow(math.sqrt(l[1].value), 2)
+          + math.pow(math.sqrt(l[2].value), 2)
+          + math.pow(math.sqrt(l[3].value), 2)
+          + math.pow(math.sqrt(l[4].value), 2)
+          + math.pow(math.sqrt(l[5].value), 2)
+          + math.pow(math.sqrt(l[6].value), 2)
+          + math.pow(math.sqrt(l[7].value), 2)
+          + math.pow(math.sqrt(l[8].value), 2)
+          + math.pow(math.sqrt(l[9].value), 2)
+        : (l.size() > 0 ? math.pow(math.sqrt(l[0].value), 2) : 0)
+          + (l.size() > 1 ? math.pow(math.sqrt(l[1].value), 2) : 0)
+          + (l.size() > 2 ? math.pow(math.sqrt(l[2].value), 2) : 0)
+          + (l.size() > 3 ? math.pow(math.sqrt(l[3].value), 2) : 0)
+          + (l.size() > 4 ? math.pow(math.sqrt(l[4].value), 2) : 0)
+          + (l.size() > 5 ? math.pow(math.sqrt(l[5].value), 2) : 0)
+          + (l.size() > 6 ? math.pow(math.sqrt(l[6].value), 2) : 0)
+          + (l.size() > 7 ? math.pow(math.sqrt(l[7].value), 2) : 0)
+          + (l.size() > 8 ? math.pow(math.sqrt(l[8].value), 2) : 0)
+          + (l.size() > 9 ? math.pow(math.sqrt(l[9].value), 2) : 0);
+    }
+
+    function splitUidBlock1(l) {
+      return l.size() >= 20
+        ? [l[10].uid, l[11].uid, l[12].uid, l[13].uid, l[14].uid, l[15].uid, l[16].uid, l[17].uid, l[18].uid, l[19].uid]
+        : (l.size() > 10 ? [l[10].uid] : [])
+          .concat((l.size() > 11 ? [l[11].uid] : []))
+          .concat((l.size() > 12 ? [l[12].uid] : []))
+          .concat((l.size() > 13 ? [l[13].uid] : []))
+          .concat((l.size() > 14 ? [l[14].uid] : []))
+          .concat((l.size() > 15 ? [l[15].uid] : []))
+          .concat((l.size() > 16 ? [l[16].uid] : []))
+          .concat((l.size() > 17 ? [l[17].uid] : []))
+          .concat((l.size() > 18 ? [l[18].uid] : []))
+          .concat((l.size() > 19 ? [l[19].uid] : []));
+    }
+
+    function splitExactSumBlock1(l) {
+      return l.size() >= 20
+        ? math.pow(math.sqrt(l[10].value), 2)
+          + math.pow(math.sqrt(l[11].value), 2)
+          + math.pow(math.sqrt(l[12].value), 2)
+          + math.pow(math.sqrt(l[13].value), 2)
+          + math.pow(math.sqrt(l[14].value), 2)
+          + math.pow(math.sqrt(l[15].value), 2)
+          + math.pow(math.sqrt(l[16].value), 2)
+          + math.pow(math.sqrt(l[17].value), 2)
+          + math.pow(math.sqrt(l[18].value), 2)
+          + math.pow(math.sqrt(l[19].value), 2)
+        : (l.size() > 10 ? math.pow(math.sqrt(l[10].value), 2) : 0)
+          + (l.size() > 11 ? math.pow(math.sqrt(l[11].value), 2) : 0)
+          + (l.size() > 12 ? math.pow(math.sqrt(l[12].value), 2) : 0)
+          + (l.size() > 13 ? math.pow(math.sqrt(l[13].value), 2) : 0)
+          + (l.size() > 14 ? math.pow(math.sqrt(l[14].value), 2) : 0)
+          + (l.size() > 15 ? math.pow(math.sqrt(l[15].value), 2) : 0)
+          + (l.size() > 16 ? math.pow(math.sqrt(l[16].value), 2) : 0)
+          + (l.size() > 17 ? math.pow(math.sqrt(l[17].value), 2) : 0)
+          + (l.size() > 18 ? math.pow(math.sqrt(l[18].value), 2) : 0)
+          + (l.size() > 19 ? math.pow(math.sqrt(l[19].value), 2) : 0);
+    }
+
+    function splitUidBlock2(l) {
+      return l.size() >= 30
+        ? [l[20].uid, l[21].uid, l[22].uid, l[23].uid, l[24].uid, l[25].uid, l[26].uid, l[27].uid, l[28].uid, l[29].uid]
+        : (l.size() > 20 ? [l[20].uid] : [])
+          .concat((l.size() > 21 ? [l[21].uid] : []))
+          .concat((l.size() > 22 ? [l[22].uid] : []))
+          .concat((l.size() > 23 ? [l[23].uid] : []))
+          .concat((l.size() > 24 ? [l[24].uid] : []))
+          .concat((l.size() > 25 ? [l[25].uid] : []))
+          .concat((l.size() > 26 ? [l[26].uid] : []))
+          .concat((l.size() > 27 ? [l[27].uid] : []))
+          .concat((l.size() > 28 ? [l[28].uid] : []))
+          .concat((l.size() > 29 ? [l[29].uid] : []));
+    }
+
+    function splitExactSumBlock2(l) {
+      return l.size() >= 30
+        ? math.pow(math.sqrt(l[20].value), 2)
+          + math.pow(math.sqrt(l[21].value), 2)
+          + math.pow(math.sqrt(l[22].value), 2)
+          + math.pow(math.sqrt(l[23].value), 2)
+          + math.pow(math.sqrt(l[24].value), 2)
+          + math.pow(math.sqrt(l[25].value), 2)
+          + math.pow(math.sqrt(l[26].value), 2)
+          + math.pow(math.sqrt(l[27].value), 2)
+          + math.pow(math.sqrt(l[28].value), 2)
+          + math.pow(math.sqrt(l[29].value), 2)
+        : (l.size() > 20 ? math.pow(math.sqrt(l[20].value), 2) : 0)
+          + (l.size() > 21 ? math.pow(math.sqrt(l[21].value), 2) : 0)
+          + (l.size() > 22 ? math.pow(math.sqrt(l[22].value), 2) : 0)
+          + (l.size() > 23 ? math.pow(math.sqrt(l[23].value), 2) : 0)
+          + (l.size() > 24 ? math.pow(math.sqrt(l[24].value), 2) : 0)
+          + (l.size() > 25 ? math.pow(math.sqrt(l[25].value), 2) : 0)
+          + (l.size() > 26 ? math.pow(math.sqrt(l[26].value), 2) : 0)
+          + (l.size() > 27 ? math.pow(math.sqrt(l[27].value), 2) : 0)
+          + (l.size() > 28 ? math.pow(math.sqrt(l[28].value), 2) : 0)
+          + (l.size() > 29 ? math.pow(math.sqrt(l[29].value), 2) : 0);
+    }
+
+    function splitUidBlock3(l) {
+      return l.size() >= 40
+        ? [l[30].uid, l[31].uid, l[32].uid, l[33].uid, l[34].uid, l[35].uid, l[36].uid, l[37].uid, l[38].uid, l[39].uid]
+        : (l.size() > 30 ? [l[30].uid] : [])
+          .concat((l.size() > 31 ? [l[31].uid] : []))
+          .concat((l.size() > 32 ? [l[32].uid] : []))
+          .concat((l.size() > 33 ? [l[33].uid] : []))
+          .concat((l.size() > 34 ? [l[34].uid] : []))
+          .concat((l.size() > 35 ? [l[35].uid] : []))
+          .concat((l.size() > 36 ? [l[36].uid] : []))
+          .concat((l.size() > 37 ? [l[37].uid] : []))
+          .concat((l.size() > 38 ? [l[38].uid] : []))
+          .concat((l.size() > 39 ? [l[39].uid] : []));
+    }
+
+    function splitUidBlock4(l) {
+      return l.size() >= 50
+        ? [l[40].uid, l[41].uid, l[42].uid, l[43].uid, l[44].uid, l[45].uid, l[46].uid, l[47].uid, l[48].uid, l[49].uid]
+        : (l.size() > 40 ? [l[40].uid] : [])
+          .concat((l.size() > 41 ? [l[41].uid] : []))
+          .concat((l.size() > 42 ? [l[42].uid] : []))
+          .concat((l.size() > 43 ? [l[43].uid] : []))
+          .concat((l.size() > 44 ? [l[44].uid] : []))
+          .concat((l.size() > 45 ? [l[45].uid] : []))
+          .concat((l.size() > 46 ? [l[46].uid] : []))
+          .concat((l.size() > 47 ? [l[47].uid] : []))
+          .concat((l.size() > 48 ? [l[48].uid] : []))
+          .concat((l.size() > 49 ? [l[49].uid] : []));
+    }
+
+    function splitUids(l) {
+      return splitUidBlock0(l)
+        .concat((l.size() > 10 ? splitUidBlock1(l) : []))
+        .concat((l.size() > 20 ? splitUidBlock2(l) : []))
+        .concat((l.size() > 30 ? splitUidBlock3(l) : []))
+        .concat((l.size() > 40 ? splitUidBlock4(l) : []));
+    }
+
+    function splitExactTotal(l) {
+      return splitExactSumBlock0(l)
+        + (l.size() > 10 ? splitExactSumBlock1(l) : 0)
+        + (l.size() > 20 ? splitExactSumBlock2(l) : 0);
+    }
+
+    // Every split uid must be a distinct current member: intersecting with
+    // memberIds keeps one copy of each valid uid, so the size matches the entry
+    // count only without duplicates or outsiders. Exact splits must be
+    // non-negative numbers adding up to the amount (math.sqrt fails closed on
+    // negative, NaN, infinite or non-number values). Equal, percentage and share
+    // values are weights the app normalises (negative weights count as 0).
+    function isValidSplitField(l, memberIds, splitMode, amount) {
+      return l is list
+        && l.size() > 0
+        && l.size() <= 50
+        && splitUids(l).toSet().intersection(memberIds.toSet()).size() == l.size()
+        && (splitMode != 'exact' || (l.size() <= 30 && math.abs(splitExactTotal(l) - amount) < 0.01));
+    }
+    // END GENERATED SPLIT RULES
+
+    function isValidExpenseTitle(value) {
+      return value is string && value.size() > 0 && value.size() <= 500;
+    }
+
+    function isValidExpenseAmount(value) {
+      return value is number && value > 0 && value <= 1000000000;
+    }
+
+    function isValidExpenseCategory(value) {
+      return value is string && value.size() > 0 && value.size() <= 40;
+    }
+
+    function isValidExpenseDate(value) {
+      return value is string && (value == '' || value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isValidExpenseNote(value) {
+      return value is string && value.size() <= 5000;
+    }
+
+    function isValidSplitMode(value) {
+      return value in ['equal', 'exact', 'percentage', 'shares'];
+    }
+
+    // Regular members record only what they paid themselves; trip admins may
+    // record a payment on behalf of any current trip member.
+    function canRecordPayer(tripId, paidBy) {
+      let trip = get(/databases/$(database)/documents/trips/$(tripId)).data;
+      return paidBy is string
+        && (paidBy == request.auth.uid
+          || (isTripAdmin(tripId) && paidBy in trip.get('memberIds', [])));
+    }
+
+    function isValidExpenseCreate(tripId) {
+      let data = request.resource.data;
+      let memberIds = get(/databases/$(database)/documents/trips/$(tripId)).data.get('memberIds', []);
+      return data.keys().hasAll([
+          'title', 'amount', 'category', 'paidBy', 'splitMode', 'splitAmong',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'amount', 'category', 'paidBy', 'date', 'note', 'splitMode',
+          'splitAmong', 'receiptURL', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && isValidExpenseTitle(data.title)
+        && isValidExpenseAmount(data.amount)
+        && isValidExpenseCategory(data.category)
+        && isValidExpenseDate(data.get('date', ''))
+        && isValidExpenseNote(data.get('note', ''))
+        && isSafeReceiptUrl(data.get('receiptURL', ''))
+        && isValidSplitMode(data.splitMode)
+        && canRecordPayer(tripId, data.paidBy)
+        && isValidSplitField(request.resource.data.splitAmong, memberIds, data.splitMode, data.amount);
+    }
+
+    // Admin edits are validated per changed field so legacy expenses (missing
+    // splitAmong, old categories, ImageKit receipts) stay readable and editable:
+    // only values an edit actually changes must meet the current schema.
+    function isValidExpenseUpdate(tripId) {
+      let data = request.resource.data;
+      let changed = data.diff(resource.data).affectedKeys();
+      let memberIds = get(/databases/$(database)/documents/trips/$(tripId)).data.get('memberIds', []);
+      return changed.hasOnly([
+          'title', 'amount', 'category', 'paidBy', 'date', 'note', 'splitMode',
+          'splitAmong', 'receiptURL', 'updatedAt', 'updatedBy', 'receiptFiles', 'receiptAppendId'
+        ])
+        && (!('title' in changed) || isValidExpenseTitle(data.title))
+        && (!('amount' in changed) || isValidExpenseAmount(data.amount))
+        && (!('category' in changed) || isValidExpenseCategory(data.category))
+        && (!('date' in changed) || isValidExpenseDate(data.date))
+        && (!('note' in changed) || isValidExpenseNote(data.note))
+        && (!('receiptURL' in changed) || isSafeReceiptUrl(data.receiptURL))
+        && (!('paidBy' in changed) || (data.paidBy is string && data.paidBy in memberIds))
+        && (!('updatedAt' in changed) || data.updatedAt == request.time)
+        && (!('updatedBy' in changed) || data.updatedBy == request.auth.uid)
+        && (!changed.hasAny(['splitMode', 'splitAmong', 'amount'])
+          || (isValidSplitMode(data.get('splitMode', 'equal'))
+            && memberIds is list
+            && (!('splitAmong' in data) && !('splitAmong' in changed)
+              || isValidSplitField(request.resource.data.splitAmong, memberIds, data.get('splitMode', 'equal'), data.amount))));
+    }
+
     function isTripParticipant(tripId, uid) {
       let trip = get(/databases/$(database)/documents/trips/$(tripId)).data;
       return (('memberIds' in trip) && trip.memberIds is list && uid in trip.memberIds)
@@ -601,20 +873,9 @@ service cloud.firestore {
         allow read: if isTripMember(tripId);
         allow create: if isTripMember(tripId)
           && !isTripClearing(tripId)
-          && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time
-          && request.resource.data.updatedAt == request.time
-          && request.resource.data.title is string
-          && request.resource.data.title.size() > 0
-          && request.resource.data.title.size() <= 500
-          && request.resource.data.amount is number
-          && request.resource.data.amount > 0
-          && request.resource.data.amount <= 1000000000
-          && (!('splitAmong' in request.resource.data)
-            || (request.resource.data.splitAmong is list
-              && request.resource.data.splitAmong.size() <= 200))
-          && request.resource.data.paidBy in get(/databases/$(database)/documents/trips/$(tripId)).data.memberIds;
-        allow update: if canManageTripRecords(tripId) || isReceiptMetadataAppend(tripId, expenseId);
+          && isValidExpenseCreate(tripId);
+        allow update: if (canManageTripRecords(tripId) && isValidExpenseUpdate(tripId))
+          || isReceiptMetadataAppend(tripId, expenseId);
         allow delete: if canManageTripRecords(tripId);
 
       }

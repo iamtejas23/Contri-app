@@ -16,6 +16,7 @@ import { Select } from '../ui/Select'
 import { ticketRef } from '../../lib/ticket'
 import { ExpenseDetailDialog } from './ExpenseDetailDialog'
 import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
+import { ExternalAnchor } from '../ui/ExternalAnchor'
 
 const expenseKey = (expense) => expense.id
 
@@ -160,16 +161,14 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
                       </p>
                       <div className="relative z-10 -my-1.5 -mr-2 flex flex-shrink-0 items-center">
                         {expense.receiptURL && canViewReceipts ? (
-                          <a
+                          <ExternalAnchor
                             aria-label="Open receipt"
                             className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-inset hover:text-ink"
                             href={expense.receiptURL}
-                            rel="noreferrer"
-                            target="_blank"
                             title="Open receipt"
                           >
                             <Receipt aria-hidden="true" className="h-[1.125rem] w-[1.125rem]" />
-                          </a>
+                          </ExternalAnchor>
                         ) : null}
                         {canManage ? (
                           <>

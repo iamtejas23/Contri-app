@@ -25,12 +25,17 @@ import { Modal } from '../ui/Modal'
 import { Select } from '../ui/Select'
 import { MemberChip } from '../ui/MemberChip'
 import { CategoryPicker } from './CategoryPicker'
+import { ExternalAnchor } from '../ui/ExternalAnchor'
 import { Textarea } from '../ui/Textarea'
 
-const buildInitialForm = (members, initialExpense, trip, currentUserId) => ({
+const buildInitialForm = (members, initialExpense, trip, currentUserId, canChoosePayer) => ({
   ...DEFAULT_EXPENSE_FORM,
   ...initialExpense,
-  paidBy: initialExpense?.paidBy || members.find((member) => member.uid === currentUserId)?.uid || members[0]?.uid || '',
+  // Only trip admins may record a payment on someone else's behalf; members
+  // always record what they paid themselves (enforced by Firestore rules).
+  paidBy: canChoosePayer
+    ? initialExpense?.paidBy || members.find((member) => member.uid === currentUserId)?.uid || members[0]?.uid || ''
+    : currentUserId || '',
   amount: initialExpense?.amount ? String(initialExpense.amount) : '',
   date: initialExpense?.date || trip?.startDate || DEFAULT_EXPENSE_FORM.date,
   receiptURL: initialExpense?.receiptURL || '',
@@ -45,8 +50,9 @@ export const ExpenseFormModal = ({
   currentUserId,
   initialExpense,
   trip,
+  canChoosePayer = false,
 }) => {
-  const [form, setForm] = useState(() => buildInitialForm(members, initialExpense, trip, currentUserId))
+  const [form, setForm] = useState(() => buildInitialForm(members, initialExpense, trip, currentUserId, canChoosePayer))
   const [selectedMemberIds, setSelectedMemberIds] = useState(() =>
     getSelectedMemberIds(members, initialExpense?.splitAmong || []),
   )
@@ -188,16 +194,20 @@ export const ExpenseFormModal = ({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Paid by"
-            name="paidBy"
-            onChange={handleChange}
-            options={members.map((member) => ({
-              value: member.uid,
-              label: member.name,
-            }))}
-            value={form.paidBy}
-          />
+          <div>
+            <Select
+              disabled={!canChoosePayer}
+              label="Paid by"
+              name="paidBy"
+              onChange={handleChange}
+              options={(canChoosePayer ? members : members.filter((member) => member.uid === currentUserId)).map((member) => ({
+                value: member.uid,
+                label: member.name,
+              }))}
+              value={form.paidBy}
+            />
+            {!canChoosePayer ? <p className="mt-1.5 text-xs text-ink-2">Only trip admins can record a payment for someone else.</p> : null}
+          </div>
           <DatePicker
             hint={
               trip?.startDate && trip?.endDate
@@ -317,16 +327,12 @@ export const ExpenseFormModal = ({
               type="url"
               value={form.receiptURL}
             />
-            {form.receiptURL ? (
-              <a
-                className="inline-flex h-11 items-center justify-center rounded-full bg-surface px-5 text-sm font-medium text-ink ring-1 ring-ink/10 transition hover:bg-surface"
-                href={form.receiptURL}
-                rel="noreferrer"
-                target="_blank"
-              >
-                Open receipt
-              </a>
-            ) : null}
+            <ExternalAnchor
+              className="inline-flex h-11 items-center justify-center rounded-full bg-surface px-5 text-sm font-medium text-ink ring-1 ring-ink/10 transition hover:bg-surface"
+              href={form.receiptURL.trim()}
+            >
+              Open receipt
+            </ExternalAnchor>
           </div>
         </div>
 

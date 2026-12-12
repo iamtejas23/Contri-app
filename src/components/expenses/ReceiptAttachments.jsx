@@ -14,6 +14,7 @@ import { getReceiptMimeType } from '../../lib/receiptFile'
 import { canUploadTripReceipts, canViewTripReceipts, RECEIPT_VIEW_DENIED_MESSAGE } from '../../lib/receiptPermissions'
 import { captureReceiptWithNativeCamera, clearPendingReceiptCapture, getCameraCaptureErrorMessage, isCameraCaptureCancelled, savePendingReceiptCapture } from '../../services/receiptCamera'
 import { Button } from '../ui/Button'
+import { ExternalAnchor } from '../ui/ExternalAnchor'
 import { useConfirm } from '../ui/confirm-context'
 import { Modal } from '../ui/Modal'
 
@@ -31,7 +32,7 @@ const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) =>
         <span className="block truncate text-sm font-semibold text-ink">{receipt.fileName || 'Receipt image'}</span>
         <span className="mt-0.5 block text-xs text-ink-2">{urls?.error ? 'This receipt is unavailable right now.' : !urls && isImage ? 'Loading receipt…' : receipt.size ? `${(receipt.size / 1024 / 1024).toFixed(1)} MB · private` : 'Private receipt'}</span>
       </button>
-      {urls?.download ? <a aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-canvas" href={urls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /></a> : null}
+      {urls?.download ? <ExternalAnchor aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-canvas" href={urls.download}><Download className="h-4 w-4" /></ExternalAnchor> : null}
       {onDelete ? <button aria-label="Delete receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-debit hover:bg-debit-tint disabled:opacity-50" disabled={deleting} onClick={() => onDelete(receipt)} type="button">{deleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</button> : null}
     </div>
   )
@@ -218,7 +219,7 @@ export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = fal
         {previewLoading ? <div className="flex min-h-48 items-center justify-center text-ink-2"><LoaderCircle className="h-5 w-5 animate-spin" /><span className="ml-2">Loading securely…</span></div> : null}
         {selectedUrls ? <div className="space-y-3">
           {String(selected?.mimeType || '').startsWith('image/') ? <img alt="Expense receipt" className="mx-auto max-h-[70dvh] max-w-full rounded-xl object-contain" onError={handlePreviewError} src={selectedUrls.preview || selectedUrls.original} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl bg-canvas text-ink-2"><FileText className="h-10 w-10" /><span>Preview not available for this file type.</span></div>}
-          <a className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-surface" href={selectedUrls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /> Download original</a>
+          <ExternalAnchor className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-surface" href={selectedUrls.download}><Download className="h-4 w-4" /> Download original</ExternalAnchor>
         </div> : null}
       </Modal>
     </section>
