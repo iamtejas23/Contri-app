@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0A0E1A">
+    <meta name="description" content="Contri's privacy policy explains the information used to provide trip expense sharing, receipts and notifications.">
+    <link rel="canonical" href="https://contri.cloudgrains.com/privacy-policy.html">
+    <link rel="icon" type="image/png" href="./contri-icon.png">
+    <title>Privacy Policy | Contri</title>
+    <style>
+      :root { color-scheme: light dark; --ink: #0f172a; --muted: #475569; --bg: #f8fafc; --card: #fff; --line: #e2e8f0; --teal: #0f8f83; }
+      @media (prefers-color-scheme: dark) { :root { --ink: #e2e8f0; --muted: #94a3b8; --bg: #0a0e1a; --card: #111827; --line: #1f2937; --teal: #2dd4bf; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+      main { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
+      a { color: var(--teal); }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; color: var(--ink); }
+      .brand img { width: 36px; height: 36px; border-radius: 10px; }
+      h1 { font-size: 1.9rem; line-height: 1.2; margin: 28px 0 8px; }
+      h2 { font-size: 1.2rem; margin: 24px 0 6px; }
+      .muted { color: var(--muted); }
+      ul { padding-left: 1.3rem; }
+      li + li { margin-top: 6px; }
+      :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="./"><img src="./contri-icon.png" alt=""><span>contri.</span></a>
+      <h1>Privacy Policy</h1>
+      <p class="muted">Effective date: December 12, 2026. This policy describes Contri — Trip Expense Sharing (Android package <code>com.contriapp.mobile</code>), provided by Tejas Mane (“we”, “us”). It applies to the Contri Android app and web app.</p>
+
+      <h2>Information we use</h2>
+      <ul>
+        <li><strong>Account and profile:</strong> when you sign in with Google, Firebase Authentication provides account identifiers and, where available, your name, email address and profile photo. You can also use an anonymous guest account, which has a guest name and Firebase user identifier. If you add a contact email, name, profile photo or UPI ID to your profile, Contri stores those values.</li>
+        <li><strong>Shared trip information:</strong> trip names and routes, member identifiers and roster details, expenses, amounts, currencies, splits, settlements, advances/contributions, and related activity. UPI IDs can appear in member profiles and shared trip records. Trip members can see information needed to manage that trip.</li>
+        <li><strong>Receipts:</strong> images you choose or capture for an expense are uploaded to private Supabase Storage through Contri’s server API. The app stores receipt metadata with the expense and requests short-lived signed links when an authorized member views a receipt. Older expenses may contain a receipt URL entered by a user; Contri continues to display supported legacy receipt links. Receipt OCR, when used, runs in your browser using Tesseract.js loaded from jsDelivr; the image is processed on your device for text recognition and that OCR step does not upload the image.</li>
+        <li><strong>Notifications:</strong> if you enable Android push notifications, Firebase Cloud Messaging provides a device token used to deliver trip update notifications. The app stores notification records and device registrations in Firestore. Notification sound and enablement preferences are also stored on the device. Guest accounts do not register for push notifications.</li>
+        <li><strong>Device and app storage:</strong> the app keeps settings such as theme and notification preferences, cached release information, and limited in-progress receipt-capture state in local device/browser storage.</li>
+        <li><strong>Analytics:</strong> the app initializes Firebase Analytics in supported web environments. If Analytics is available and configured for the Firebase project, Google may receive app/device and usage information collected by the Analytics SDK. The app does not call Analytics event logging APIs directly.</li>
+      </ul>
+
+      <h2>How information is used</h2>
+      <p>Contri uses this information to authenticate accounts, show trips to their members, calculate and record shared expenses and balances, support payment coordination, attach and display receipts, send requested trip alerts, maintain account settings, prevent abuse and operate the service.</p>
+
+      <h2>Service providers and sharing</h2>
+      <p>Contri uses Google Firebase services, including Authentication, Cloud Firestore, Analytics where configured, and Cloud Messaging for enabled push notifications. It uses Supabase Storage for uploaded receipt images. Receipt API requests are handled by Vercel. These providers process information to provide the features described above under their own terms and privacy practices. We do not sell personal information or use Contri to serve advertising.</p>
+      <p>For operational troubleshooting, Contri’s server may record limited diagnostic details such as a request identifier, operation stage, response status and error category when a receipt or push request fails. These diagnostics are not intended to include receipt contents or authentication credentials.</p>
+      <p>Trip information is shared with members of the relevant trip. You should only add information that you are comfortable sharing with those members. If you follow a user-entered legacy receipt URL, that third-party destination may receive connection information from your device.</p>
+
+      <h2>Retention and account deletion</h2>
+      <p>You can request deletion in Settings. For a registered account, the app deletes the Firebase Authentication account, profile, in-app notifications, device-token registrations and invite lookup entry. It replaces your name, email, photo and UPI ID in shared trip member records with “Deleted user”. For a guest account, the app deletes the Firebase Authentication account, guest profile and its in-app notifications.</p>
+      <p>Shared trip records such as expenses, settlements, advances, trip membership identifiers, routes and receipt attachments are retained by the app’s deletion flow so that shared history and other members’ balances continue to work. Registered-account roster details are anonymized as described above. Guest-account roster entries are not rewritten by the guest deletion flow and may retain the guest name and member identifier. Receipt files are not deleted by account deletion. The app does not define a fixed retention period for these shared records. Trip admins can use the app’s trip data or trip deletion controls. See <a href="./delete-account.html">account deletion instructions</a>.</p>
+
+      <h2>Security</h2>
+      <p>Contri uses Firebase Authentication and Firestore access rules for account and trip data. Receipt access is mediated by authenticated server requests and short-lived signed storage links. No internet service can guarantee absolute security; protect your sign-in credentials and device.</p>
+
+      <h2>Children</h2>
+      <p>Contri is a general trip expense-sharing app and is not designed for children under 13. We do not knowingly collect personal information from children under 13 through a child-directed service.</p>
+
+      <h2>Your choices and contact</h2>
+      <p>You can edit profile information, disable push notifications in Settings or Android settings, and request account deletion from Settings. To ask a privacy question or report a concern, email <a href="mailto:tsmane8787@gmail.com">tsmane8787@gmail.com</a> or use <a href="https://tejasmane.netlify.app/contact/">the developer’s contact page</a>.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>We may update this page when the app’s practices change. The effective date above identifies the latest version. Material changes will be reflected here.</p>
+    </main>
+  </body>
+</html>

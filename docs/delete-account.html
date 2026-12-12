@@ -36,7 +36,7 @@
         <ol>
           <li>Open the Contri Android app, or sign in at <a href="https://contri-app.vercel.app/settings">contri-app.vercel.app/settings</a> with the same Google account.</li>
           <li>Go to <strong>Settings → Delete account</strong> (guest accounts: <strong>Delete guest account</strong>).</li>
-          <li>Type <strong>DELETE</strong> and confirm with Google when asked.</li>
+          <li>Type <strong>DELETE</strong> and confirm with Google when asked for a registered account.</li>
         </ol>
         <p class="muted">If you are the only admin of a trip that has other members, make another member an admin first, so the trip is not left without one.</p>
       </section>
@@ -44,13 +44,12 @@
       <section class="card" aria-labelledby="deleted">
         <h2 id="deleted">What is deleted</h2>
         <ul>
-          <li>Your sign-in account.</li>
-          <li>Your profile: name, email address, photo and UPI ID.</li>
-          <li>Your in-app notifications and push-notification registrations.</li>
-          <li>Your invite-by-email entry, so other people can no longer find you by email.</li>
-          <li>Your name, email, photo and UPI ID in shared trips, which are replaced with “Deleted user”.</li>
+          <li>For registered accounts: the Firebase sign-in account, profile, in-app notifications, push-token registrations and invite-by-email entry.</li>
+          <li>For registered accounts: your name, email, photo and UPI ID in shared trip member records, which are replaced with “Deleted user”.</li>
+          <li>For guest accounts: the Firebase sign-in account, guest profile and in-app notifications.</li>
         </ul>
-        <p class="muted">Deletion happens immediately when you confirm.</p>
+        <p class="muted">Guest deletion does not rewrite the guest's member entry in shared trip records. The guest name and member identifier may remain there.</p>
+        <p class="muted">The app starts deletion after you confirm. It reports when it cannot complete the requested steps.</p>
       </section>
 
       <section class="card" aria-labelledby="kept">
@@ -66,7 +65,7 @@
 
       <section class="card" aria-labelledby="help">
         <h2 id="help">Can't sign in?</h2>
-        <p>If you can no longer sign in, contact the developer at the support email address shown on Contri's Google Play listing. Send your request from the email address on the account. We will confirm your identity before deleting anything.</p>
+        <p>If you can no longer sign in, contact the developer at <a href="mailto:tsmane8787@gmail.com">tsmane8787@gmail.com</a>. Send your request from the email address on the account. We will confirm your identity before deleting anything.</p>
       </section>
     </main>
   </body>
