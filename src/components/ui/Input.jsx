@@ -2,13 +2,13 @@ import { useId } from 'react'
 
 import { cn } from '../../lib/utils'
 
-export const fieldClassName = 'min-h-11 w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-teal focus:ring-4 focus:ring-teal/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 sm:text-sm'
+export const fieldClassName = 'min-h-12 w-full min-w-0 max-w-full rounded-xl border border-line-strong bg-surface px-3.5 py-3 text-base text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-3 focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:bg-inset disabled:text-ink-3'
 
-export const fieldErrorClassName = 'border-red-400 focus:border-red-500 focus:ring-red-500/15'
+export const fieldErrorClassName = 'border-debit focus:border-debit focus:ring-debit/20'
 
 /**
  * Text field with label, optional hint and optional error message.
- * Inputs use 15px text on phones to stop Android/iOS zooming on focus.
+ * Inputs use 16px text so phones never zoom on focus.
  */
 export const Input = ({ label, hint, error, className, id, ...props }) => {
   const generatedId = useId()
@@ -24,8 +24,8 @@ export const Input = ({ label, hint, error, className, id, ...props }) => {
         id={inputId}
         {...props}
       />
-      {error ? <span className="block text-xs font-medium text-red-600" id={`${inputId}-error`} role="alert">{error}</span>
-        : hint ? <span className="block text-xs leading-5 text-dusk" id={`${inputId}-hint`}>{hint}</span> : null}
+      {error ? <span className="block text-xs font-medium text-debit" id={`${inputId}-error`} role="alert">{error}</span>
+        : hint ? <span className="block text-xs leading-5 text-ink-2" id={`${inputId}-hint`}>{hint}</span> : null}
     </label>
   )
 }

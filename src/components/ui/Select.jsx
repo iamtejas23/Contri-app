@@ -70,7 +70,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
 
   const menu = open && placement && typeof document !== 'undefined' ? createPortal(
     <div
-      className="select-menu fixed z-[100] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-modal"
+      className="select-menu fixed z-[100] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface p-1 shadow-float"
       data-select-menu={controlId}
       role="listbox"
       aria-labelledby={controlId}
@@ -82,7 +82,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
           key={`${option.value}-${index}`}
           ref={(node) => { optionRefs.current[index] = node }}
           aria-selected={selected}
-          className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-sm text-ink transition-colors hover:bg-slate-100 focus:bg-slate-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50', selected && 'bg-teal/10 font-semibold text-teal')}
+          className={cn('flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-base text-ink transition-colors hover:bg-inset focus:bg-inset focus:outline-none disabled:cursor-not-allowed disabled:opacity-50', selected && 'bg-brand-tint font-semibold text-brand')}
           data-option-index={index}
           disabled={option.disabled}
           onClick={() => select(option)}
@@ -95,7 +95,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
           type="button"
         >
           <span className="min-w-0 break-words">{option.label}</span>
-          {selected ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-teal" /> : null}
+          {selected ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-brand" /> : null}
         </button>
       })}
     </div>, document.body,
@@ -110,7 +110,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
       aria-label={props['aria-label'] || label}
       aria-expanded={open}
       aria-haspopup="listbox"
-      className={cn(fieldClassName, 'flex min-h-12 items-center justify-between gap-3 text-left', open && 'border-teal ring-4 ring-teal/15', className)}
+      className={cn(fieldClassName, 'flex min-h-12 items-center justify-between gap-3 text-left', open && 'border-brand ring-2 ring-brand/25', className)}
       disabled={disabled}
       onClick={() => { if (!disabled) { setOpen((shown) => !shown); setTimeout(positionMenu, 0) } }}
       onKeyDown={(event) => {
@@ -119,7 +119,7 @@ export const Select = ({ label, options = [], className, onChange, value, name, 
       type="button"
     >
       <span className="min-w-0 break-words">{current?.label ?? (value || 'Select')}</span>
-      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200', open && 'rotate-180 text-teal')} />
+      <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-ink-3 transition-transform duration-200', open && 'rotate-180 text-brand')} />
     </button>
     {menu}
   </label>

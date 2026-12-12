@@ -13,10 +13,10 @@ export const MemberChip = ({ member, label, selected = false, onClick, className
     <button
       aria-pressed={selected}
       className={cn(
-        'inline-flex min-h-11 max-w-full flex-shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-medium transition active:scale-[0.97]',
+        'inline-flex min-h-11 max-w-full flex-shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3.5 text-sm font-medium transition',
         selected
-          ? 'border-teal bg-teal text-on-teal shadow-sm'
-          : 'border-slate-200 bg-white text-dusk hover:border-slate-300 hover:text-ink',
+          ? 'border-brand bg-brand text-on-brand '
+          : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
         className,
       )}
       onClick={onClick}

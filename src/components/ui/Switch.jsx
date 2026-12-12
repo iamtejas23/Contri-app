@@ -26,17 +26,17 @@ export const Switch = ({ checked = false, onChange, disabled = false, loading = 
     <span
       aria-hidden="true"
       className={cn(
-        'relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-teal group-focus-visible:ring-offset-2 group-disabled:opacity-50',
-        checked ? 'border-teal bg-teal' : 'border-slate-300 bg-slate-200',
+        'relative inline-flex h-6 w-11 items-center rounded-full border transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-brand group-focus-visible:ring-offset-2 group-disabled:opacity-50',
+        checked ? 'border-brand bg-brand' : 'border-line-strong bg-line',
       )}
     >
       <span
         className={cn(
-          'grid h-5 w-5 place-items-center rounded-full bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none',
+          'grid h-5 w-5 place-items-center rounded-full bg-surface  transition-transform duration-200 motion-reduce:transition-none',
           checked ? 'translate-x-[1.25rem]' : 'translate-x-0.5',
         )}
       >
-        {loading ? <LoaderCircle className="h-3 w-3 animate-spin text-slate-500" /> : null}
+        {loading ? <LoaderCircle className="h-3 w-3 animate-spin text-ink-3" /> : null}
       </span>
     </span>
   </button>
@@ -46,13 +46,13 @@ export const Switch = ({ checked = false, onChange, disabled = false, loading = 
 export const SettingRow = ({ icon: Icon, iconClassName, title, description, children, className }) => (
   <div className={cn('flex min-w-0 items-center gap-3', className)}>
     {Icon ? (
-      <span aria-hidden="true" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl bg-slate-100 text-dusk', iconClassName)}>
+      <span aria-hidden="true" className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl bg-inset text-ink-2', iconClassName)}>
         <Icon className="h-5 w-5" />
       </span>
     ) : null}
     <div className="min-w-0 flex-1">
       <p className="text-sm font-semibold text-ink">{title}</p>
-      {description ? <div className="mt-0.5 text-xs leading-5 text-dusk">{description}</div> : null}
+      {description ? <div className="mt-0.5 text-xs leading-5 text-ink-2">{description}</div> : null}
     </div>
     {children ? <div className="flex flex-none items-center">{children}</div> : null}
   </div>

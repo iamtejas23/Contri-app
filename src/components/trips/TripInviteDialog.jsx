@@ -80,22 +80,22 @@ export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
   return (
     <Modal description="Scan this QR code to join the trip." onClose={onClose} open={open} title="Share trip invitation" size="narrow">
       <div className="mx-auto w-full max-w-sm">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
+        <div className="rounded-2xl border border-line bg-surface p-4 text-center">
           <p aria-live="polite" className="text-sm font-medium text-ink">{trip?.name}</p>
           {loading ? (
-            <div aria-label="Preparing QR code" className="mx-auto mt-4 flex aspect-square w-full max-w-[18rem] animate-pulse items-center justify-center rounded-xl bg-slate-100">
-              <QrCode className="h-10 w-10 text-dusk/40" />
+            <div aria-label="Preparing QR code" className="mx-auto mt-4 flex aspect-square w-full max-w-[18rem] animate-pulse items-center justify-center rounded-xl bg-inset">
+              <QrCode className="h-10 w-10 text-ink-3" />
             </div>
           ) : qrDataUrl ? (
-            <img alt={`QR code invitation to join ${trip.name}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl bg-white p-2" src={qrDataUrl} />
+            <img alt={`QR code invitation to join ${trip.name}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl bg-surface p-2" src={qrDataUrl} />
           ) : (
-            <p className="mt-4 rounded-xl bg-red-50 p-4 text-sm text-red-700" role="alert">{error}</p>
+            <p className="mt-4 rounded-xl bg-debit-tint p-4 text-sm text-debit" role="alert">{error}</p>
           )}
-          <p className="mt-3 text-sm text-dusk">Scan this QR code to join the trip.</p>
+          <p className="mt-3 text-sm text-ink-2">Scan this QR code to join the trip.</p>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-dusk">Invitation code</p>
+        <div className="mt-4 rounded-xl border border-line bg-inset/60 p-3">
+          <p className="text-2xs font-semibold text-ink-2">Invitation code</p>
           <p className="mt-1 break-all font-mono text-sm text-ink">{tripId}</p>
         </div>
 
@@ -111,14 +111,14 @@ export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
           </Button>
           <a
             aria-disabled={!qrDataUrl}
-            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-ink ${qrDataUrl ? 'hover:bg-slate-50' : 'pointer-events-none opacity-50'}`}
+            className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 text-sm font-medium text-ink ${qrDataUrl ? 'hover:bg-inset/60' : 'pointer-events-none opacity-50'}`}
             download={`contri-trip-${tripId}-qr.png`}
             href={qrDataUrl || undefined}
           >
             <Download className="h-4 w-4" /> Save QR
           </a>
         </div>
-        <p className="mt-3 text-xs leading-5 text-dusk">The QR contains the trip invitation code only. Trip details are shown in Contri before a member confirms joining.</p>
+        <p className="mt-3 text-xs leading-5 text-ink-2">The QR contains the trip invitation code only. Trip details are shown in Contri before a member confirms joining.</p>
         <Button className="mt-4 w-full" onClick={onClose} type="button" variant="ghost"><Check className="h-4 w-4" /> Done</Button>
       </div>
     </Modal>

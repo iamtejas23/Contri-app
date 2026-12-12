@@ -39,28 +39,28 @@ export const AppShell = () => {
   return (
     <div className="min-h-dvh text-ink">
       {/* Top header */}
-      <header className="app-topbar sticky top-0 z-30 border-b border-slate-200/80 pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4 sm:px-6 lg:px-8">
           <NavLink aria-label="contri home" className="flex min-w-0 items-center gap-2.5 rounded-xl" to="/">
-            <BrandMark className="h-9 w-9 rounded-[11px]" />
+            <BrandMark className="h-8 w-8 rounded-lg" />
             <div className="min-w-0">
-              <p className="font-display text-lg font-bold lowercase leading-none tracking-tight text-ink">contri</p>
-              <p className="mt-1 hidden whitespace-nowrap text-[10px] font-medium leading-none tracking-wide text-dusk lg:block">
+              <p className="font-display text-xl font-bold lowercase leading-none tracking-[-0.02em] text-ink">contri</p>
+              <p className="mt-1 hidden whitespace-nowrap text-2xs font-medium leading-none text-ink-2 lg:block">
                 Travel together. Split together.
               </p>
             </div>
           </NavLink>
 
           {/* Desktop nav */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-white/60 p-1 sm:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-1 sm:flex">
             {navItems.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 className={({ isActive }) =>
-                  `inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition-colors ${
+                  `inline-flex h-10 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-teal/10 text-teal'
-                      : 'text-dusk hover:bg-slate-100 hover:text-ink'
+                      ? 'bg-brand-tint font-semibold text-brand'
+                      : 'text-ink-2 hover:bg-inset hover:text-ink'
                   }`
                 }
                 end={to === '/'}
@@ -76,13 +76,13 @@ export const AppShell = () => {
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <div className="hidden min-w-0 max-w-[12rem] text-right md:block">
               <p className="truncate text-sm font-semibold leading-none text-ink">{displayName}</p>
-              <p className="mt-1 truncate text-xs text-dusk">{profile?.email || (user?.isAnonymous ? 'Guest account' : 'Traveler')}</p>
+              <p className="mt-1 truncate text-xs text-ink-2">{profile?.email || (user?.isAnonymous ? 'Guest account' : 'Traveler')}</p>
             </div>
             {user?.isAnonymous ? <Badge className="hidden sm:inline-flex" dot tone="amber">Guest</Badge> : null}
             <NotificationCenter currentUserPhotoURL={profile?.photoURL || user?.photoURL} uid={user?.uid} />
             <NavLink
               aria-label={`Open profile for ${displayName}`}
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-full transition hover:bg-slate-100 active:scale-95"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors hover:bg-inset"
               title="Open your profile"
               to="/profile"
             >
@@ -98,12 +98,12 @@ export const AppShell = () => {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav aria-label="Primary" ref={bottomNavRef} className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 pb-[max(0.35rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-around pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1.5">
+      <nav aria-label="Primary" ref={bottomNavRef} className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">
+        <div className="mx-auto flex max-w-md items-stretch justify-around pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
-              className="nav-pill flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 pb-1 text-[11px] font-semibold text-dusk transition-colors active:opacity-80"
+              className="nav-pill flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pb-1 text-xs font-medium text-ink-2"
               end={to === '/'}
               to={to}
             >

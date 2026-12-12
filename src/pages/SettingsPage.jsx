@@ -2,7 +2,6 @@ import {
   ArrowUpRight,
   Bell,
   Check,
-  Cloud,
   Code2,
   LogOut,
   Monitor,
@@ -79,33 +78,30 @@ export const SettingsPage = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-7 sm:space-y-9">
-      <header className="settings-hero overflow-hidden rounded-3xl border border-teal/10 px-5 py-6 sm:px-8 sm:py-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-teal">Contri preferences</p>
-        <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">Settings</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-dusk sm:text-base">
+    <div className="mx-auto w-full max-w-2xl space-y-8">
+      <header>
+        <h1 className="font-display text-2xl font-semibold text-ink">Settings</h1>
+        <p className="mt-1 max-w-2xl text-sm text-ink-2">
           Make Contri feel right for you. Your appearance choice stays on this device.
         </p>
       </header>
 
       <section aria-labelledby="settings-version" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Updates</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-version">App version</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-version">App version</h2>
         </div>
         <AppVersionCard />
       </section>
 
       <section aria-labelledby="settings-appearance" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Personalize</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-appearance">Appearance</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-appearance">Appearance</h2>
         </div>
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="font-semibold text-ink">Theme</h3>
-              <p className="mt-1 text-sm text-dusk">Choose how Contri looks across your screens.</p>
+              <p className="mt-1 text-sm text-ink-2">Choose how Contri looks across your screens.</p>
             </div>
             <Badge tone="teal">Saved on this device</Badge>
           </div>
@@ -115,10 +111,10 @@ export const SettingsPage = () => {
               return (
                 <button
                   aria-pressed={selected}
-                  className={`flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-teal ${
+                  className={`flex min-h-16 min-w-0 items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:outline-brand ${
                     selected
-                      ? 'border-teal bg-teal/10 text-teal shadow-sm'
-                      : 'border-slate-200 bg-white text-ink hover:bg-slate-50'
+                      ? 'border-brand bg-brand-tint text-brand '
+                      : 'border-line bg-surface text-ink hover:bg-inset/60'
                   }`}
                   key={value}
                   onClick={() => setThemePreference(value)}
@@ -127,7 +123,7 @@ export const SettingsPage = () => {
                   <Icon aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{label}</span>
-                    <span className="mt-0.5 block text-xs text-dusk">{description}</span>
+                    <span className="mt-0.5 block text-xs text-ink-2">{description}</span>
                   </span>
                   {selected ? <Check aria-hidden="true" className="h-4 w-4 flex-shrink-0" /> : null}
                 </button>
@@ -135,10 +131,10 @@ export const SettingsPage = () => {
             })}
           </div>
           <SettingRow
-            className="mt-5 border-t border-slate-200 pt-4"
+            className="mt-5 border-t border-line pt-4"
             description="Use Android’s standard notification sound for trip alerts when enabled."
             icon={soundEnabled ? Volume2 : VolumeX}
-            iconClassName={soundEnabled ? 'bg-teal/10 text-teal' : undefined}
+            iconClassName={soundEnabled ? 'bg-brand-tint text-brand' : undefined}
             title="Notification sound"
           >
             <Switch checked={soundEnabled} label="Notification sound" onChange={() => handleSoundToggle()} />
@@ -148,8 +144,7 @@ export const SettingsPage = () => {
 
       <section aria-labelledby="settings-push" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Stay in the loop</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-push">Push notifications</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-push">Push notifications</h2>
         </div>
         <Card>
           <SettingRow
@@ -161,12 +156,12 @@ export const SettingsPage = () => {
                     ? 'Remote push delivery is currently supported in the Contri Android app.'
                     : 'Receive a private alert when another member records a trip update.'}
                 {push.permission === 'denied' && push.supported && !user?.isAnonymous ? (
-                  <span className="mt-1 block text-amber-700">Permission is denied. Enable Contri notifications in Android Settings.</span>
+                  <span className="mt-1 block text-warn">Permission is denied. Enable Contri notifications in Android Settings.</span>
                 ) : null}
               </>
             )}
             icon={Bell}
-            iconClassName={push.enabled ? 'bg-teal/10 text-teal' : 'bg-amber-100 text-amber-700'}
+            iconClassName={push.enabled ? 'bg-brand-tint text-brand' : 'bg-warn-tint text-warn'}
             title="Trip updates on this device"
           >
             {push.supported && user && !user.isAnonymous ? (
@@ -178,12 +173,11 @@ export const SettingsPage = () => {
 
       <section aria-labelledby="settings-account" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">Your access</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-account">Account</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-account">Account</h2>
         </div>
         <Card className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-teal/10 text-teal">
+            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-brand-tint text-brand">
               <UserRound aria-hidden="true" className="h-5 w-5" />
             </span>
             <div className="min-w-0">
@@ -191,8 +185,8 @@ export const SettingsPage = () => {
                 <p className="break-words font-semibold text-ink [overflow-wrap:anywhere]">{displayName}</p>
                 {user?.isAnonymous ? <Badge tone="amber">Guest account</Badge> : null}
               </div>
-              <p className="mt-0.5 break-all text-sm text-dusk">{accountEmail || 'No email on this account'}</p>
-              <p className="mt-1 text-xs leading-5 text-dusk">
+              <p className="mt-0.5 break-all text-sm text-ink-2">{accountEmail || 'No email on this account'}</p>
+              <p className="mt-1 text-xs leading-5 text-ink-2">
                 {user?.isAnonymous
                   ? 'Link Google from your profile to make this guest account easier to recover.'
                   : 'Manage your profile details and sign-in options.'}
@@ -200,7 +194,7 @@ export const SettingsPage = () => {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 sm:flex-shrink-0">
-            <Link className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-ink shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] focus-visible:outline-teal" to="/profile">
+            <Link className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-inset/60 focus-visible:outline-brand" to="/profile">
               Manage account
             </Link>
             <Button onClick={logout} type="button" variant="ghost">
@@ -214,16 +208,15 @@ export const SettingsPage = () => {
 
       <section aria-labelledby="settings-information" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">The app</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-information">App Information</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-information">App Information</h2>
         </div>
-        <Card className="settings-info-surface">
+        <Card>
           <div className="flex items-start gap-4">
-            <BrandMark className="h-11 w-11 rounded-2xl" />
+            <BrandMark className="h-11 w-11 rounded-lg" />
             <div className="min-w-0">
               <h3 className="font-display text-lg font-semibold lowercase text-ink">contri</h3>
-              <p className="text-sm text-dusk">Travel together. Split together.</p>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-dusk">
+              <p className="text-sm text-ink-2">Travel together. Split together.</p>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-2">
                 Keep shared trip expenses together, see who owes whom, and record settlements with your group.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -238,37 +231,29 @@ export const SettingsPage = () => {
 
       <section aria-labelledby="settings-built-by" className="space-y-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">People behind Contri</p>
-          <h2 className="mt-1 font-display text-xl font-semibold text-ink" id="settings-built-by">Built By</h2>
+          <h2 className="font-display text-lg font-semibold text-ink" id="settings-built-by">Built By</h2>
         </div>
-        <Card className="settings-builder relative overflow-hidden p-0">
-          <div className="settings-builder__terminal flex items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
-            <span className="h-2.5 w-2.5 rounded-full bg-coral/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-            <span className="h-2.5 w-2.5 rounded-full bg-teal/60" />
-            <span className="ml-2 min-w-0 truncate font-mono text-xs text-dusk">contri / about-the-builder</span>
-            <Cloud aria-hidden="true" className="ml-auto h-4 w-4 flex-shrink-0 text-teal" />
-          </div>
+        <Card className="relative overflow-hidden p-0">
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="flex min-w-0 items-start gap-4">
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-teal text-on-teal shadow-sm">
+              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-brand text-on-brand">
                 <Code2 aria-hidden="true" className="h-5 w-5" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Built by</p>
+                <p className="text-xs font-semibold text-ink-2">Built by</p>
                 <a
-                  className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg font-display text-xl font-semibold text-ink underline decoration-teal/40 decoration-2 underline-offset-4 transition hover:text-teal focus-visible:outline-teal"
+                  className="mt-1 inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg font-display text-xl font-semibold text-ink underline decoration-brand/40 decoration-2 underline-offset-4 transition hover:text-brand focus-visible:outline-brand"
                   href={CREATOR_URL}
                   onClick={openCreatorLink}
                   rel="noopener noreferrer"
                   target="_blank"
                 >
                   <span className="break-words [overflow-wrap:anywhere]">Tejas Mane</span>
-                  <ArrowUpRight aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-teal" />
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-brand" />
                 </a>
-                <p className="mt-1 text-sm text-dusk">Engineering <span aria-hidden="true">·</span> Automation <span aria-hidden="true">·</span> Cloud</p>
+                <p className="mt-1 text-sm text-ink-2">Engineering <span aria-hidden="true">·</span> Automation <span aria-hidden="true">·</span> Cloud</p>
                 <a
-                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-dusk transition hover:text-ink focus-visible:outline-teal"
+                  className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-medium text-ink-2 transition hover:text-ink focus-visible:outline-brand"
                   href={GITHUB_URL}
                   onClick={(event) => openExternalLink(event, GITHUB_URL)}
                   rel="noopener noreferrer"
@@ -280,8 +265,8 @@ export const SettingsPage = () => {
                 </a>
               </div>
             </div>
-            <span className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-dusk sm:self-center">
-              <span className="h-2 w-2 rounded-full bg-teal" />
+            <span className="inline-flex min-h-10 items-center gap-2 self-start rounded-xl border border-line bg-inset/60 px-3 text-xs font-medium text-ink-2 sm:self-center">
+              <span className="h-2 w-2 rounded-full bg-brand" />
               Built with care
             </span>
           </div>

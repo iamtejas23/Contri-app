@@ -142,37 +142,36 @@ export const QuickAddSheet = ({
   }
 
   return createPortal((
-    <div className="quick-add-backdrop fixed inset-0 z-[60] flex items-end justify-center overflow-hidden overscroll-contain bg-ink/40 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="quick-add-backdrop fixed inset-0 z-[60] flex items-end justify-center overflow-hidden overscroll-contain pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:items-center sm:p-4">
       <button aria-label="Close add expense" className="absolute inset-0" onClick={onClose} type="button" />
       <form
         ref={panelRef}
-        className="quick-add-panel animate-sheet relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-modal sm:rounded-3xl"
+        className="quick-add-panel animate-sheet relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float sm:rounded-3xl"
         style={{ maxHeight: 'calc(var(--app-viewport-height, 100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom))' }}
         onSubmit={handleSubmit}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Quick add</p>
-            <h2 className="font-display text-xl font-bold text-ink">Add kharcha</h2>
+            <h2 className="font-display text-xl font-semibold text-ink">Add kharcha</h2>
           </div>
           <button
             aria-label="Close"
-            className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-ink active:scale-95"
+            className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-inset hover:text-ink"
             onClick={onClose}
             type="button"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
 
         <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-5 py-5">
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-widest text-dusk">Amount</span>
-            <div className="mt-2 flex items-baseline gap-2 border-b border-slate-200 pb-2">
-              <span className="font-display text-3xl font-bold text-teal">{symbol}</span>
+            <span className="text-sm font-medium text-ink">Amount</span>
+            <div className="mt-2 flex items-baseline gap-2 border-b-2 border-line-strong pb-2 transition-colors focus-within:border-brand">
+              <span className="font-display text-3xl font-semibold text-brand">{symbol}</span>
               <input
                 autoFocus
-                className="w-full bg-transparent font-display text-4xl font-bold text-ink outline-none placeholder:text-slate-300"
+                className="w-full bg-transparent font-display text-4xl font-semibold text-ink outline-none placeholder:text-ink-3"
                 inputMode="decimal"
                 min="0"
                 onChange={(event) => setAmount(event.target.value)}
@@ -188,7 +187,7 @@ export const QuickAddSheet = ({
             {QUICK_AMOUNTS.map((value) => (
               <button
                 key={value}
-                className="money min-h-10 rounded-full border border-slate-200 bg-white px-3.5 text-sm font-semibold text-ink transition hover:border-teal/40 hover:text-teal active:scale-95"
+                className="money min-h-11 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-ink transition hover:border-brand/40 hover:text-brand"
                 onClick={() => setAmount(String(value))}
                 type="button"
               >
@@ -198,12 +197,12 @@ export const QuickAddSheet = ({
           </div>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Category</p>
+            <p className="text-sm font-medium text-ink">Category</p>
             <CategoryPicker className="mt-2" onChange={setCategory} value={category} />
           </div>
 
           <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-widest text-dusk">What was it?</span>
+            <span className="text-sm font-medium text-ink">What was it?</span>
             <input
               className={`${fieldClassName} mt-2`}
               onChange={(event) => setTitle(event.target.value)}
@@ -213,7 +212,7 @@ export const QuickAddSheet = ({
           </label>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Paid by</p>
+            <p className="text-sm font-medium text-ink">Paid by</p>
             <div className="mt-2 flex gap-2 overflow-x-auto scrollbar-none">
               {members.map((member) => (
                 <MemberChip
@@ -228,7 +227,7 @@ export const QuickAddSheet = ({
           </div>
 
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Split equally with</p>
+            <p className="text-sm font-medium text-ink">Split equally with</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {members.map((member) => {
                 const active = selectedIds.includes(member.uid)
@@ -254,7 +253,7 @@ export const QuickAddSheet = ({
           />
 
           {preview.length ? (
-            <p className="text-sm text-dusk">
+            <p className="text-sm text-ink-2">
               Each person:{' '}
               <span className="font-semibold text-ink">
                 {formatCurrency(preview[0]?.amount || 0, currency)}
@@ -264,7 +263,7 @@ export const QuickAddSheet = ({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-100 bg-white px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-2 gap-2 border-t border-line bg-surface px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <Button
             onClick={() => {
               onAdvanced(buildValues())

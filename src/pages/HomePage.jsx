@@ -1,4 +1,4 @@
-import { Link2, Map, Plus, Search, Sparkles, Users } from 'lucide-react'
+import { Link2, Map, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
@@ -54,28 +54,28 @@ export const HomePage = () => {
   const firstName = getDisplayName(profile || user).split(' ')[0]
 
   return (
-    <div className="space-y-7 sm:space-y-8">
-      {/* Hero */}
-      <section className="mesh-brand-panel overflow-hidden rounded-3xl text-white">
-        <div className="px-5 pb-6 pt-6 sm:px-8 sm:pb-8 sm:pt-9">
-          <p className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-slate-300/80">
-            Welcome back, {firstName}
-          </p>
-          <h1 className="mt-2 font-display text-[1.9rem] font-bold leading-[1.1] tracking-tight text-white sm:text-4xl">
-            Trip khatam.<br className="hidden sm:block" />{' '}
-            <span className="text-slate-300">Hisab bhi khatam.</span>
-          </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300/90">
+    <div className="space-y-8">
+      <div className="space-y-3">
+      <h1 className="truncate font-display text-xl font-semibold text-ink">Welcome back, {firstName}</h1>
+
+      {/* Brand block: the one place the petrol panel appears on Home. */}
+      <section className="overflow-hidden rounded-xl bg-panel text-white">
+        <div className="px-5 py-6 sm:px-8 sm:py-8">
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">
+            Trip khatam.<br />
+            <span className="text-panel-ink/75">Hisab bhi khatam.</span>
+          </h2>
+          <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-panel-ink/85">
             Log diesel, toll, food, and hotel as they happen. See who owes whom,
             pay with UPI, and send the hisab on WhatsApp.
           </p>
-          <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
-            <Button onClick={() => setShowCreateModal(true)} size="lg" type="button">
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+            <Button onClick={() => setShowCreateModal(true)} size="lg" type="button" variant="white">
               <Plus aria-hidden="true" className="h-4 w-4" />
               Create trip
             </Button>
             <Button
-              className="border border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
+              className="border border-white/40 text-white hover:bg-white/10 hover:text-white active:bg-white/15"
               onClick={() => navigate('/join')}
               size="lg"
               type="button"
@@ -85,43 +85,30 @@ export const HomePage = () => {
               Join trip
             </Button>
           </div>
+          {!loading ? (
+            <p className="mt-5 text-sm text-panel-ink/75">
+              <span className="money font-semibold text-white">{stats.tripCount}</span> {stats.tripCount === 1 ? 'trip' : 'trips'}
+              <span aria-hidden="true"> · </span>
+              <span className="money font-semibold text-white">{stats.memberCount}</span> {stats.memberCount === 1 ? 'traveler' : 'travelers'}
+            </p>
+          ) : null}
         </div>
-
-        <dl className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 bg-black/10">
-          {[
-            { label: 'Trips', value: loading ? '–' : stats.tripCount, icon: Map },
-            { label: 'Travelers', value: loading ? '–' : stats.memberCount, icon: Users },
-            { label: 'Settle in', value: '₹ + UPI', icon: Sparkles, small: true },
-          ].map(({ label, value, icon: Icon, small }) => (
-            <div key={label} className="flex min-w-0 items-center gap-2.5 px-3 py-3.5 sm:px-6 sm:py-4">
-              <span className="hidden h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-white/10 min-[420px]:grid">
-                <Icon aria-hidden="true" className="h-4 w-4 text-white/90" />
-              </span>
-              <div className="min-w-0">
-                <dt className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">{label}</dt>
-                <dd className={`amount truncate font-display font-bold text-white ${small ? 'mt-0.5 text-sm' : 'text-xl sm:text-2xl'}`}>{value}</dd>
-              </div>
-            </div>
-          ))}
-        </dl>
       </section>
+      </div>
 
       {/* Trips */}
       <section aria-labelledby="home-trips-heading">
         <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-dusk">Your trips</p>
-            <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink" id="home-trips-heading">
-              Open a hisab
-            </h2>
-          </div>
+          <h2 className="font-display text-xl font-semibold text-ink" id="home-trips-heading">
+            Open a hisab
+          </h2>
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {trips.length > 0 && (
               <div className="relative min-w-0 flex-1 sm:flex-none">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
                 <input
                   aria-label="Search trips"
-                  className={`${fieldClassName} h-10 pl-9 sm:w-56`}
+                  className={`${fieldClassName} min-h-11 py-2 pl-9 sm:w-56`}
                   enterKeyHint="search"
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search trips…"
@@ -134,7 +121,7 @@ export const HomePage = () => {
               <Link2 aria-hidden="true" className="h-4 w-4" />
               Join trip
             </Button>
-            <Button className="flex-shrink-0" onClick={() => setShowCreateModal(true)} size="sm" type="button">
+            <Button className="h-11 flex-shrink-0" onClick={() => setShowCreateModal(true)} size="sm" type="button">
               <Plus aria-hidden="true" className="h-4 w-4" />
               New trip
             </Button>
@@ -144,18 +131,18 @@ export const HomePage = () => {
         {error && !loading && trips.length === 0 ? (
           <ErrorState description={error} onRetry={retry} title="Trips did not load" />
         ) : loading ? (
-          <SkeletonGroup className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" label="Loading your trips">
+          <SkeletonGroup className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" label="Loading your trips">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded-3xl border border-slate-200 bg-white p-5">
+              <div key={i} className="rounded-xl border border-line bg-surface p-4">
                 <div className="flex items-center gap-3">
-                  <Skeleton className="h-12 w-12 rounded-2xl" />
+                  <Skeleton className="h-11 w-11" />
                   <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-2/3" />
-                    <Skeleton className="h-3 w-1/3" />
+                    <Skeleton className="h-4 w-2/3 rounded-sm" />
+                    <Skeleton className="h-3 w-1/3 rounded-sm" />
                   </div>
                 </div>
-                <Skeleton className="mt-5 h-16 rounded-2xl" />
-                <Skeleton className="mt-4 h-8 w-1/2" />
+                <Skeleton className="mt-4 h-3 w-full rounded-sm" />
+                <Skeleton className="mt-2 h-3 w-4/5 rounded-sm" />
               </div>
             ))}
           </SkeletonGroup>
@@ -181,12 +168,12 @@ export const HomePage = () => {
         ) : (
           <>
             {error ? (
-              <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between" role="alert">
+              <div className="mb-4 flex flex-col gap-3 rounded-xl border border-warn/30 bg-warn-tint p-4 text-sm text-warn sm:flex-row sm:items-center sm:justify-between" role="alert">
                 <p>Some trip records may be missing. {error}</p>
                 <Button onClick={retry} size="sm" type="button" variant="secondary">Retry</Button>
               </div>
             ) : null}
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {filtered.map((trip) => (
                 <TripCard
                   key={trip.id}

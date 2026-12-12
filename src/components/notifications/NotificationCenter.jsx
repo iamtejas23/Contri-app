@@ -91,13 +91,13 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       <button
         aria-expanded={open}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-        className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-dusk transition hover:bg-slate-100 hover:text-ink"
+        className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-inset hover:text-ink"
         onClick={() => setOpen(true)}
         type="button"
       >
         <Bell aria-hidden="true" className="h-5 w-5" />
         {unreadCount > 0 ? (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white ring-2 ring-white">
+          <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-debit px-1.5 py-0.5 text-center text-2xs font-bold leading-4 text-surface ring-2 ring-surface">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         ) : null}
@@ -134,7 +134,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         ) : null}
 
         {error ? (
-          <div className="mb-4 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
+          <div className="mb-4 flex items-center gap-3 rounded-xl border border-debit/30 bg-debit-tint p-3 text-sm text-debit" role="alert">
             <CircleAlert aria-hidden="true" className="h-5 w-5 flex-shrink-0" />
             <span className="min-w-0 flex-1">{error}</span>
             <Button onClick={retry} size="sm" type="button" variant="secondary">Retry</Button>
@@ -142,17 +142,17 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         ) : null}
 
         {loading ? (
-          <SkeletonGroup className="space-y-2" label="Loading notifications">
+          <SkeletonGroup className="overflow-hidden rounded-xl border border-line" label="Loading notifications">
             {[0, 1, 2].map((item) => <SkeletonRow key={item} />)}
           </SkeletonGroup>
         ) : notifications.length ? (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {notifications.map((notification) => {
               const isOwnNotification = notification.actorUid === uid
               const amount = formatCurrency(notification.amount, notification.currency)
               return (
               <li
-                className={`relative flex min-h-20 w-full min-w-0 items-start gap-3 rounded-2xl border p-3 text-left transition hover:border-teal/30 hover:bg-teal/5 sm:p-4 ${notification.read ? 'border-slate-200 bg-white' : 'border-teal/20 bg-teal/5'}`}
+                className={`relative flex min-h-20 w-full min-w-0 items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-inset/60 ${notification.read ? '' : 'bg-brand-tint/50'}`}
                 key={notification.id}
               >
                 <span className="relative mt-1 flex-shrink-0">
@@ -164,12 +164,12 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
                     src={notification.actorPhotoURL || (notification.actorUid === uid ? currentUserPhotoURL : '')}
                     uid={notification.actorUid}
                   />
-                  <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-sand ${notification.read ? 'bg-slate-300 text-slate-700' : 'bg-teal text-on-teal'}`}>
+                  <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full ring-2 ring-canvas ${notification.read ? 'bg-line-strong text-ink-2' : 'bg-brand text-on-brand'}`}>
                     {notification.read ? <Check aria-hidden="true" className="h-2.5 w-2.5" /> : <Bell aria-hidden="true" className="h-2.5 w-2.5" />}
                   </span>
                 </span>
                 <button
-                  className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-teal disabled:opacity-60"
+                  className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand disabled:opacity-60"
                   disabled={pendingId === notification.id}
                   onClick={() => openTrip(notification)}
                   type="button"
@@ -178,13 +178,13 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
                     <span className="font-semibold text-ink">
                       {isOwnNotification ? `You added ${amount} for ${notification.expenseTitle}` : `${notification.actorName} added an expense`}
                     </span>
-                    <span className="whitespace-nowrap text-xs text-dusk">{timeAgo(notification.createdAt)}</span>
+                    <span className="whitespace-nowrap text-xs text-ink-2">{timeAgo(notification.createdAt)}</span>
                   </span>
-                  <span className="mt-1 block break-words text-sm text-dusk">
+                  <span className="mt-1 block break-words text-sm text-ink-2">
                     {isOwnNotification ? `in ${notification.tripName}` : `${notification.expenseTitle} · ${amount} in ${notification.tripName}`}
                   </span>
                 </button>
-                <ExternalLink aria-hidden="true" className="mt-1 h-4 w-4 flex-shrink-0 text-slate-400" />
+                <ExternalLink aria-hidden="true" className="mt-1 h-4 w-4 flex-shrink-0 text-ink-3" />
               </li>
               )
             })}
@@ -204,7 +204,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       >
         {clearDialog?.kind === 'trip-picker' ? (
           loadingTrips ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-sm text-dusk" role="status">
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-ink-2" role="status">
               <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
               Loading trips…
             </div>
@@ -212,19 +212,19 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
             <div className="space-y-2">
               {tripOptions.map((tripOption) => (
                 <button
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-teal/40 hover:bg-teal/5"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left transition hover:border-brand/40 hover:bg-brand-tint/60"
                   key={tripOption.tripId}
                   onClick={() => setClearDialog({ kind: 'trip-confirm', trip: tripOption })}
                   type="button"
                 >
                   <span className="min-w-0">
                     <span className="block break-words font-semibold text-ink">{tripOption.tripName}</span>
-                    <span className="mt-0.5 block text-xs text-dusk">{tripOption.count} notification{tripOption.count === 1 ? '' : 's'}</span>
+                    <span className="mt-0.5 block text-xs text-ink-2">{tripOption.count} notification{tripOption.count === 1 ? '' : 's'}</span>
                   </span>
-                  <Trash2 aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-dusk" />
+                  <Trash2 aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-ink-2" />
                 </button>
               ))}
-              <p className="pt-2 text-xs leading-5 text-dusk">
+              <p className="pt-2 text-xs leading-5 text-ink-2">
                 Older notifications without a trip ID are left untouched by this action.
               </p>
             </div>
@@ -236,7 +236,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
           )
         ) : clearDialog?.kind === 'all-confirm' ? (
           <div className="space-y-5">
-            <p className="text-sm leading-6 text-dusk">
+            <p className="text-sm leading-6 text-ink-2">
               All notifications in your account will be removed. Trips, expenses, settlements, members, and other users’ notifications will not be affected.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
@@ -248,7 +248,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
           </div>
         ) : clearDialog?.kind === 'trip-confirm' ? (
           <div className="space-y-5">
-            <p className="break-words text-sm leading-6 text-dusk">
+            <p className="break-words text-sm leading-6 text-ink-2">
               Remove {clearDialog.trip.count} notification{clearDialog.trip.count === 1 ? '' : 's'} for <strong className="text-ink">{clearDialog.trip.tripName}</strong>? Notifications without this exact trip ID and all other account data will remain untouched.
             </p>
             <div className="flex flex-wrap justify-end gap-2">

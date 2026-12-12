@@ -6,8 +6,12 @@ import {
   checksumFromSidecar,
   fetchJson,
   formatBytes,
+  inlineSegments,
+  isStableTag,
   isTrustedGitHubUrl,
   latestStableRelease,
+  parseReleaseNotes,
+  RELEASE_HISTORY_API_URL,
   selectApkAsset,
   selectChecksumAsset,
   validateLatestRelease,
@@ -91,4 +95,42 @@ test('release API helper validates HTTP status and sends GitHub JSON accept head
   assert.equal(result, payload)
   assert.equal(request.options.headers.Accept, 'application/vnd.github+json')
   await assert.rejects(fetchJson('https://api.github.com/test', async () => ({ ok: false, status: 403 })), /failed \(403\)/)
+})
+
+test('CI and testing tags are never treated as stable, even without the prerelease flag', () => {
+  const stable = release('v1.3.3', '2026-12-11T16:49:52Z')
+  const ci = { ...release('v1.3.4-ci.12', '2026-12-12T10:00:00Z'), prerelease: true }
+  const mislabelledCi = release('v1.3.4-ci.13', '2026-12-12T11:00:00Z')
+  const debug = release('v1.3.0-debug', '2026-12-12T12:00:00Z')
+  assert.equal(latestStableRelease([ci, mislabelledCi, debug, stable]), stable)
+  assert.throws(() => validateLatestRelease(mislabelledCi), /invalid release metadata/)
+  assert.equal(isStableTag('v1.3.3'), true)
+  assert.equal(isStableTag('1.3.3'), true)
+  for (const tag of ['v1.3.4-ci.1', 'v1.3.0-debug', 'v2.0.0-rc.1', 'latest', '', undefined]) assert.equal(isStableTag(tag), false, String(tag))
+})
+
+test('release history requests a full page so CI pre-releases cannot crowd out stable ones', () => {
+  assert.match(RELEASE_HISTORY_API_URL, /\/releases\?per_page=100$/)
+})
+
+
+test('release notes become plain blocks; tables are dropped and only GitHub links are linkable', () => {
+  const notes = [
+    '## Contri v1.3.3', '', 'Installs as an update over v1.3.2.', '', "### What's new",
+    '- Profile pictures are **perfect circles**', '- New `App version` section', '',
+    '| | |', '|---|---|', '| Version | 1.3.3 |', '', '> Quoted note',
+    '**Full Changelog**: https://github.com/iamtejas23/Contri-app/compare/v1.3.2...v1.3.3',
+    '<script>alert(1)</script>',
+  ].join('\n')
+  const blocks = parseReleaseNotes(notes)
+  assert.deepEqual(blocks.map((block) => block.type), ['heading', 'paragraph', 'heading', 'list', 'paragraph', 'paragraph', 'paragraph'])
+  assert.deepEqual(blocks[3].items, ['Profile pictures are **perfect circles**', 'New `App version` section'])
+  assert.equal(blocks[4].text, 'Quoted note')
+  assert.ok(!blocks.some((block) => (block.text || '').includes('|')))
+  // Raw HTML stays text; the page renders it with textContent.
+  assert.deepEqual(inlineSegments(blocks[6].text), [{ type: 'text', text: '<script>alert(1)</script>' }])
+  assert.deepEqual(inlineSegments(blocks[5].text).map((segment) => segment.type), ['bold', 'text', 'link'])
+  assert.deepEqual(inlineSegments('see https://evil.example/x'), [{ type: 'text', text: 'see ' }, { type: 'text', text: 'https://evil.example/x' }])
+  assert.deepEqual(parseReleaseNotes(''), [])
+  assert.deepEqual(parseReleaseNotes(null), [])
 })

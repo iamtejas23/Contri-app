@@ -60,14 +60,14 @@ export const DeleteAccountDialog = ({ user }) => {
 
   return (
     <>
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+      <div className="rounded-xl border border-debit/30 bg-surface p-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-debit-tint text-debit">
             <Trash2 aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-red-700">Delete account</h3>
-            <p className="mt-1 text-sm leading-5 text-red-700/90">Permanently delete your Contri account and personal data. Shared trip expenses and financial history stay with the trip.</p>
+            <h3 className="text-sm font-semibold text-debit">Delete account</h3>
+            <p className="mt-1 text-sm leading-5 text-ink-2">Permanently delete your Contri account and personal data. Shared trip expenses and financial history stay with the trip.</p>
           </div>
         </div>
         <Button className="mt-3 min-h-11" onClick={openDialog} type="button" variant="danger">
@@ -77,14 +77,14 @@ export const DeleteAccountDialog = ({ user }) => {
       </div>
       <Modal description="This cannot be undone." onClose={close} open={open} size="compact" title="Delete account">
         <div className="space-y-4">
-          <div className="space-y-2 text-sm leading-6 text-dusk">
+          <div className="space-y-2 text-sm leading-6 text-ink-2">
             <p><span className="font-semibold text-ink">Deleted:</span> your sign-in account, profile (name, email, photo, UPI ID), notifications, push registrations and invite-by-email entry. Your name in shared trips is replaced with “Deleted user”.</p>
             <p><span className="font-semibold text-ink">Kept:</span> shared trips and their expenses, settlements, advances and receipts, so balances stay correct for other members.</p>
             <p>You will be asked to confirm with Google before deletion.</p>
           </div>
-          {checking ? <p className="text-sm text-dusk" role="status">Checking your trips…</p> : null}
+          {checking ? <p className="text-sm text-ink-2" role="status">Checking your trips…</p> : null}
           {blocked ? (
-            <div className="rounded-xl bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800" role="alert">
+            <div className="rounded-xl bg-warn-tint px-3 py-2 text-sm leading-5 text-warn" role="alert">
               <p>You are the only admin of {blockers.length === 1 ? 'this trip' : 'these trips'}. Make another member an admin first:</p>
               <ul className="mt-1 list-disc pl-5">
                 {blockers.map((trip) => <li key={trip.id}>{trip.name}</li>)}

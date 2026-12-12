@@ -188,19 +188,19 @@ export const TripQrScanner = ({ onCode, onClose }) => {
           <button aria-label="Close QR scanner" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10" onClick={() => { stop(); onClose() }} type="button"><X className="h-5 w-5" /></button>
           <p className="font-display text-base font-semibold">Scan trip QR</p>
           <div className="flex items-center gap-2">
-            <button aria-label={torch ? 'Turn torch off' : 'Turn torch on'} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 disabled:opacity-40" disabled={!active || !torchAvailable} onClick={toggleTorch} type="button"><Flashlight className={`h-5 w-5 ${torch ? 'text-amber-300' : ''}`} /></button>
+            <button aria-label={torch ? 'Turn torch off' : 'Turn torch on'} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 disabled:opacity-40" disabled={!active || !torchAvailable} onClick={toggleTorch} type="button"><Flashlight className={`h-5 w-5 ${torch ? 'text-warn' : ''}`} /></button>
             <button aria-label="Switch camera" className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 disabled:opacity-40" disabled={!active || devices.length < 2} onClick={switchCamera} type="button"><RefreshCw className="h-5 w-5" /></button>
           </div>
         </header>
 
         <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
           <p className="mb-6 max-w-xs text-sm text-white/80">Position the trip QR code inside the frame.</p>
-          <div className="relative aspect-square w-[min(72vw,20rem)] max-h-[42dvh] rounded-[2rem] border border-white/10 bg-transparent">
+          <div className="relative aspect-square w-[min(72vw,20rem)] max-h-[42dvh] rounded-3xl border border-white/10 bg-transparent">
             <span className="scanner-corner left-0 top-0" /><span className="scanner-corner right-0 top-0 rotate-90" />
             <span className="scanner-corner bottom-0 right-0 rotate-180" /><span className="scanner-corner bottom-0 left-0 -rotate-90" />
-            {active ? <span aria-hidden="true" className="scanner-line" /> : <div className="absolute inset-0 flex items-center justify-center text-white/65"><CameraOff className="h-8 w-8" /></div>}
+            {active ? <span aria-hidden="true" className="scanner-line" /> : <div className="absolute inset-0 flex items-center justify-center text-white/75"><CameraOff className="h-8 w-8" /></div>}
           </div>
-          {!active ? <Button className="mt-7 min-h-12" loading={starting} onClick={start} type="button"><Camera className="h-4 w-4" /> Start camera</Button> : <p aria-live="polite" className="mt-6 text-sm text-white/70">Camera is active. Hold steady while Contri reads the code.</p>}
+          {!active ? <Button className="mt-7 min-h-12" loading={starting} onClick={start} type="button"><Camera className="h-4 w-4" /> Start camera</Button> : <p aria-live="polite" className="mt-6 text-sm text-white/75">Camera is active. Hold steady while Contri reads the code.</p>}
           {error ? <p className="mt-4 max-w-sm rounded-xl bg-white/10 p-3 text-sm text-white" role="alert">{error}</p> : null}
         </div>
       </div>

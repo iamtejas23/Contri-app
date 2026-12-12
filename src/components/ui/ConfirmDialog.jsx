@@ -42,10 +42,10 @@ export const ConfirmProvider = ({ children }) => {
         {request ? (
           <div className="space-y-5">
             <div className="flex items-start gap-3">
-              <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? 'bg-red-50 text-red-600' : 'bg-teal/10 text-teal'}`}>
+              <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? 'bg-debit-tint text-debit' : 'bg-brand-tint text-brand'}`}>
                 <Icon className="h-5 w-5" />
               </span>
-              <div className="min-w-0 space-y-1.5 text-sm leading-6 text-dusk">
+              <div className="min-w-0 space-y-1.5 text-sm leading-6 text-ink-2">
                 {request.description ? <p className="break-words [overflow-wrap:anywhere]">{request.description}</p> : null}
                 {request.detail ? <p className="text-xs leading-5">{request.detail}</p> : null}
               </div>

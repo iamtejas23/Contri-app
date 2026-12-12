@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { getInitials } from '../../lib/utils'
 
 const sizes = {
-  xs: 'h-6 w-6 text-[9px]',
+  xs: 'h-6 w-6 text-2xs',
   sm: 'h-9 w-9 text-xs',
   md: 'h-10 w-10 text-sm',
   lg: 'h-14 w-14 text-base',
@@ -11,13 +11,14 @@ const sizes = {
   '2xl': 'h-32 w-32 text-3xl',
 }
 
+// Identity hues for initials: muted inks that hold white text at ≥4.5:1 in both themes.
 const fallbackColors = [
-  'bg-emerald-700',
-  'bg-blue-700',
-  'bg-violet-700',
-  'bg-cyan-700',
-  'bg-amber-700',
-  'bg-rose-700',
+  'bg-[#0B5563]',
+  'bg-[#56662B]',
+  'bg-[#6B3E5E]',
+  'bg-[#9A4A21]',
+  'bg-[#3F5A7A]',
+  'bg-[#2F6B4F]',
 ]
 
 const getColorIndex = (value) => {
@@ -38,12 +39,12 @@ export const Avatar = ({ name, src, uid, size = 'md', className = '', label }) =
   // Fixed square box + aspect-square + overflow-hidden keeps every avatar a true circle,
   // even inside flex rows that would otherwise stretch or squeeze it.
   const base = `${s} relative inline-flex aspect-square flex-none select-none items-center justify-center overflow-hidden rounded-full align-middle leading-none ${fallbackColors[getColorIndex(identity)]}`
-  const fallbackClass = `${base} font-display font-bold text-white ${className}`
+  const fallbackClass = `${base} font-semibold text-white ${className}`
 
   if (src && failedSrc !== src) {
     return (
       <span aria-label={accessibleName} className={`${base} ${className}`} role="img">
-        {loadedSrc !== src ? <span aria-hidden="true" className="font-display font-bold text-white">{fallback}</span> : null}
+        {loadedSrc !== src ? <span aria-hidden="true" className="font-semibold text-white">{fallback}</span> : null}
         <img
           alt=""
           className={`absolute inset-0 block h-full w-full max-w-none rounded-full object-cover object-center transition-opacity ${loadedSrc === src ? 'opacity-100' : 'opacity-0'}`}

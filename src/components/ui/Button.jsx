@@ -2,21 +2,23 @@ import { LoaderCircle } from 'lucide-react'
 
 import { cn } from '../../lib/utils'
 
+// One shape (12px radius), flat fills, a single petrol accent. Pressed state is a
+// darker fill, not a scale bounce.
 const variants = {
-  primary:   'bg-teal text-on-teal shadow-[0_1px_0_rgb(255_255_255/0.18)_inset,0_8px_20px_-10px_rgb(var(--color-teal)/0.7)] hover:brightness-[1.06] active:brightness-95',
-  secondary: 'border border-slate-200 bg-white text-ink shadow-sm hover:border-slate-300 hover:bg-slate-50 active:bg-slate-100',
-  subtle:    'bg-teal/10 text-teal hover:bg-teal/15 active:bg-teal/20',
-  ghost:     'text-dusk hover:bg-slate-100 hover:text-ink active:bg-slate-200',
-  danger:    'bg-red-600 text-white shadow-sm hover:bg-red-700 active:bg-red-800',
-  'danger-ghost': 'text-red-600 hover:bg-red-50 active:bg-red-100',
-  'danger-outline': 'border border-red-200 bg-white text-red-600 shadow-sm hover:border-red-300 hover:bg-red-50 active:bg-red-100',
-  white:     'border border-slate-100 bg-white text-ink shadow-sm hover:bg-slate-50',
+  primary: 'bg-brand text-on-brand hover:bg-brand/90 active:bg-brand/80',
+  secondary: 'border border-line bg-surface text-ink hover:bg-inset/60 active:bg-inset',
+  subtle: 'bg-brand-tint text-brand hover:bg-brand/15 active:bg-brand/20',
+  ghost: 'text-ink-2 hover:bg-inset hover:text-ink active:bg-line',
+  danger: 'bg-debit text-surface hover:bg-debit/90 active:bg-debit/80',
+  'danger-ghost': 'text-debit hover:bg-debit-tint active:bg-debit/15',
+  'danger-outline': 'border border-debit/30 bg-surface text-debit hover:bg-debit-tint active:bg-debit/15',
+  white: 'bg-white text-[#0B4551] hover:bg-white/90 active:bg-white/80', // on dark panels only
 }
 
 const sizes = {
-  sm: 'h-10 px-3.5 text-sm gap-1.5 sm:h-9',
-  md: 'h-11 px-4 text-sm gap-2',
-  lg: 'h-12 px-5 text-[15px] gap-2',
+  sm: 'h-10 px-3.5 text-sm gap-1.5',
+  md: 'h-12 px-4 text-[0.9375rem] gap-2',
+  lg: 'h-12 px-5 text-base gap-2',
   icon: 'h-11 w-11 p-0',
 }
 
@@ -32,9 +34,8 @@ export const Button = ({
   <button
     aria-busy={loading || undefined}
     className={cn(
-      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl [&_svg]:shrink-0 font-semibold tracking-[-0.005em] transition-[background-color,border-color,color,box-shadow,transform,filter] duration-150 ease-out',
-      'active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2',
-      'disabled:pointer-events-none disabled:opacity-45 disabled:shadow-none',
+      'inline-flex select-none items-center justify-center whitespace-nowrap rounded-xl font-semibold transition-colors [&_svg]:h-[1.125rem] [&_svg]:w-[1.125rem] [&_svg]:shrink-0',
+      'disabled:pointer-events-none disabled:opacity-40',
       variants[variant] ?? variants.primary,
       sizes[size] ?? sizes.md,
       className,
@@ -42,7 +43,7 @@ export const Button = ({
     disabled={disabled || loading}
     {...props}
   >
-    {loading ? <LoaderCircle aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin" /> : null}
+    {loading ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : null}
     {children}
   </button>
 )

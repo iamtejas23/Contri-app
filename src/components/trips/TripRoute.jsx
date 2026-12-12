@@ -237,21 +237,20 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
 
   return (
     <section className="min-w-0 space-y-4" aria-label="Trip route">
-      <div className="mesh-brand-panel overflow-hidden rounded-3xl text-white">
+      <div className="overflow-hidden rounded-xl bg-panel text-white">
         <div className="flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-300"><RouteIcon aria-hidden="true" className="h-4 w-4" /> Shared journey</p>
-            <h2 className="mt-2 break-words font-display text-2xl font-bold tracking-tight sm:text-3xl">Trip route</h2>
-            <p className="mt-1 text-sm text-slate-300">A shared plan for every stop along the way.</p>
+            <h2 className="flex items-center gap-2 break-words font-display text-2xl font-semibold"><RouteIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-panel-ink/75" />Trip route</h2>
+            <p className="mt-1 text-sm text-panel-ink/85">A shared plan for every stop along the way.</p>
           </div>
           {canManage ? <div className="flex flex-wrap gap-2">
-            <Button className="min-h-11" disabled={saving} onClick={openSetup} type="button" variant="secondary"><PencilLine aria-hidden="true" className="h-4 w-4" /> {isRouteReady ? 'Edit endpoints' : 'Set up route'}</Button>
-            {isRouteReady ? <Button className="min-h-11" disabled={saving} onClick={() => openStop()} type="button"><Plus aria-hidden="true" className="h-4 w-4" /> Add route stop</Button> : null}
-          </div> : <span className="w-fit rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-300">Shared with trip members</span>}
+            <Button disabled={saving} onClick={openSetup} type="button" variant="ghost" className="min-h-11 border border-white/40 text-white hover:bg-white/10 hover:text-white"><PencilLine aria-hidden="true" className="h-4 w-4" /> {isRouteReady ? 'Edit endpoints' : 'Set up route'}</Button>
+            {isRouteReady ? <Button className="min-h-11" disabled={saving} onClick={() => openStop()} type="button" variant="white"><Plus aria-hidden="true" className="h-4 w-4" /> Add route stop</Button> : null}
+          </div> : <span className="w-fit rounded-sm border border-white/25 px-2 py-1 text-xs text-panel-ink/85">Shared with trip members</span>}
         </div>
         {isRouteReady ? <div className="border-t border-white/10 px-4 py-4 sm:px-6">
-          <div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-slate-200">Journey progress</span><span className="tabular-nums text-slate-300">{progress.completed} of {progress.total} locations · {progress.percent}%</span></div>
-          <div aria-label="Journey progress" aria-valuemax={100} aria-valuemin={0} aria-valuenow={progress.percent} className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar"><div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-emerald-400 transition-[width] duration-500" style={{ width: `${progress.percent}%` }} /></div>
+          <div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-panel-ink">Journey progress</span><span className="tabular-nums text-panel-ink/85">{progress.completed} of {progress.total} locations · {progress.percent}%</span></div>
+          <div aria-label="Journey progress" aria-valuemax={100} aria-valuemin={0} aria-valuenow={progress.percent} className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15" role="progressbar"><div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${progress.percent}%` }} /></div>
         </div> : null}
       </div>
 
@@ -264,9 +263,9 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
         <RouteCanvas canManage={canManage && !saving} onEditPoint={selectRoutePoint} onPositionChange={saveCanvasPosition} route={route} />
         <Card className="min-w-0 p-4 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-dusk">In order</p><h3 className="mt-1 font-display text-lg font-semibold text-ink">Directions</h3></div>
+            <h3 className="font-display text-lg font-semibold text-ink">Directions</h3>
             <button aria-controls="trip-route-directions" aria-expanded={showDirections} className="route-directions-toggle sm:hidden" onClick={() => setDirectionsOpen((current) => !(current ?? canManage))} type="button">{showDirections ? (canManage ? 'Hide route controls' : 'Hide directions') : (canManage ? 'Show route controls' : 'Show directions')}</button>
-            {canManage ? <span className="hidden text-xs text-dusk sm:block">Only trip admins can edit this route.</span> : null}
+            {canManage ? <span className="hidden text-xs text-ink-2 sm:block">Only trip admins can edit this route.</span> : null}
           </div>
           <ol className={`trip-route-timeline${showDirections ? '' : ' trip-route-timeline--collapsed sm:!grid'}`} id="trip-route-directions">
             {points.map((point, index) => {
@@ -282,15 +281,15 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
                   <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.13em] text-dusk"><TypeIcon aria-hidden="true" className="h-3 w-3" />{point.type === 'start' ? 'Starting point' : point.type === 'destination' ? 'Destination' : 'Stop'}</span>
-                        <span className={`trip-route-status rounded-full px-2.5 py-1 text-[10px] font-semibold ${statusStyles[point.status]}`}>{statusLabels[point.status]}</span>
-                        {isNext ? <span className="text-[10px] font-semibold text-rose-500 dark:text-rose-300">Next up</span> : null}
+                        <span className="inline-flex items-center gap-1 text-2xs font-medium text-ink-2"><TypeIcon aria-hidden="true" className="h-3 w-3" />{point.type === 'start' ? 'Starting point' : point.type === 'destination' ? 'Destination' : 'Stop'}</span>
+                        <span className={`trip-route-status rounded-sm px-2 py-0.5 text-2xs font-semibold ${statusStyles[point.status]}`}>{statusLabels[point.status]}</span>
+                        {isNext ? <span className="text-2xs font-semibold text-brand">Next up</span> : null}
                       </div>
                       <h4 className="mt-1 break-words font-display text-base font-semibold text-ink [overflow-wrap:anywhere]">{point.name}</h4>
-                      {point.description ? <p className="mt-1 break-words text-sm leading-5 text-dusk [overflow-wrap:anywhere]">{point.description}</p> : null}
-                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-dusk">
-                        <span><span className="font-medium text-ink/80">Planned:</span> {displayDate(point.plannedArrivalDate)}</span>
-                        {point.status === 'completed' ? <span><span className="font-medium text-ink/80">Completed:</span> {displayDate(point.actualCompletionDate)}</span> : null}
+                      {point.description ? <p className="mt-1 break-words text-sm leading-5 text-ink-2 [overflow-wrap:anywhere]">{point.description}</p> : null}
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
+                        <span><span className="font-medium text-ink">Planned:</span> {displayDate(point.plannedArrivalDate)}</span>
+                        {point.status === 'completed' ? <span><span className="font-medium text-ink">Completed:</span> {displayDate(point.actualCompletionDate)}</span> : null}
                       </div>
                     </div>
                     {canManage ? <div className="flex min-w-0 flex-wrap items-center gap-1 sm:justify-end">
@@ -300,8 +299,8 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
                       </> : null}
                       <button aria-label={`Edit ${point.name}`} className="trip-route-action" disabled={saving} onClick={() => isStop ? openStop(point) : openSetup()} type="button"><PencilLine aria-hidden="true" className="h-4 w-4" /></button>
                       {isStop ? <button aria-label={`Remove ${point.name}`} className="trip-route-action trip-route-action--danger" disabled={saving} onClick={() => removeStop(point)} type="button"><Trash2 aria-hidden="true" className="h-4 w-4" /></button> : null}
-                      {point.status === 'upcoming' && !points.slice(0, index).some((item) => item.status !== 'completed') ? <button className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/60" disabled={saving} onClick={() => changeStatus(point, 'in_progress')} type="button"><Play aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" /> Start</button> : null}
-                      {point.status === 'in_progress' ? <button className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950/60" disabled={saving} onClick={() => changeStatus(point, 'completed')} type="button"><Check aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" /> Complete</button> : null}
+                      {point.status === 'upcoming' && !points.slice(0, index).some((item) => item.status !== 'completed') ? <button className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-brand transition hover:bg-brand-tint" disabled={saving} onClick={() => changeStatus(point, 'in_progress')} type="button"><Play aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" /> Start</button> : null}
+                      {point.status === 'in_progress' ? <button className="min-h-10 rounded-lg px-2.5 text-xs font-semibold text-credit transition hover:bg-credit-tint" disabled={saving} onClick={() => changeStatus(point, 'completed')} type="button"><Check aria-hidden="true" className="mr-1 inline h-3.5 w-3.5" /> Complete</button> : null}
                       {point.status === 'completed' ? <button aria-label={`Reopen ${point.name}`} className="trip-route-action" disabled={saving || points.slice(index + 1).some((item) => item.status === 'completed')} onClick={() => changeStatus(point, 'upcoming')} type="button"><RotateCcw aria-hidden="true" className="h-4 w-4" /></button> : null}
                     </div> : null}
                   </div>
@@ -309,35 +308,35 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
               </li>
             })}
           </ol>
-          {!route.stops.length && canManage ? <p className="ml-12 -mt-2 pb-1 text-xs text-dusk">Add stops between the start and destination to show the full journey.</p> : null}
+          {!route.stops.length && canManage ? <p className="ml-12 -mt-2 pb-1 text-xs text-ink-2">Add stops between the start and destination to show the full journey.</p> : null}
         </Card>
 
         <Card className="min-w-0 p-4 sm:p-5">
-          <div className="flex items-center gap-2"><Map aria-hidden="true" className="h-4 w-4 text-blue-600 dark:text-blue-300" /><h3 className="font-display text-base font-semibold text-ink">Trip summary</h3></div>
-          <p className="mt-1 break-words text-sm text-dusk [overflow-wrap:anywhere]">{trip.name || trip.tripName || 'Shared trip'}</p>
+          <div className="flex items-center gap-2"><Map aria-hidden="true" className="h-4 w-4 text-brand" /><h3 className="font-display text-base font-semibold text-ink">Trip summary</h3></div>
+          <p className="mt-1 break-words text-sm text-ink-2 [overflow-wrap:anywhere]">{trip.name || trip.tripName || 'Shared trip'}</p>
           <div className="mt-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4">
             <SummaryItem label="From" value={route.start.name} />
             <SummaryItem label="To" value={route.destination.name} />
             <SummaryItem label="Trip dates" value={`${displayDate(trip.startDate)} – ${displayDate(trip.endDate)}`} />
             <SummaryItem label="Stops" value={`${progress.total} total · ${progress.completed} done · ${progress.remaining} left`} />
           </div>
-          <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
-            <div className="flex min-w-0 items-center gap-2"><span className="text-xs font-medium text-dusk">{members.length} trip {members.length === 1 ? 'member' : 'members'}</span><div className="flex -space-x-2">{members.slice(0, 5).map((member) => <MemberAvatar className="ring-2 ring-white dark:ring-[#111827]" key={member.uid} label={`${member.name || 'Member'} profile photo`} member={member} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />)}{members.length > 5 ? <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-200 text-[10px] font-semibold text-slate-700 ring-2 ring-white dark:bg-slate-700 dark:text-white dark:ring-[#111827]">+{members.length - 5}</span> : null}</div></div>
-            <div className="min-w-[130px] flex-1 sm:max-w-48"><div className="mb-1 flex justify-between text-[10px] text-dusk"><span>Journey completion</span><span>{progress.percent}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${progress.percent}%` }} /></div></div>
+          <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div className="flex min-w-0 items-center gap-2"><span className="text-xs font-medium text-ink-2">{members.length} trip {members.length === 1 ? 'member' : 'members'}</span><div className="flex -space-x-2">{members.slice(0, 5).map((member) => <MemberAvatar className="ring-2 ring-surface" key={member.uid} label={`${member.name || 'Member'} profile photo`} member={member} name={member.name} size="xs" src={member.photoURL} uid={member.uid} />)}{members.length > 5 ? <span className="grid h-7 w-7 place-items-center rounded-full bg-line text-2xs font-semibold text-ink-2 ring-2 ring-surface">+{members.length - 5}</span> : null}</div></div>
+            <div className="min-w-[130px] flex-1 sm:max-w-48"><div className="mb-1 flex justify-between text-2xs text-ink-2"><span>Journey completion</span><span>{progress.percent}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-inset"><div className="h-full rounded-full bg-credit" style={{ width: `${progress.percent}%` }} /></div></div>
           </div>
         </Card>
       </>}
 
       <Modal description="Starting point and final destination for the shared journey." footer={<div className="flex justify-end gap-2"><Button disabled={saving} onClick={() => setSetupOpen(false)} type="button" variant="secondary">Cancel</Button><Button disabled={saving} form="trip-route-endpoints" type="submit">{saving ? 'Saving…' : 'Save route'}</Button></div>} onClose={() => setSetupOpen(false)} open={setupOpen} title="Route endpoints" size="compact">
         <form className="space-y-4" id="trip-route-endpoints" onSubmit={saveSetup}>
-          {['start', 'destination'].map((key) => <fieldset className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-white/10" key={key}>
+          {['start', 'destination'].map((key) => <fieldset className="space-y-3 rounded-xl border border-line p-3" key={key}>
             <legend className="px-1 text-sm font-semibold text-ink">{key === 'start' ? 'Starting location' : 'Final destination'}</legend>
             <Input autoComplete="off" label="Location name" maxLength={120} onChange={(event) => setLocationForm((current) => ({ ...current, [key]: { ...current[key], name: event.target.value } }))} required value={locationForm[key].name} />
             <Textarea label="Description (optional)" maxLength={240} onChange={(event) => setLocationForm((current) => ({ ...current, [key]: { ...current[key], description: event.target.value } }))} rows={2} value={locationForm[key].description} />
             <DateField label="Planned arrival" onChange={(date) => setLocationForm((current) => ({ ...current, [key]: { ...current[key], plannedArrivalDate: date } }))} value={locationForm[key].plannedArrivalDate} />
             {locationForm[key].actualCompletionDate || (key === 'start' ? route?.start?.status : route?.destination?.status) === 'completed' ? <DateField label="Actual completion date" maxDate={localToday()} onChange={(date) => setLocationForm((current) => ({ ...current, [key]: { ...current[key], actualCompletionDate: date } }))} required value={locationForm[key].actualCompletionDate} /> : null}
           </fieldset>)}
-          {formError ? <p className="text-sm text-red-600" role="alert">{formError}</p> : null}
+          {formError ? <p className="text-sm text-debit" role="alert">{formError}</p> : null}
         </form>
       </Modal>
 
@@ -347,16 +346,16 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
           <Textarea label="Description (optional)" maxLength={240} onChange={(event) => setStopForm((current) => ({ ...current, description: event.target.value }))} rows={3} value={stopForm.description} />
           <DateField label="Planned arrival" onChange={(date) => setStopForm((current) => ({ ...current, plannedArrivalDate: date }))} value={stopForm.plannedArrivalDate} />
           {editingStop?.status === 'completed' ? <DateField label="Actual completion date" maxDate={localToday()} onChange={(date) => setStopForm((current) => ({ ...current, actualCompletionDate: date }))} required value={stopForm.actualCompletionDate} /> : null}
-          {formError ? <p className="text-sm text-red-600" role="alert">{formError}</p> : null}
+          {formError ? <p className="text-sm text-debit" role="alert">{formError}</p> : null}
         </form>
       </Modal>
 
-      <Modal description="This removes only the selected intermediate location. Trip records and finances are unchanged." footer={<div className="flex justify-end gap-2"><Button disabled={saving} onClick={() => setRemoveTarget(null)} type="button" variant="secondary">Cancel</Button><Button className="bg-red-600 hover:bg-red-700" disabled={saving} onClick={confirmRemoveStop} type="button">{saving ? 'Removing…' : 'Delete'}</Button></div>} onClose={() => setRemoveTarget(null)} open={Boolean(removeTarget)} title="Remove route stop" size="compact">
-        <p className="text-sm text-dusk">Remove this stop from the route?</p>
+      <Modal description="This removes only the selected intermediate location. Trip records and finances are unchanged." footer={<div className="flex justify-end gap-2"><Button disabled={saving} onClick={() => setRemoveTarget(null)} type="button" variant="secondary">Cancel</Button><Button className="bg-debit hover:bg-debit/90" disabled={saving} onClick={confirmRemoveStop} type="button">{saving ? 'Removing…' : 'Delete'}</Button></div>} onClose={() => setRemoveTarget(null)} open={Boolean(removeTarget)} title="Remove route stop" size="compact">
+        <p className="text-sm text-ink-2">Remove this stop from the route?</p>
         <p className="mt-2 break-words text-sm font-semibold text-ink [overflow-wrap:anywhere]">{removeTarget?.name}</p>
       </Modal>
     </section>
   )
 }
 
-const SummaryItem = ({ label, value }) => <div className="min-w-0 rounded-xl bg-slate-50 px-3 py-2.5 dark:bg-white/5"><p className="text-[10px] font-semibold uppercase tracking-wider text-dusk">{label}</p><p className="mt-1 break-words text-xs font-semibold text-ink [overflow-wrap:anywhere]">{value}</p></div>
+const SummaryItem = ({ label, value }) => <div className="min-w-0 rounded-xl bg-inset/60 px-3 py-2.5"><p className="text-2xs font-semibold text-ink-2">{label}</p><p className="mt-1 break-words text-xs font-semibold text-ink [overflow-wrap:anywhere]">{value}</p></div>

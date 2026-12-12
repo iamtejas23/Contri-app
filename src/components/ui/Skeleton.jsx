@@ -1,19 +1,19 @@
 import { cn } from '../../lib/utils'
 
-/** Shimmering placeholder. Decorative: wrap groups in an element with role="status". */
+/** Pulsing placeholder. Decorative: wrap groups in SkeletonGroup (role="status"). */
 export const Skeleton = ({ className = '' }) => (
-  <div aria-hidden="true" className={cn('skeleton rounded-2xl', className)} />
+  <div aria-hidden="true" className={cn('skeleton rounded-xl', className)} />
 )
 
-/** A card-shaped placeholder that mirrors list rows (avatar, two lines, amount). */
+/** Mirrors a list row: avatar, two lines, amount. Stack rows inside a bordered SkeletonGroup. */
 export const SkeletonRow = ({ className = '' }) => (
-  <div aria-hidden="true" className={cn('flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4', className)}>
+  <div aria-hidden="true" className={cn('flex items-center gap-3 border-b border-line bg-surface px-4 py-3.5 last:border-b-0', className)}>
     <div className="skeleton h-10 w-10 shrink-0 rounded-full" />
     <div className="min-w-0 flex-1 space-y-2">
-      <div className="skeleton h-3.5 w-2/5 rounded-full" />
-      <div className="skeleton h-3 w-3/5 rounded-full" />
+      <div className="skeleton h-3.5 w-2/5 rounded-sm" />
+      <div className="skeleton h-3 w-3/5 rounded-sm" />
     </div>
-    <div className="skeleton h-5 w-16 rounded-full" />
+    <div className="skeleton h-4 w-16 rounded-sm" />
   </div>
 )
 

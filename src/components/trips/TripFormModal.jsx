@@ -162,17 +162,17 @@ export const TripFormModal = ({
               }))}
               value={form.currency}
             />
-            {currencyLocked ? <p className="text-xs text-dusk" id="trip-currency-lock-note">Currency is locked because saved expenses and settlements do not contain conversion rates.</p> : null}
+            {currencyLocked ? <p className="text-xs text-ink-2" id="trip-currency-lock-note">Currency is locked because saved expenses and settlements do not contain conversion rates.</p> : null}
           </div>
 
           <div className="space-y-2">
-            <span className="text-sm font-medium text-dusk">Cover icon</span>
-            <div className="grid grid-cols-6 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
+            <span className="text-sm font-medium text-ink-2">Cover icon</span>
+            <div className="grid grid-cols-6 gap-2 rounded-2xl border border-line bg-inset/60 p-2.5">
               {TRIP_EMOJIS.map((emoji) => (
                 <button
                   key={emoji}
                   className={`rounded-2xl px-3 py-3 text-2xl transition ${
-                    form.emoji === emoji ? 'bg-ink/10 ring-2 ring-teal' : 'hover:bg-sand'
+                    form.emoji === emoji ? 'bg-ink/10 ring-2 ring-brand' : 'hover:bg-canvas'
                   }`}
                   onClick={() => setForm((current) => ({ ...current, emoji }))}
                   type="button"
@@ -183,7 +183,7 @@ export const TripFormModal = ({
               <button
                 aria-label="Shivneri Fort"
                 className={`flex items-center justify-center rounded-2xl p-2 transition ${
-                  form.emoji === SHIVNERI_FORT_COVER ? 'bg-ink/10 ring-2 ring-teal' : 'hover:bg-sand'
+                  form.emoji === SHIVNERI_FORT_COVER ? 'bg-ink/10 ring-2 ring-brand' : 'hover:bg-canvas'
                 }`}
                 onClick={() => setForm((current) => ({ ...current, emoji: SHIVNERI_FORT_COVER }))}
                 title="Shivneri Fort"
@@ -195,7 +195,7 @@ export const TripFormModal = ({
           </div>
         </div>
 
-        <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-slate-100 bg-white/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
           <Button onClick={onClose} type="button" variant="secondary">
             Cancel
           </Button>

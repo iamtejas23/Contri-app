@@ -10,7 +10,8 @@ import {
 } from '../../lib/tripRoute.js'
 import { MAHARASHTRA_POLYGONS, MAHARASHTRA_VIEWBOX } from '../../data/maharashtraBoundary.js'
 
-const statusColor = { completed: '#34d399', in_progress: '#60a5fa', upcoming: '#a78bfa' }
+// Marker inks follow the theme tokens (done = credit, current = brand, upcoming = ink-3).
+const statusColor = { completed: 'rgb(var(--c-credit))', in_progress: 'rgb(var(--c-brand))', upcoming: 'rgb(var(--c-ink-3))' }
 const statusText = { completed: 'Completed', in_progress: 'In progress', upcoming: 'Upcoming' }
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const shortened = (value) => value.length > 18 ? `${value.slice(0, 17)}…` : value
@@ -175,13 +176,12 @@ export const RouteCanvas = ({ route, canManage, onEditPoint, onPositionChange })
     <section aria-label="Interactive Maharashtra route map" className="route-canvas-card">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-dusk">Maharashtra route map</p>
-          <h3 className="mt-1 font-display text-lg font-semibold text-ink">Shared journey</h3>
-          <p className="mt-1 text-xs leading-5 text-dusk">{canManage ? 'Drag pins inside the state. Drag the map to pan; use the directions below to reorder stops.' : 'A shared route plotted on the Maharashtra state outline.'}</p>
+          <h3 className="font-display text-lg font-semibold text-ink">Shared journey</h3>
+          <p className="mt-1 text-xs leading-5 text-ink-2">{canManage ? 'Drag pins inside the state. Drag the map to pan; use the directions below to reorder stops.' : 'A shared route plotted on the Maharashtra state outline.'}</p>
         </div>
         <div aria-label="Map controls" className="flex shrink-0 flex-wrap items-center gap-1">
           <button aria-label="Zoom out" className="route-canvas-control" disabled={zoom <= 1} onClick={() => setZoom((value) => Math.max(1, Math.round((value - .2) * 10) / 10))} type="button"><ZoomOut aria-hidden="true" className="h-4 w-4" /></button>
-          <span className="min-w-10 text-center text-xs tabular-nums text-dusk">{Math.round(zoom * 100)}%</span>
+          <span className="min-w-10 text-center text-xs tabular-nums text-ink-2">{Math.round(zoom * 100)}%</span>
           <button aria-label="Zoom in" className="route-canvas-control" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, Math.round((value + .2) * 10) / 10))} type="button"><ZoomIn aria-hidden="true" className="h-4 w-4" /></button>
           <button aria-label="Fit route markers" className="route-canvas-control" onClick={fitRoute} type="button"><LocateFixed aria-hidden="true" className="h-4 w-4" /></button>
           <button aria-label="Fit Maharashtra map" className="route-canvas-control" disabled={zoom === 1 && pan.x === 0 && pan.y === 0} onClick={resetViewport} type="button"><Map aria-hidden="true" className="h-4 w-4" /></button>
@@ -281,7 +281,7 @@ export const RouteCanvas = ({ route, canManage, onEditPoint, onPositionChange })
           </ol>
         </div>
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-dusk">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-2xs text-ink-2">
         <span>{canManage ? 'Pins stay inside the state boundary. Use the directions list to change stop order.' : 'Shared Maharashtra map · locations shown in trip order.'}</span>
         <a className="opacity-75 underline-offset-2 hover:underline" href="https://www.geoboundaries.org/" rel="noreferrer" target="_blank">Boundary: geoBoundaries · DataMeet India · CC BY 2.5 IN</a>
       </div>

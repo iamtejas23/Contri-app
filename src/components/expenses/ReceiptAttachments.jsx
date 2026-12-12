@@ -20,8 +20,8 @@ import { Modal } from '../ui/Modal'
 const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) => {
   const isImage = String(receipt.mimeType || '').startsWith('image/')
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5">
-      <button aria-label={`Open ${receipt.fileName || 'receipt'}`} className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-dusk" onClick={() => onOpen(receipt)} type="button">
+    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-2.5">
+      <button aria-label={`Open ${receipt.fileName || 'receipt'}`} className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas text-ink-2" onClick={() => onOpen(receipt)} type="button">
         {isImage && urls?.thumbnail
           ? <img alt="Receipt thumbnail" className="h-full w-full object-cover" loading="lazy" onError={() => onRefresh(receipt)} src={urls.thumbnail} />
           : isImage && !urls ? <LoaderCircle aria-label="Loading receipt" className="h-5 w-5 animate-spin" />
@@ -29,26 +29,26 @@ const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) =>
       </button>
       <button className="min-w-0 flex-1 text-left" onClick={() => onOpen(receipt)} type="button">
         <span className="block truncate text-sm font-semibold text-ink">{receipt.fileName || 'Receipt image'}</span>
-        <span className="mt-0.5 block text-xs text-dusk">{urls?.error ? 'This receipt is unavailable right now.' : !urls && isImage ? 'Loading receipt…' : receipt.size ? `${(receipt.size / 1024 / 1024).toFixed(1)} MB · private` : 'Private receipt'}</span>
+        <span className="mt-0.5 block text-xs text-ink-2">{urls?.error ? 'This receipt is unavailable right now.' : !urls && isImage ? 'Loading receipt…' : receipt.size ? `${(receipt.size / 1024 / 1024).toFixed(1)} MB · private` : 'Private receipt'}</span>
       </button>
-      {urls?.download ? <a aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-dusk hover:bg-sand" href={urls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /></a> : null}
-      {onDelete ? <button aria-label="Delete receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-500 hover:bg-red-50 disabled:opacity-50" disabled={deleting} onClick={() => onDelete(receipt)} type="button">{deleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</button> : null}
+      {urls?.download ? <a aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-canvas" href={urls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /></a> : null}
+      {onDelete ? <button aria-label="Delete receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-debit hover:bg-debit-tint disabled:opacity-50" disabled={deleting} onClick={() => onDelete(receipt)} type="button">{deleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</button> : null}
     </div>
   )
 }
 
 const UploadJobRow = ({ job, onRetry }) => (
-  <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5" aria-live="polite">
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sand text-dusk">
+  <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-2.5" aria-live="polite">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas text-ink-2">
       {job.previewUrl ? <img alt="Selected receipt preview" className="h-full w-full object-cover" src={job.previewUrl} /> : <FileImage className="h-5 w-5" />}
     </div>
     <div className="min-w-0 flex-1">
       <p className="truncate text-sm font-semibold text-ink">{job.file.name || 'Receipt image'}</p>
-      {job.status === 'failed' ? <p className="mt-1 break-words text-xs text-red-600">{job.error}</p> : <p className="mt-1 text-xs text-dusk">{job.status === 'complete' ? 'Saved privately' : job.status === 'waiting' ? 'Waiting for connection…' : job.status === 'preparing' ? 'Preparing preview…' : `Uploading · ${job.progress}%`}</p>}
-      {!['failed', 'complete', 'waiting'].includes(job.status) ? <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-teal transition-all" style={{ width: `${job.progress}%` }} /></div> : null}
+      {job.status === 'failed' ? <p className="mt-1 break-words text-xs text-debit">{job.error}</p> : <p className="mt-1 text-xs text-ink-2">{job.status === 'complete' ? 'Saved privately' : job.status === 'waiting' ? 'Waiting for connection…' : job.status === 'preparing' ? 'Preparing preview…' : `Uploading · ${job.progress}%`}</p>}
+      {!['failed', 'complete', 'waiting'].includes(job.status) ? <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${job.progress}%` }} /></div> : null}
     </div>
     {job.status === 'failed' || job.status === 'waiting' ? <Button onClick={() => onRetry(job.id)} size="sm" type="button" variant="secondary"><RefreshCw className="h-4 w-4" /> {job.status === 'failed' ? 'Retry' : 'Try now'}</Button> : null}
-    {job.status === 'uploading' ? <LoaderCircle aria-label="Uploading" className="h-5 w-5 shrink-0 animate-spin text-teal" /> : null}
+    {job.status === 'uploading' ? <LoaderCircle aria-label="Uploading" className="h-5 w-5 shrink-0 animate-spin text-brand" /> : null}
   </div>
 )
 
@@ -198,7 +198,7 @@ export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = fal
   return (
     <section className="min-w-0 space-y-3" aria-label="Private receipt images">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0"><h3 className="text-sm font-semibold text-ink">Receipt images</h3><p className="mt-0.5 text-xs text-dusk">Private images open only for the trip admin and members they authorize. JPEG, PNG and WebP. Maximum 5 MB each.</p></div>
+        <div className="min-w-0"><h3 className="text-sm font-semibold text-ink">Receipt images</h3><p className="mt-0.5 text-xs text-ink-2">Private images open only for the trip admin and members they authorize. JPEG, PNG and WebP. Maximum 5 MB each.</p></div>
         {canUploadReceipts ? <div className="flex min-w-0 flex-wrap gap-2">
           <input ref={cameraRef} accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden" onChange={handleFiles} type="file" />
           <input ref={galleryRef} accept="image/jpeg,image/png,image/webp" className="hidden" multiple onChange={handleFiles} type="file" />
@@ -207,18 +207,18 @@ export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = fal
         </div> : null}
       </div>
 
-      {!canUploadReceipts ? <p className="rounded-xl bg-sand px-3 py-2 text-xs leading-5 text-dusk">{currentUser?.isAnonymous ? 'Guest accounts cannot upload receipts.' : !isCurrentMember ? 'Only current trip members can upload receipts.' : 'Member uploads are disabled. Only the verified trip creator can upload receipts.'}</p> : null}
-      {receipts.length && !canViewReceipts ? <p className="rounded-xl bg-sand px-3 py-2 text-sm leading-5 text-dusk">{RECEIPT_VIEW_DENIED_MESSAGE}</p> : null}
+      {!canUploadReceipts ? <p className="rounded-xl bg-canvas px-3 py-2 text-xs leading-5 text-ink-2">{currentUser?.isAnonymous ? 'Guest accounts cannot upload receipts.' : !isCurrentMember ? 'Only current trip members can upload receipts.' : 'Member uploads are disabled. Only the verified trip creator can upload receipts.'}</p> : null}
+      {receipts.length && !canViewReceipts ? <p className="rounded-xl bg-canvas px-3 py-2 text-sm leading-5 text-ink-2">{RECEIPT_VIEW_DENIED_MESSAGE}</p> : null}
       {pendingJobs.length ? <div className="grid min-w-0 gap-2 sm:grid-cols-2">{pendingJobs.map((job) => <UploadJobRow key={job.id} job={job} onRetry={receiptUploadQueue.retry} />)}</div> : null}
       {canViewReceipts && receipts.length ? <div className="grid min-w-0 gap-2 sm:grid-cols-2">{receipts.map((receipt) => <ReceiptRow key={receipt.fileId} deleting={deletingFileId === receipt.fileId} onDelete={canManage ? removeReceipt : null} onOpen={openReceipt} onRefresh={refreshRowUrl} receipt={receipt} urls={urlsById[receipt.fileId]} />)}</div> : null}
-      {canViewReceipts && receipts.some((receipt) => urlsById[receipt.fileId]?.error) ? <p className="rounded-xl bg-sand px-3 py-2 text-sm leading-5 text-dusk">This receipt is unavailable right now. Try again, or contact the trip admin if it is missing.</p> : null}
-      {!receipts.length && !pendingJobs.length ? <p className="rounded-xl bg-sand/70 px-3 py-3 text-sm text-dusk">No private receipt images attached.</p> : null}
+      {canViewReceipts && receipts.some((receipt) => urlsById[receipt.fileId]?.error) ? <p className="rounded-xl bg-canvas px-3 py-2 text-sm leading-5 text-ink-2">This receipt is unavailable right now. Try again, or contact the trip admin if it is missing.</p> : null}
+      {!receipts.length && !pendingJobs.length ? <p className="rounded-xl bg-canvas px-3 py-3 text-sm text-ink-2">No private receipt images attached.</p> : null}
 
       <Modal description={selected?.fileName || 'Private receipt'} fullScreen onClose={() => setSelected(null)} open={Boolean(selected)} title="Receipt preview">
-        {previewLoading ? <div className="flex min-h-48 items-center justify-center text-dusk"><LoaderCircle className="h-5 w-5 animate-spin" /><span className="ml-2">Loading securely…</span></div> : null}
+        {previewLoading ? <div className="flex min-h-48 items-center justify-center text-ink-2"><LoaderCircle className="h-5 w-5 animate-spin" /><span className="ml-2">Loading securely…</span></div> : null}
         {selectedUrls ? <div className="space-y-3">
-          {String(selected?.mimeType || '').startsWith('image/') ? <img alt="Expense receipt" className="mx-auto max-h-[70dvh] max-w-full rounded-xl object-contain" onError={handlePreviewError} src={selectedUrls.preview || selectedUrls.original} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl bg-sand text-dusk"><FileText className="h-10 w-10" /><span>Preview not available for this file type.</span></div>}
-          <a className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-white" href={selectedUrls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /> Download original</a>
+          {String(selected?.mimeType || '').startsWith('image/') ? <img alt="Expense receipt" className="mx-auto max-h-[70dvh] max-w-full rounded-xl object-contain" onError={handlePreviewError} src={selectedUrls.preview || selectedUrls.original} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl bg-canvas text-ink-2"><FileText className="h-10 w-10" /><span>Preview not available for this file type.</span></div>}
+          <a className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-surface" href={selectedUrls.download} rel="noreferrer" target="_blank"><Download className="h-4 w-4" /> Download original</a>
         </div> : null}
       </Modal>
     </section>

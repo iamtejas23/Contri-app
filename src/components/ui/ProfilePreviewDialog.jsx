@@ -31,35 +31,35 @@ export const ProfilePreviewDialog = ({ member, open, onClose, isSelf = false, ac
           src={member.photoURL || ''}
           uid={member.uid}
         />
-        <h2 className="mt-4 max-w-full break-words font-display text-2xl font-bold text-ink [overflow-wrap:anywhere] sm:mt-6">
+        <h2 className="mt-4 max-w-full break-words font-display text-2xl font-semibold text-ink [overflow-wrap:anywhere] sm:mt-6">
           {name}
         </h2>
 
         {isSelf ? (
           <>
-            <p className="mt-1 max-w-full break-all text-sm text-dusk">
+            <p className="mt-1 max-w-full break-all text-sm text-ink-2">
               {member.email || member.contactEmail || 'No email linked'}
             </p>
             {member.isAnonymous ? <Badge className="mt-3" tone="amber">Guest account</Badge> : null}
             <div className="mt-6 grid w-full min-w-0 max-w-md gap-3 text-left sm:mt-8">
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <UserRound aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-blue-500" />
+              <div className="flex items-center gap-3 rounded-2xl border border-line bg-inset/60 p-4">
+                <UserRound aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-brand" />
                 <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-wide text-dusk">Account</p>
+                  <p className="text-xs text-ink-2">Account</p>
                   <p className="break-words text-sm font-medium text-ink">{accountType || (member.isAnonymous ? 'Guest account' : 'Signed-in account')}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <Shield aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-violet-500" />
+              <div className="flex items-center gap-3 rounded-2xl border border-line bg-inset/60 p-4">
+                <Shield aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-brand" />
                 <div className="min-w-0">
-                  <p className="text-xs uppercase tracking-wide text-dusk">Profile photo</p>
+                  <p className="text-xs text-ink-2">Profile photo</p>
                   <p className="break-words text-sm font-medium text-ink">{member.photoURL ? 'Available' : 'Initials shown when unavailable'}</p>
                 </div>
               </div>
             </div>
           </>
         ) : (
-          <p className="mt-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-sm text-dusk">
+          <p className="mt-2 rounded-full border border-line bg-inset/60 px-3 py-1 text-sm text-ink-2">
             {memberType}
           </p>
         )}

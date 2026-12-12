@@ -52,70 +52,66 @@ export const AuthPage = () => {
       <div className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-0 lg:flex-row lg:items-stretch lg:gap-6 lg:p-6">
 
         {/* Brand panel */}
-        <section className="mesh-brand-panel relative isolate flex flex-col justify-between overflow-hidden px-6 pb-8 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] text-white sm:px-8 lg:w-[46%] lg:rounded-[2rem] lg:p-12">
+        <section className="relative isolate flex bg-panel flex-col justify-between overflow-hidden px-6 pb-8 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] text-white sm:px-8 lg:w-[46%] lg:rounded-xl lg:p-12">
           <div className="flex items-center gap-2.5">
-            <BrandMark className="h-10 w-10 rounded-[12px]" />
+            <BrandMark className="h-10 w-10 rounded-lg" />
             <div>
               <span className="font-display text-lg font-bold lowercase leading-none text-white">contri</span>
-              <span className="mt-1 block text-[11px] text-slate-300/80">Travel together. Split together.</span>
+              <span className="mt-1 block text-2xs text-panel-ink/75">Travel together. Split together.</span>
             </div>
           </div>
 
           <div className="py-9 lg:py-0">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-300">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Group trip ledger
-            </p>
-            <h1 className="mt-5 font-display text-[2.35rem] font-bold leading-[1.08] tracking-tight text-white sm:text-5xl">
+            <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-white">
               Trip khatam.<br />
-              <span className="text-slate-300">Hisab bhi khatam.</span>
+              <span className="text-panel-ink/75">Hisab bhi khatam.</span>
             </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-slate-300/90">
+            <p className="mt-4 max-w-md text-base leading-relaxed text-panel-ink/85">
               The fastest way for Indian friends to split a trip. Rupees first,
               UPI to settle, WhatsApp when someone needs a nudge.
             </p>
             <ul className="mt-7 space-y-3">
               {features.map((f) => (
                 <li key={f} className="flex items-start gap-3">
-                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-400" />
-                  <span className="text-sm text-slate-200">{f}</span>
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 flex-shrink-0 text-panel-ink/75" />
+                  <span className="text-sm text-panel-ink">{f}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <p className="hidden text-xs text-slate-400 sm:block">
+          <p className="hidden text-xs text-panel-ink/75 sm:block">
             Road trips, long weekends, and the group chat that should not do the math.
           </p>
         </section>
 
         {/* Sign-in */}
-        <section className="relative -mt-5 flex flex-1 items-start justify-center rounded-t-[1.75rem] bg-sand px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 sm:px-8 lg:mt-0 lg:items-center lg:rounded-none lg:bg-transparent lg:p-12">
+        <section className="relative -mt-5 flex flex-1 items-start justify-center rounded-t-sheet bg-canvas px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 sm:px-8 lg:mt-0 lg:items-center lg:rounded-none lg:bg-transparent lg:p-12">
           <div className="w-full max-w-sm">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
+            <h2 className="font-display text-2xl font-semibold text-ink">
               Welcome to Contri
             </h2>
-            <p className="mt-1.5 text-sm text-dusk">
+            <p className="mt-1.5 text-sm text-ink-2">
               Sign in with Google to continue or create your account.
             </p>
 
             <div className="mt-6 space-y-3">
               <Button
-                className="w-full"
                 loading={loading}
                 onClick={handleGoogle}
                 size="lg"
                 type="button"
-                variant="white"
+                variant="secondary"
+                className="w-full border-line-strong"
               >
                 {loading ? null : <GoogleIcon />}
                 {loading ? 'Signing in…' : 'Continue with Google'}
               </Button>
 
-              <div className="flex items-center gap-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-dusk/70">
-                <span className="h-px flex-1 bg-slate-200" />
+              <div className="flex items-center gap-3 py-1 text-2xs font-semibold text-ink-3">
+                <span className="h-px flex-1 bg-line" />
                 or
-                <span className="h-px flex-1 bg-slate-200" />
+                <span className="h-px flex-1 bg-line" />
               </div>
 
               <Button
@@ -131,9 +127,9 @@ export const AuthPage = () => {
               </Button>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+            <div className="mt-4 rounded-xl border border-warn/30 bg-warn-tint p-3.5 text-sm text-warn">
               <p className="font-semibold">Guest accounts are anonymous.</p>
-              <p className="mt-1 text-amber-800">
+              <p className="mt-1 text-warn">
                 Signing out or losing this device can make your trip data hard to recover. Link Google from your profile to keep the same account.
               </p>
             </div>

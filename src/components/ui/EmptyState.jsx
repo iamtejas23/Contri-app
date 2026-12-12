@@ -4,8 +4,8 @@ import { cn } from '../../lib/utils'
 import { Button } from './Button'
 
 /**
- * Guidance for empty screens: what this area is for and the next useful step.
- * `compact` fits inside cards; the default is a full section placeholder.
+ * Empty screens say what belongs here and offer the next step.
+ * `compact` sits inside an existing surface; the default is a full section.
  */
 export const EmptyState = ({
   title,
@@ -20,18 +20,16 @@ export const EmptyState = ({
 }) => (
   <div
     className={cn(
-      'empty-state relative flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-slate-200 bg-white text-center',
-      compact ? 'px-5 py-8' : 'px-6 py-14 sm:py-16',
+      'flex flex-col items-center rounded-xl border border-dashed border-line-strong/60 text-center',
+      compact ? 'px-5 py-8' : 'px-6 py-12',
       className,
     )}
   >
-    <div aria-hidden="true" className={cn('empty-state__icon relative mb-4 flex items-center justify-center rounded-2xl text-teal', compact ? 'h-12 w-12' : 'h-14 w-14')}>
-      <Icon className={compact ? 'h-5 w-5' : 'h-6 w-6'} strokeWidth={1.9} />
-    </div>
-    <p className={cn('font-display font-semibold tracking-tight text-ink', compact ? 'text-base' : 'text-xl')}>{title}</p>
-    {description ? <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-dusk">{description}</p> : null}
+    <Icon aria-hidden="true" className={cn('mb-3 text-ink-3', compact ? 'h-6 w-6' : 'h-8 w-8')} strokeWidth={1.75} />
+    <p className={cn('font-display font-semibold text-ink', compact ? 'text-base' : 'text-lg')}>{title}</p>
+    {description ? <p className="mx-auto mt-1 max-w-sm text-sm text-ink-2">{description}</p> : null}
     {(actionLabel && onAction) || (secondaryActionLabel && onSecondaryAction) ? (
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         {actionLabel && onAction ? <Button onClick={onAction} type="button">{actionLabel}</Button> : null}
         {secondaryActionLabel && onSecondaryAction ? <Button onClick={onSecondaryAction} type="button" variant="secondary">{secondaryActionLabel}</Button> : null}
       </div>

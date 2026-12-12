@@ -52,14 +52,14 @@ export const DeleteGuestAccountDialog = ({ user }) => {
 
   return (
     <>
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+      <div className="rounded-xl border border-debit/30 bg-surface p-4">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-debit-tint text-debit">
             <Trash2 aria-hidden="true" className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-red-700">Delete guest account</h3>
-            <p className="mt-1 text-sm leading-5 text-red-700/90">Account deletion is permanent and cannot be undone. Shared trip expenses and financial history will remain unchanged.</p>
+            <h3 className="text-sm font-semibold text-debit">Delete guest account</h3>
+            <p className="mt-1 text-sm leading-5 text-ink-2">Account deletion is permanent and cannot be undone. Shared trip expenses and financial history will remain unchanged.</p>
           </div>
         </div>
         <Button className="mt-3 min-h-11" onClick={() => setOpen(true)} type="button" variant="danger">
@@ -69,9 +69,9 @@ export const DeleteGuestAccountDialog = ({ user }) => {
       </div>
       <Modal description="This cannot be undone." onClose={close} open={open} size="compact" title="Delete guest account">
         <div className="space-y-4">
-          <p className="text-sm leading-6 text-dusk">Your guest account will be permanently deleted. You will lose access to this account and its personal settings. Shared trip expenses and financial history will remain unchanged.</p>
+          <p className="text-sm leading-6 text-ink-2">Your guest account will be permanently deleted. You will lose access to this account and its personal settings. Shared trip expenses and financial history will remain unchanged.</p>
           {createdTripCount > 0 ? (
-            <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm leading-5 text-amber-800">You created {createdTripCount === 1 ? 'a shared trip' : `${createdTripCount} shared trips`}. Those trips will not be deleted and ownership will not be transferred automatically. That needs a separate process.</p>
+            <p className="rounded-xl bg-warn-tint px-3 py-2 text-sm leading-5 text-warn">You created {createdTripCount === 1 ? 'a shared trip' : `${createdTripCount} shared trips`}. Those trips will not be deleted and ownership will not be transferred automatically. That needs a separate process.</p>
           ) : null}
           <Input
             autoComplete="off"

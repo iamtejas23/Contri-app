@@ -223,8 +223,8 @@ export const ExpenseFormModal = ({
         />
 
         <div className="space-y-2">
-          <span className="text-sm font-medium text-dusk">Who is splitting this?</span>
-          <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2.5">
+          <span className="text-sm font-medium text-ink-2">Who is splitting this?</span>
+          <div className="flex flex-wrap gap-2 rounded-2xl border border-line bg-inset/60 p-2.5">
             {members.map((member) => {
               const active = selectedMemberIds.includes(member.uid)
               return (
@@ -240,7 +240,7 @@ export const ExpenseFormModal = ({
         </div>
 
         <div className="space-y-3">
-          <span className="text-sm font-medium text-dusk">Split mode</span>
+          <span className="text-sm font-medium text-ink-2">Split mode</span>
           <div aria-label="Split mode" className="grid grid-cols-2 gap-2" role="group">
             {SPLIT_MODES.map((mode) => {
               const active = form.splitMode === mode.value
@@ -248,14 +248,14 @@ export const ExpenseFormModal = ({
                 <button
                   aria-pressed={active}
                   key={mode.value}
-                  className={`min-w-0 rounded-2xl border px-3 py-2.5 text-left transition active:scale-[0.98] ${
-                    active ? 'border-teal bg-teal/10 shadow-sm' : 'border-slate-200 bg-white hover:border-slate-300'
+                  className={`min-w-0 rounded-2xl border px-3 py-2.5 text-left transition ${
+                    active ? 'border-brand bg-brand-tint ' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                   onClick={() => setForm((current) => ({ ...current, splitMode: mode.value }))}
                   type="button"
                 >
-                  <p className={`text-sm font-semibold ${active ? 'text-teal' : 'text-ink'}`}>{mode.label}</p>
-                  <p className="mt-0.5 text-xs leading-4 text-dusk">{mode.helper}</p>
+                  <p className={`text-sm font-semibold ${active ? 'text-brand' : 'text-ink'}`}>{mode.label}</p>
+                  <p className="mt-0.5 text-xs leading-4 text-ink-2">{mode.helper}</p>
                 </button>
               )
             })}
@@ -263,7 +263,7 @@ export const ExpenseFormModal = ({
         </div>
 
         {form.splitMode !== 'equal' ? (
-          <div className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 sm:p-4">
+          <div className="grid gap-3 rounded-2xl border border-line bg-inset/60 p-3 sm:grid-cols-2 sm:p-4">
             {members
               .filter((member) => selectedMemberIds.includes(member.uid))
               .map((member) => (
@@ -303,8 +303,8 @@ export const ExpenseFormModal = ({
           }}
         />
 
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-dusk">
+        <div className="rounded-2xl border border-dashed border-line-strong bg-inset/60 p-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink-2">
             <Link2 className="h-4 w-4" />
             Receipt link
           </div>
@@ -319,7 +319,7 @@ export const ExpenseFormModal = ({
             />
             {form.receiptURL ? (
               <a
-                className="inline-flex h-11 items-center justify-center rounded-full bg-white/80 px-5 text-sm font-medium text-ink ring-1 ring-ink/10 transition hover:bg-white"
+                className="inline-flex h-11 items-center justify-center rounded-full bg-surface px-5 text-sm font-medium text-ink ring-1 ring-ink/10 transition hover:bg-surface"
                 href={form.receiptURL}
                 rel="noreferrer"
                 target="_blank"
@@ -331,10 +331,10 @@ export const ExpenseFormModal = ({
         </div>
 
         {form.splitMode === 'exact' ? (
-          <div aria-live="polite" className={`rounded-2xl border p-4 ${exactRemaining === 0 ? 'border-emerald-500/30 bg-emerald-500/5' : 'border-amber-500/30 bg-amber-500/5'}`}>
+          <div aria-live="polite" className={`rounded-2xl border p-4 ${exactRemaining === 0 ? 'border-credit/30 bg-credit-tint/50' : 'border-warn/30 bg-warn-tint/50'}`}>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <span className="text-dusk">Assigned {formatCurrency(fromMinorUnits(exactAssignedMinor, currency), currency)}</span>
-              <span className={`font-semibold ${exactRemaining === 0 ? 'text-emerald-500' : 'text-amber-500'}`}>
+              <span className="text-ink-2">Assigned {formatCurrency(fromMinorUnits(exactAssignedMinor, currency), currency)}</span>
+              <span className={`font-semibold ${exactRemaining === 0 ? 'text-credit' : 'text-warn'}`}>
                 {exactRemaining === 0 ? 'Fully allocated' : `${formatCurrency(Math.abs(exactRemaining), currency)} ${exactRemaining > 0 ? 'remaining' : 'over'}`}
               </span>
             </div>
@@ -342,13 +342,13 @@ export const ExpenseFormModal = ({
         ) : null}
 
         {previewSplit.length ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
-            <p className="text-sm font-medium text-dusk">Preview</p>
+          <div className="rounded-2xl border border-line bg-surface p-4">
+            <p className="text-sm font-medium text-ink-2">Preview</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {previewSplit.map((item) => (
                 <div
                   key={item.uid}
-                  className="rounded-full bg-ink/5 px-3 py-2 text-sm text-dusk"
+                  className="rounded-full bg-ink/5 px-3 py-2 text-sm text-ink-2"
                 >
                   {getDisplayName(members.find((member) => member.uid === item.uid))}:{' '}
                   <span className="font-semibold text-ink">

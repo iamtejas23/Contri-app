@@ -36,8 +36,8 @@ export const DateField = ({ label, value = '', onChange, maxDate = '', required 
         }}
         type="button"
       >
-        <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-dusk" />
-        <span className={value ? 'truncate text-ink' : 'truncate text-dusk'}>{selectedLabel}</span>
+        <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-2" />
+        <span className={value ? 'truncate text-ink' : 'truncate text-ink-2'}>{selectedLabel}</span>
       </button>
       {open ? (
         <div aria-label={`${label} calendar`} className="route-date-calendar" role="group">
@@ -66,7 +66,7 @@ export const DateField = ({ label, value = '', onChange, maxDate = '', required 
               >{Number(day.slice(-2))}</button>
             })}
           </div>
-          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 border-t border-slate-200 pt-2 dark:border-white/10">
+          <div className="mt-2 flex min-w-0 items-center justify-between gap-2 border-t border-line pt-2">
             <button className="route-date-text-action" disabled={!value || required} onClick={() => { onChange(''); setOpen(false) }} type="button">Clear date</button>
             <button className="route-date-text-action" onClick={() => { onChange(today()); setOpen(false) }} type="button">Today</button>
           </div>

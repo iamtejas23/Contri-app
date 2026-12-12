@@ -162,18 +162,17 @@ export const JoinTripPage = () => {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <Card className="overflow-hidden p-0">
-          <div className="mesh-brand-panel px-5 py-7 text-white sm:px-8 sm:py-9">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">Trip invitations</p>
-            <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">Join your group</h1>
+          <div className="bg-panel px-5 py-7 text-white sm:px-8 sm:py-9">
+            <h1 className="font-display text-3xl font-semibold sm:text-4xl">Join your group</h1>
             <p className="mt-2 max-w-lg text-sm text-white/75">Scan a Contri QR code or enter the invitation code shared by a trip admin. You’ll review the trip before joining.</p>
           </div>
           <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6">
-            <button className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 text-left transition hover:border-teal/50 hover:bg-slate-50" onClick={() => { setManualError(''); setScannerOpen(true) }} type="button">
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700"><QrCode className="h-6 w-6" /></span>
-              <span><strong className="block text-sm text-ink">Scan QR code</strong><span className="mt-1 block text-xs leading-5 text-dusk">Use your device camera to scan a trip invitation.</span></span>
+            <button className="flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-surface p-4 text-left transition hover:border-brand/50 hover:bg-inset/60" onClick={() => { setManualError(''); setScannerOpen(true) }} type="button">
+              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-brand-tint text-brand"><QrCode className="h-6 w-6" /></span>
+              <span><strong className="block text-sm text-ink">Scan QR code</strong><span className="mt-1 block text-xs leading-5 text-ink-2">Use your device camera to scan a trip invitation.</span></span>
             </button>
-            <div className="flex min-h-28 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-teal/10 text-teal"><Link2 className="h-6 w-6" /></span>
+            <div className="flex min-h-28 items-center gap-4 rounded-2xl border border-line bg-surface p-4">
+              <span className="hidden h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-brand-tint text-brand min-[400px]:flex"><Link2 aria-hidden="true" className="h-6 w-6" /></span>
               <div className="min-w-0 flex-1">
                 <strong className="block text-sm text-ink">Enter invite code</strong>
                 <form className="mt-2 flex gap-2" onSubmit={(event) => { event.preventDefault(); continueToInvite(manualValue) }}>
@@ -183,9 +182,9 @@ export const JoinTripPage = () => {
               </div>
             </div>
           </div>
-          {manualError ? <p className="px-5 pb-4 text-sm text-red-600" role="alert">{manualError}</p> : null}
+          {manualError ? <p className="px-5 pb-4 text-sm text-debit" role="alert">{manualError}</p> : null}
         </Card>
-        <p className="text-center text-xs text-dusk">Camera access is requested only when you start scanning. Manual entry works without a camera.</p>
+        <p className="text-center text-xs text-ink-2">Camera access is requested only when you start scanning. Manual entry works without a camera.</p>
       </div>
     )
   }
@@ -196,31 +195,30 @@ export const JoinTripPage = () => {
   return (
     <div className="mx-auto w-full max-w-xl">
       <Card className="overflow-hidden p-0">
-        <div className="mesh-brand-panel px-5 py-7 text-white sm:px-8 sm:py-9">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">Trip invitation</p>
-          {previewLoading ? <div aria-label="Loading trip preview" className="mt-3 h-8 w-3/4 animate-pulse rounded-lg bg-white/15" /> : (
-            <h1 className="mt-2 break-words font-display text-3xl font-bold sm:text-4xl">{preview ? `${preview.emoji || '🧳'} ${preview.tripName}` : 'You’re invited to a Contri trip'}</h1>
+        <div className="bg-panel px-5 py-7 text-white sm:px-8 sm:py-9">
+          {previewLoading ? <div aria-label="Loading trip preview" className="mt-3 h-8 w-3/4 animate-pulse rounded-lg bg-white/15 motion-reduce:animate-none" /> : (
+            <h1 className="break-words font-display text-3xl font-semibold sm:text-4xl">{preview ? `${preview.emoji ? `${preview.emoji} ` : ''}${preview.tripName}` : 'You’re invited to a Contri trip'}</h1>
           )}
           {preview?.description ? <p className="mt-3 max-w-lg break-words text-sm text-white/75">{preview.description}</p> : null}
           {dateRange ? <p className="mt-3 inline-flex items-center gap-2 text-sm text-white/75"><CalendarDays className="h-4 w-4" />{dateRange}</p> : null}
         </div>
 
         <div className="space-y-5 p-5 sm:p-8">
-          {previewLoading ? <p aria-live="polite" className="text-sm text-dusk">Checking this invitation…</p> : null}
-          {previewState === 'error' ? <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{previewError}</div> : null}
+          {previewLoading ? <p aria-live="polite" className="text-sm text-ink-2">Checking this invitation…</p> : null}
+          {previewState === 'error' ? <div className="rounded-xl bg-debit-tint p-3 text-sm text-debit" role="alert">{previewError}</div> : null}
           {previewState === 'legacy' ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-dusk">
+            <div className="rounded-xl border border-line bg-inset/60 p-4 text-sm leading-6 text-ink-2">
               This is an older Contri invitation. Its trip details are not available in a safe preview. You can still confirm and try joining; Contri will verify membership before opening the trip.
             </div>
           ) : null}
-          {preview ? <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-dusk">
-            {preview.memberCount ? <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-cyan-600" />{preview.memberCount} {preview.memberCount === 1 ? 'member' : 'members'}</span> : null}
-            {preview.description ? <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-violet-600" />Trip details</span> : null}
+          {preview ? <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-2">
+            {preview.memberCount ? <span className="inline-flex items-center gap-2"><Users className="h-4 w-4 text-brand" />{preview.memberCount} {preview.memberCount === 1 ? 'member' : 'members'}</span> : null}
+            {preview.description ? <span className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-brand" />Trip details</span> : null}
           </div> : null}
-          <p className="text-sm leading-6 text-dusk">Joining lets you view this trip’s expenses and balances and add expenses according to trip membership rules.</p>
+          <p className="text-sm leading-6 text-ink-2">Joining lets you view this trip’s expenses and balances and add expenses according to trip membership rules.</p>
 
-          {alreadyMember ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">You’re already a member of this trip.</div> : null}
-          {joinError ? <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{joinError}</div> : null}
+          {alreadyMember ? <div className="rounded-xl border border-credit/30 bg-credit-tint p-3 text-sm text-credit">You’re already a member of this trip.</div> : null}
+          {joinError ? <div className="rounded-xl bg-debit-tint p-3 text-sm text-debit" role="alert">{joinError}</div> : null}
 
           {user ? (
             <div className="space-y-3">
@@ -232,16 +230,16 @@ export const JoinTripPage = () => {
           ) : (
             <div className="space-y-4">
               <Button className="min-h-12 w-full" onClick={() => navigate('/login', { state: { from: invitePath } })} type="button" variant="secondary"><UserRound className="h-4 w-4" />Sign in to join</Button>
-              <div className="relative py-1 text-center text-xs text-dusk"><span className="bg-white px-2">or continue as guest</span><span aria-hidden="true" className="absolute inset-x-0 top-1/2 -z-10 border-t border-slate-200" /></div>
+              <div className="relative py-1 text-center text-xs text-ink-2"><span className="bg-surface px-2">or continue as guest</span><span aria-hidden="true" className="absolute inset-x-0 top-1/2 -z-10 border-t border-line" /></div>
               <form className="space-y-3" onSubmit={handleGuestJoin}>
                 <Input autoComplete="name" label="Display name" onChange={(event) => setName(event.target.value)} placeholder="Your name" required value={name} />
                 <Input autoComplete="email" label="Email (optional)" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" type="email" value={email} />
                 <Button className="min-h-12 w-full" disabled={previewLoading} loading={joining} type="submit">Create guest account & join</Button>
-                <p className="text-xs leading-5 text-dusk">Guest accounts are anonymous and may be difficult to recover if you sign out or change devices.</p>
+                <p className="text-xs leading-5 text-ink-2">Guest accounts are anonymous and may be difficult to recover if you sign out or change devices.</p>
               </form>
             </div>
           )}
-          <Link className="block text-center text-sm text-dusk underline decoration-slate-300 underline-offset-4" to="/">Back to trips</Link>
+          <Link className="block text-center text-sm text-ink-2 underline decoration-line-strong underline-offset-4" to="/">Back to trips</Link>
         </div>
       </Card>
     </div>

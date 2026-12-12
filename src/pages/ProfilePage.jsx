@@ -74,49 +74,46 @@ export const ProfilePage = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-dusk">Account</p>
-          <h1 className="mt-1 font-display text-2xl font-bold text-ink">Your profile</h1>
-      </div>
+      <h1 className="font-display text-2xl font-semibold text-ink">Your profile</h1>
 
       <div className="grid gap-6 lg:grid-cols-[300px,1fr]">
         {/* Identity card */}
-        <Card className="flex flex-col items-center gap-4 p-6 text-center sm:p-8" tone="raised">
+        <Card className="flex flex-col items-center gap-4 p-6 text-center">
           <button
             aria-label="Open full-screen profile preview"
-            className="relative inline-flex flex-none rounded-full leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal"
+            className="relative inline-flex flex-none rounded-full leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
             onClick={() => setShowProfilePreview(true)}
             type="button"
           >
-            <Avatar className="ring-4 ring-white shadow-sm" name={form.name || getDisplayName(profile || user)} size="xl" src={form.photoURL} uid={user?.uid} />
-            <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-teal shadow-md ring-2 ring-white">
-              <Camera aria-hidden="true" className="h-3.5 w-3.5 text-on-teal" />
+            <Avatar className="ring-4 ring-surface" name={form.name || getDisplayName(profile || user)} size="xl" src={form.photoURL} uid={user?.uid} />
+            <div className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-brand ring-2 ring-surface">
+              <Camera aria-hidden="true" className="h-3.5 w-3.5 text-on-brand" />
             </div>
           </button>
 
           <div>
-            <p className="font-display text-xl font-bold text-ink">
+            <p className="font-display text-xl font-semibold text-ink">
               {form.name || getDisplayName(profile || user)}
             </p>
-            <p className="mt-1 break-all text-sm text-dusk">{profile?.contactEmail || profile?.email || user?.email || 'No email linked'}</p>
+            <p className="mt-1 break-all text-sm text-ink-2">{profile?.contactEmail || profile?.email || user?.email || 'No email linked'}</p>
             {user?.isAnonymous ? <Badge className="mt-2" tone="amber">Guest account</Badge> : null}
           </div>
 
-          <div className="w-full space-y-2 text-left">
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-              <User className="h-4 w-4 flex-shrink-0 text-slate-400" />
+          <div className="w-full divide-y divide-line border-t border-line text-left">
+            <div className="flex min-w-0 items-center gap-3 py-3">
+              <User className="h-4 w-4 flex-shrink-0 text-ink-3" />
               <span className="truncate text-sm text-ink">
                 {form.name || getDisplayName(profile || user)}
               </span>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-              <Mail className="h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="flex min-w-0 items-center gap-3 py-3">
+              <Mail className="h-4 w-4 flex-shrink-0 text-ink-3" />
               <span className="min-w-0 break-all text-sm text-ink">
                 {profile?.email || profile?.contactEmail || user?.email || 'No email linked'}
               </span>
             </div>
-            <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-              <Shield className="h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="flex min-w-0 items-center gap-3 py-3">
+              <Shield className="h-4 w-4 flex-shrink-0 text-ink-3" />
               <span className="min-w-0 break-words text-sm text-ink">{accountType}</span>
             </div>
           </div>
@@ -125,7 +122,7 @@ export const ProfilePage = () => {
         {/* Edit form */}
         <Card>
           <h2 className="font-display text-lg font-semibold text-ink">Edit profile</h2>
-          <p className="mt-1 text-sm text-dusk">
+          <p className="mt-1 text-sm text-ink-2">
             Your name shows on every trip. Your UPI ID lets friends pay you in one tap.
           </p>
 
@@ -149,9 +146,9 @@ export const ProfilePage = () => {
               value={form.photoURL}
             />
             {form.photoURL ? (
-              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="flex items-center gap-3 rounded-xl border border-line bg-inset/60 px-4 py-3">
                 <Avatar name={form.name} size="sm" src={form.photoURL} />
-                <span className="text-sm text-dusk">Photo preview</span>
+                <span className="text-sm text-ink-2">Photo preview</span>
               </div>
             ) : null}
             <Input
@@ -180,11 +177,11 @@ export const ProfilePage = () => {
       </div>
 
       {user?.isAnonymous ? (
-        <Card className="border-amber-200 bg-amber-50/70">
+        <Card className="border-warn/30 bg-warn-tint">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <h2 className="font-display text-lg font-semibold text-ink">Keep this account recoverable</h2>
-              <p className="mt-1 text-sm text-dusk">
+              <p className="mt-1 text-sm text-ink-2">
                 This guest uses Firebase Anonymous Authentication. Link Google to preserve this same account and its trips if you change devices.
               </p>
             </div>

@@ -44,32 +44,32 @@ export const Modal = ({ open, onClose, title, description, children, footer, bod
         aria-describedby={description ? descriptionId : undefined}
         aria-labelledby={titleId}
         aria-modal="true"
-        className={`modal-panel ${bottomSheet ? 'animate-sheet' : 'animate-dialog'} my-auto flex w-full min-w-0 flex-col overflow-hidden border border-slate-200 bg-white shadow-modal outline-none ${fullScreen ? 'h-full max-h-dvh max-w-none rounded-none sm:h-auto sm:max-w-md sm:rounded-3xl' : bottomSheet ? 'mb-0 max-w-none rounded-t-[1.75rem] sm:my-auto sm:max-w-sm sm:rounded-3xl' : `${size === 'profile' ? 'max-w-sm' : size === 'compact' ? 'max-w-sm' : 'max-w-2xl'} rounded-3xl`} ${mobileFullScreen ? 'modal-mobile-fullscreen-panel' : ''}`}
+        className={`modal-panel ${bottomSheet ? 'animate-sheet' : 'animate-dialog'} my-auto flex w-full min-w-0 flex-col overflow-hidden bg-surface shadow-float outline-none ${fullScreen ? 'h-full max-h-dvh max-w-none rounded-none sm:h-auto sm:max-w-md sm:rounded-3xl' : bottomSheet ? 'mb-0 max-w-none rounded-t-3xl sm:my-auto sm:max-w-sm sm:rounded-3xl' : `${size === 'profile' ? 'max-w-sm' : size === 'compact' ? 'max-w-sm' : 'max-w-2xl'} rounded-3xl`} ${mobileFullScreen ? 'modal-mobile-fullscreen-panel' : ''}`}
         role="dialog"
         tabIndex={-1}
         style={{ maxHeight: fullScreen ? 'var(--app-viewport-height, 100dvh)' : 'calc(var(--app-viewport-height, 100dvh) - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)))' }}>
-        {bottomSheet ? <span aria-hidden="true" className="sheet-handle mx-auto mt-2.5 block h-1 w-10 shrink-0 rounded-full bg-slate-300 sm:hidden" /> : null}
+        {bottomSheet ? <span aria-hidden="true" className="mx-auto mt-2 block h-1 w-8 shrink-0 rounded-full bg-line-strong sm:hidden" /> : null}
         {/* Header */}
-        <div className={`flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5 ${fullScreen ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]' : ''}`}>
+        <div className={`flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6 sm:py-5 ${fullScreen ? 'pt-[calc(1.25rem+env(safe-area-inset-top))] pl-[max(1.5rem,env(safe-area-inset-left))] pr-[max(1.5rem,env(safe-area-inset-right))]' : ''}`}>
           <div className="min-w-0">
-            <h2 className="break-words font-display text-xl font-semibold tracking-tight text-ink [overflow-wrap:anywhere]" id={titleId}>{title}</h2>
+            <h2 className="break-words font-display text-xl font-semibold text-ink [overflow-wrap:anywhere]" id={titleId}>{title}</h2>
             {description ? (
-              <p className="mt-1 text-sm leading-5 text-dusk" id={descriptionId}>{description}</p>
+              <p className="mt-1 text-sm leading-5 text-ink-2" id={descriptionId}>{description}</p>
             ) : null}
           </div>
           <button
             aria-label="Close"
-            className="-mr-2 -mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-ink active:scale-95"
+            className="-mr-2 -mt-1 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-inset hover:text-ink"
             onClick={onClose}
             type="button"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
         {/* Body */}
         <div className={`min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5 ${fullScreen ? 'flex-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]' : bottomSheet ? 'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-5' : ''} ${bodyClassName}`}>{children}</div>
         {footer ? (
-          <div className={`shrink-0 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 ${fullScreen ? 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]' : ''}`}>
+          <div className={`shrink-0 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 ${fullScreen ? 'pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]' : ''}`}>
             {footer}
           </div>
         ) : null}

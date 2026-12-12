@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Lock, PencilLine, Sparkles, Trash2, Wallet } from 'lucide-react'
+import { ArrowRight, ListChecks, CircleCheck, Lock, PencilLine, Trash2, Wallet } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 
@@ -89,7 +89,7 @@ export const SettlementPanel = ({
     <div className="space-y-5">
       <div>
         <h3 className="font-display text-lg font-semibold text-ink">Settlement suggestions</h3>
-        <p className="mt-0.5 text-sm text-dusk">The fewest payments that clear this trip.</p>
+        <p className="mt-0.5 text-sm text-ink-2">The fewest payments that clear this trip.</p>
         <div className="mt-4">
           <WhoOwesWhom
             currency={trip.currency}
@@ -119,28 +119,28 @@ export const SettlementPanel = ({
         {/* Current balances */}
         <Card>
           <h3 className="font-display text-lg font-semibold text-ink">Current balances</h3>
-          <p className="mt-0.5 text-sm text-dusk">Who should receive and who should pay.</p>
-          <div className="mt-4 space-y-2">
+          <p className="mt-0.5 text-sm text-ink-2">Who should receive and who should pay.</p>
+          <div className="-mx-4 mt-3 divide-y divide-line border-t border-line sm:-mx-5">
             {balances.map((entry) => (
               <div
                 key={entry.uid}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-3 sm:px-4"
+                className="flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <MemberAvatar member={membersMap[entry.uid] || { uid: entry.uid, name: entry.name }} label={`${entry.name || 'Member'} avatar`} name={entry.name} size="sm" src={membersMap[entry.uid]?.photoURL} uid={entry.uid} />
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink" title={entry.name || 'Unknown member'}>{entry.name || 'Unknown member'}</p>
-                    <p className="text-xs text-dusk">
+                    <p className="text-xs text-ink-2">
                     <span className="whitespace-nowrap">Paid <span className="money">{formatCurrency(entry.paid, trip.currency)}</span></span> · <span className="whitespace-nowrap">Share <span className="money">{formatCurrency(entry.share, trip.currency)}</span></span>
                     </p>
-                    {entry.advance ? <p className="text-xs text-dusk">Advance {formatCurrency(entry.advance, trip.currency)} · Remaining share {formatCurrency(entry.remainingContribution, trip.currency)}</p> : null}
+                    {entry.advance ? <p className="text-xs text-ink-2">Advance {formatCurrency(entry.advance, trip.currency)} · Remaining share {formatCurrency(entry.remainingContribution, trip.currency)}</p> : null}
                   </div>
                 </div>
                 <div className="flex-shrink-0 text-right">
-                  <p className={`money font-display text-lg font-bold sm:text-xl ${entry.net > 0 ? 'text-positive' : entry.net < 0 ? 'text-negative' : 'text-dusk'}`}>
+                  <p className={`money font-display text-lg font-semibold ${entry.net > 0 ? 'text-credit' : entry.net < 0 ? 'text-debit' : 'text-ink-2'}`}>
                     {formatCurrency(entry.net, trip.currency)}
                   </p>
-                  <p className="text-[11px] font-medium text-dusk">{entry.net > 0 ? 'Gets back' : entry.net < 0 ? 'Owes' : 'Settled'}</p>
+                  <p className={`text-2xs font-medium ${entry.net > 0 ? 'text-credit' : entry.net < 0 ? 'text-debit' : 'text-ink-2'}`}>{entry.net > 0 ? 'Gets back' : entry.net < 0 ? 'Owes' : 'Settled'}</p>
                 </div>
               </div>
             ))}
@@ -150,7 +150,7 @@ export const SettlementPanel = ({
         {/* Record settlement */}
         <Card ref={formCardRef} className="scroll-mt-32">
           <h3 className="font-display text-lg font-semibold text-ink">{editingSettlementId ? 'Edit settlement' : 'Record settlement'}</h3>
-          <p className="mt-0.5 text-sm text-dusk">Mark a payment as done.</p>
+          <p className="mt-0.5 text-sm text-ink-2">Mark a payment as done.</p>
 
           {suggestions.length && canManage ? (
             <div className="mt-4">
@@ -168,7 +168,7 @@ export const SettlementPanel = ({
                 }}
                 type="button"
               >
-                <Sparkles aria-hidden="true" className="h-4 w-4" />
+                <ListChecks aria-hidden="true" className="h-4 w-4" />
                 Fill the next payment
               </Button>
             </div>
@@ -211,8 +211,8 @@ export const SettlementPanel = ({
               </div>
             </form>
           ) : (
-            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-dusk">
-              <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" />
+            <div className="mt-5 flex items-start gap-3 rounded-2xl border border-line bg-inset/60 px-4 py-3.5 text-sm text-ink-2">
+              <Lock aria-hidden="true" className="mt-0.5 h-4 w-4 flex-shrink-0 text-ink-3" />
               <p>Only a trip admin or a member they authorize can record settlements. Ask an admin to mark payments, or to give you access in trip settings.</p>
             </div>
           )}
@@ -224,7 +224,7 @@ export const SettlementPanel = ({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="font-display text-lg font-semibold text-ink">Settlement history</h3>
-            <p className="mt-0.5 text-sm text-dusk">Every payment already recorded.</p>
+            <p className="mt-0.5 text-sm text-ink-2">Every payment already recorded.</p>
           </div>
           <div className="w-full sm:w-56">
             <Select
@@ -250,15 +250,15 @@ export const SettlementPanel = ({
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
                         <MemberAvatar member={membersMap[s.from] || { uid: s.from }} label={`${fromName} payer`} name={fromName} size="sm" src={membersMap[s.from]?.photoURL} uid={s.from} />
                         <span className="min-w-0 max-w-[9rem] break-words text-sm font-semibold text-ink [overflow-wrap:anywhere]">{sent ? 'You' : fromName}</span>
-                        <ArrowRight aria-label="paid" className="h-3.5 w-3.5 flex-shrink-0 text-slate-400" />
+                        <ArrowRight aria-label="paid" className="h-3.5 w-3.5 flex-shrink-0 text-ink-3" />
                         <MemberAvatar member={membersMap[s.to] || { uid: s.to }} label={`${toName} receiver`} name={toName} size="sm" src={membersMap[s.to]?.photoURL} uid={s.to} />
                         <span className="min-w-0 max-w-[9rem] break-words text-sm font-semibold text-ink [overflow-wrap:anywhere]">{received ? 'You' : toName}</span>
                       </div>
-                      {s.note ? <p className="mt-1.5 line-clamp-2 break-words text-xs text-dusk [overflow-wrap:anywhere]">“{s.note}”</p> : null}
+                      {s.note ? <p className="mt-1.5 line-clamp-2 break-words text-xs text-ink-2 [overflow-wrap:anywhere]">“{s.note}”</p> : null}
                     </div>
                     <div className="flex-shrink-0 text-right">
-                      <p className="money font-display text-lg font-bold text-ink sm:text-xl">{formatCurrency(s.amount, trip.currency)}</p>
-                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      <p className="money font-display text-lg font-semibold text-ink sm:text-xl">{formatCurrency(s.amount, trip.currency)}</p>
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-sm bg-credit-tint px-2 py-0.5 text-2xs font-semibold text-credit">
                         <CircleCheck aria-hidden="true" className="h-3 w-3" />
                         {received ? 'Received' : 'Paid'}
                       </span>
@@ -266,14 +266,14 @@ export const SettlementPanel = ({
                   </div>
                   <TicketTear />
                   <div className="ticket__stub flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                    <p className="receipt-mono min-w-0 truncate uppercase text-dusk">
+                    <p className="receipt-mono min-w-0 truncate text-ink-2">
                       {formatDate(s.settledAt || s.createdAt || s.updatedAt, 'dd MMM yyyy')} · {(s.method || 'payment').toUpperCase()} · #{ticketRef(s.id)}
                     </p>
                     {canManage ? (
                       <div className="-mr-1.5 flex flex-shrink-0 gap-0.5">
                         <Button
                           aria-label="Edit settlement"
-                          className="w-10 px-0 sm:w-9"
+                          className="h-11 w-11 rounded-full px-0"
                           onClick={() => {
                             setEditingSettlementId(s.id)
                             setForm({
@@ -293,7 +293,7 @@ export const SettlementPanel = ({
                         >
                           <PencilLine aria-hidden="true" className="h-4 w-4" />
                         </Button>
-                        <Button aria-label="Delete settlement" className="w-10 px-0 sm:w-9" onClick={() => onDelete(s)} size="sm" title="Delete settlement" type="button" variant="danger-ghost">
+                        <Button aria-label="Delete settlement" className="h-11 w-11 rounded-full px-0" onClick={() => onDelete(s)} size="sm" title="Delete settlement" type="button" variant="danger-ghost">
                           <Trash2 aria-hidden="true" className="h-4 w-4" />
                         </Button>
                       </div>

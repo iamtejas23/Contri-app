@@ -41,19 +41,19 @@ export const ClearTripDataDialog = ({ open, tripName, loading = false, onClose, 
     >
       {finalReview ? (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div className="rounded-2xl border border-debit/30 bg-debit-tint p-4">
             <div className="flex gap-3">
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-debit" />
               <div>
-                <p className="text-sm font-semibold text-red-700">Final confirmation</p>
-                <p className="mt-1 break-words text-sm text-red-700">Clear expenses, settlements, advance contributions, activity history, and notifications associated with <strong>{tripName}</strong>?</p>
+                <p className="text-sm font-semibold text-debit">Final confirmation</p>
+                <p className="mt-1 break-words text-sm text-debit">Clear expenses, settlements, advance contributions, activity history, and notifications associated with <strong>{tripName}</strong>?</p>
               </div>
             </div>
           </div>
-          <p className="text-sm leading-6 text-dusk">Trip details, members, roles, invitations and settings will remain. Members can add new expenses once clearing finishes.</p>
+          <p className="text-sm leading-6 text-ink-2">Trip details, members, roles, invitations and settings will remain. Members can add new expenses once clearing finishes.</p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button disabled={loading} onClick={() => setFinalReview(false)} type="button" variant="secondary">Go back</Button>
-            <Button className="bg-red-600 hover:bg-red-700" loading={loading} onClick={handleConfirm} type="button" variant="danger">
+            <Button className="bg-debit hover:bg-debit/90" loading={loading} onClick={handleConfirm} type="button" variant="danger">
               <Trash2 aria-hidden="true" className="h-4 w-4" />
               Clear trip data
             </Button>
@@ -61,12 +61,12 @@ export const ClearTripDataDialog = ({ open, tripName, loading = false, onClose, 
         </div>
       ) : (
         <form className="space-y-5" onSubmit={handleContinue}>
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div className="rounded-2xl border border-debit/30 bg-debit-tint p-4">
             <div className="flex gap-3">
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+              <AlertTriangle aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-debit" />
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-red-700">Records that will be permanently removed</p>
-                <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-red-700">
+                <p className="text-sm font-semibold text-debit">Records that will be permanently removed</p>
+                <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-debit">
                   <li>Trip expenses and transactions</li>
                   <li>Settlement records</li>
                   <li>Advance contributions, including reversals and corrections</li>
@@ -76,7 +76,7 @@ export const ClearTripDataDialog = ({ open, tripName, loading = false, onClose, 
               </div>
             </div>
           </div>
-          <div className="rounded-xl bg-sand px-4 py-3 text-sm leading-6 text-ink">
+          <div className="rounded-xl bg-canvas px-4 py-3 text-sm leading-6 text-ink">
             <strong>Kept unchanged:</strong> this trip, its name and settings, all members and roles, and its invitations. No other trip or personal profile records are included.
           </div>
           <Input

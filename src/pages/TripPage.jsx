@@ -12,6 +12,13 @@ import {
   QrCode,
   Trash2,
   UserPlus,
+  HandCoins,
+  History,
+  MapPinned,
+  NotebookText,
+  ReceiptText,
+  Users,
+  Wallet,
 } from 'lucide-react'
 import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
@@ -70,13 +77,13 @@ const TripDashboard = lazy(() =>
 )
 
 const tabs = [
-  { value: 'overview', label: 'Hisab', emoji: '💸' },
-  { value: 'expenses', label: 'Kharcha', emoji: '🧾' },
+  { value: 'overview', label: 'Hisab', icon: NotebookText },
+  { value: 'expenses', label: 'Kharcha', icon: ReceiptText },
   { value: 'route', label: 'Route', icon: Map },
-  { value: 'settlements', label: 'Settle', emoji: '🤝' },
-  { value: 'advances', label: 'Advance', emoji: '👛' },
-  { value: 'activity', label: 'Activity', emoji: '📋' },
-  { value: 'settings', label: 'Group', emoji: '👥' },
+  { value: 'settlements', label: 'Settle', icon: HandCoins },
+  { value: 'advances', label: 'Advance', icon: Wallet },
+  { value: 'activity', label: 'Activity', icon: History },
+  { value: 'settings', label: 'Group', icon: Users },
 ]
 const EMPTY_MEMBERS = []
 
@@ -588,13 +595,10 @@ export const TripPage = () => {
   if (loading) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-44" />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-36" />
-          ))}
-        </div>
-        <Skeleton className="h-96" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-12" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-72" />
       </div>
     )
   }
@@ -613,29 +617,31 @@ export const TripPage = () => {
   return (
     <div className="min-w-0 space-y-5 pb-16 sm:pb-0">
       {/* Trip header */}
-      <Card className="overflow-hidden p-0" tone="raised">
+      <Card className="overflow-hidden p-0">
         <div className="flex min-w-0 items-start gap-3 px-4 pb-3 pt-4 sm:items-center sm:gap-4 sm:px-6 sm:pt-5">
-          <div className="grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl border border-slate-200 bg-slate-50">
+          <div className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-lg bg-inset">
             {trip.emoji === 'shivneri-fort' ? (
               <img alt="Shivneri Fort" className="h-11 w-11 object-contain" src="/shivneri-fort.png" />
             ) : (
-              <span aria-hidden="true" className="text-3xl leading-none">{trip.emoji}</span>
+              trip.emoji
+                ? <span aria-hidden="true" className="text-3xl leading-none">{trip.emoji}</span>
+                : <MapPinned aria-hidden="true" className="h-6 w-6 text-ink-3" />
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="break-words font-display text-[1.45rem] font-bold leading-tight tracking-tight text-ink [overflow-wrap:anywhere] sm:text-2xl">{trip.name}</h1>
+            <h1 className="break-words font-display text-2xl font-semibold tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{trip.name}</h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge>{trip.currency}</Badge>
               {isAdmin ? <Badge dot tone="teal">Admin</Badge> : null}
             </div>
             {trip.description ? (
-              <p className="mt-1.5 line-clamp-2 text-sm text-dusk">{trip.description}</p>
+              <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">{trip.description}</p>
             ) : null}
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
-          <TripMembersIndicator className="bg-slate-50" members={displayMembers} maxVisible={5} size="regular" />
+        <div className="flex min-w-0 flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
+          <TripMembersIndicator members={displayMembers} maxVisible={5} size="regular" />
 
           <div className="flex min-w-0 items-center gap-2">
             <Button className="flex-shrink-0" onClick={() => setShowQuickAdd(true)} size="sm" type="button">
@@ -673,7 +679,7 @@ export const TripPage = () => {
       </Card>
 
       {/* Tabs */}
-      <div aria-label="Trip sections" className="segmented scroll-row sticky top-[calc(env(safe-area-inset-top)+4.25rem)] z-20" role="tablist">
+      <div aria-label="Trip sections" className="segmented scroll-row sticky top-[calc(env(safe-area-inset-top)+4.0625rem)] z-20 -mx-4 bg-canvas px-2 sm:mx-0 sm:px-0" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.value}
@@ -687,7 +693,7 @@ export const TripPage = () => {
             role="tab"
             type="button"
           >
-            {tab.icon ? <tab.icon aria-hidden="true" className="h-4 w-4 shrink-0" /> : <span aria-hidden="true" className="text-sm leading-none">{tab.emoji}</span>}
+            <tab.icon aria-hidden="true" className="h-[1.125rem] w-[1.125rem] shrink-0" />
             {tab.label}
           </button>
         ))}
@@ -697,7 +703,7 @@ export const TripPage = () => {
         <div className="space-y-5">
           <BudgetBar budget={metrics.budget} currency={trip.currency} spent={metrics.totalSpent} />
           <ErrorBoundary title="Charts failed to load">
-            <Suspense fallback={<Skeleton className="h-[540px] rounded-[2rem]" />}>
+            <Suspense fallback={<Skeleton className="h-[540px]" />}>
               <TripDashboard
                 metrics={metrics}
                 onAddExpense={() => setShowQuickAdd(true)}
@@ -782,21 +788,21 @@ export const TripPage = () => {
 
           <Card>
             <h2 className="font-display text-lg font-semibold text-ink">Settlement permissions</h2>
-            <p className="mt-1 text-sm text-dusk">
+            <p className="mt-1 text-sm text-ink-2">
               Trip admins can record, edit and remove settlement records. Access granted here does not give other trip-admin permissions.
             </p>
-            <div className="mt-5 space-y-2">
+            <div className="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line">
               {displayMembers.map((member) => {
                 const isSettlementAdmin = isTripAdministrator(trip, member.uid)
                 const isGranted = settlementManagerIds.includes(member.uid)
                 const isSaving = settlementPermissionSavingUid === member.uid
                 return (
-                  <div key={member.uid} className="flex min-w-0 flex-col gap-3 rounded-xl bg-slate-50 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                  <div key={member.uid} className="flex min-w-0 items-center justify-between gap-3 px-4 py-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <MemberAvatar member={member} name={member.name} size="sm" src={member.photoURL} uid={member.uid} />
                       <div className="min-w-0">
                         <p className="break-words text-sm font-semibold text-ink [overflow-wrap:anywhere]">{member.name || 'Traveler'}</p>
-                        <p className="text-xs text-dusk">
+                        <p className="text-xs text-ink-2">
                           {isSettlementAdmin ? 'Admin · settlement access always enabled' : isGranted ? 'Can manage settlements' : 'Read-only settlements'}
                         </p>
                       </div>
@@ -808,7 +814,8 @@ export const TripPage = () => {
                         onClick={() => handleSettlementPermissionChange(member)}
                         size="sm"
                         type="button"
-                        variant={isGranted ? 'secondary' : 'primary'}
+                        className="min-h-11 shrink-0"
+                        variant={isGranted ? 'secondary' : 'subtle'}
                       >
                         {isGranted ? 'Revoke access' : 'Grant access'}
                       </Button>
@@ -818,7 +825,7 @@ export const TripPage = () => {
               })}
             </div>
             {!canManageTrip ? (
-              <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-dusk">
+              <p className="mt-4 rounded-xl bg-inset/60 px-4 py-3 text-sm text-ink-2">
                 Only a trip admin can change who manages settlements.
               </p>
             ) : null}
@@ -828,8 +835,8 @@ export const TripPage = () => {
             <div className={`flex min-w-0 gap-4 ${canManageReceiptPermission ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-center sm:justify-between'}`}>
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-lg font-semibold text-ink">Receipt upload permissions</h2>
-                <p className="mt-1 text-sm text-dusk">When enabled, members of this trip can attach receipt images to expenses.</p>
-                <p className="mt-1 text-xs text-dusk">Guest accounts cannot upload receipts. Viewing is controlled separately below.</p>
+                <p className="mt-1 text-sm text-ink-2">When enabled, members of this trip can attach receipt images to expenses.</p>
+                <p className="mt-1 text-xs text-ink-2">Guest accounts cannot upload receipts. Viewing is controlled separately below.</p>
               </div>
               {canManageReceiptPermission ? (
                 <Switch
@@ -839,7 +846,7 @@ export const TripPage = () => {
                   onChange={() => handleReceiptPermissionChange()}
                 />
               ) : (
-                <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium ${trip.allowMemberReceiptUploads === true ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-50 text-dusk'}`}>
+                <span className={`inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-medium ${trip.allowMemberReceiptUploads === true ? 'bg-credit-tint text-credit' : 'bg-inset/60 text-ink-2'}`}>
                   {trip.allowMemberReceiptUploads === true ? 'Members can upload receipts' : 'Only trip creator can upload'}
                 </span>
               )}
@@ -857,12 +864,12 @@ export const TripPage = () => {
 
           <Card>
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal/10 text-teal">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
                 <UserPlus aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <h2 className="font-display text-lg font-semibold leading-tight text-ink">Invite</h2>
-                <p className="text-sm text-dusk">Add members and manage the trip.</p>
+                <p className="text-sm text-ink-2">Add members and manage the trip.</p>
               </div>
             </div>
 
@@ -897,17 +904,17 @@ export const TripPage = () => {
                   </Button>
                 </form>
 
-                <section aria-labelledby="trip-danger-zone" className="mt-6 overflow-hidden rounded-2xl border border-red-200">
-                  <h3 className="flex items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700" id="trip-danger-zone">
+                <section aria-labelledby="trip-danger-zone" className="mt-6 overflow-hidden rounded-2xl border border-debit/30">
+                  <h3 className="flex items-center gap-2 border-b border-debit/30 bg-debit-tint px-4 py-2.5 text-sm font-semibold text-debit" id="trip-danger-zone">
                     <AlertTriangle aria-hidden="true" className="h-4 w-4" />
                     Danger zone
                   </h3>
-                  <div className="divide-y divide-slate-100 bg-white">
+                  <div className="divide-y divide-line bg-surface">
                     {canManageAdvances ? (
                       <div className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-ink">Clear trip data</p>
-                          <p className="mt-0.5 text-xs leading-5 text-dusk">Removes trip records but keeps the trip, members, roles, invitations and settings.</p>
+                          <p className="mt-0.5 text-xs leading-5 text-ink-2">Removes trip records but keeps the trip, members, roles, invitations and settings.</p>
                         </div>
                         <Button className="w-full flex-none whitespace-nowrap sm:w-auto" onClick={() => setShowClearTripData(true)} size="sm" type="button" variant="danger-outline">
                           <Eraser aria-hidden="true" className="h-4 w-4" />
@@ -918,7 +925,7 @@ export const TripPage = () => {
                     <div className="flex min-w-0 flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-ink">Delete trip</p>
-                        <p className="mt-0.5 text-xs leading-5 text-dusk">Permanently deletes this trip for every member. This cannot be undone.</p>
+                        <p className="mt-0.5 text-xs leading-5 text-ink-2">Permanently deletes this trip for every member. This cannot be undone.</p>
                       </div>
                       <Button className="w-full flex-none whitespace-nowrap sm:w-auto" onClick={handleTripDelete} size="sm" type="button" variant="danger">
                         <Trash2 aria-hidden="true" className="h-4 w-4" />
@@ -929,7 +936,7 @@ export const TripPage = () => {
                 </section>
               </>
             ) : (
-              <div className="mt-5 rounded-xl bg-slate-50 px-4 py-4 text-sm text-dusk">
+              <div className="mt-5 rounded-xl bg-inset/60 px-4 py-4 text-sm text-ink-2">
                 Only trip admins can invite members or delete the trip.
               </div>
             )}
@@ -938,7 +945,7 @@ export const TripPage = () => {
       ) : null}
 
       <button
-        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-teal px-5 text-sm font-semibold text-on-teal shadow-elevated transition active:scale-95 sm:hidden"
+        className="trip-expense-fab fixed z-20 inline-flex h-14 items-center gap-2 rounded-full bg-brand px-5 text-sm font-semibold text-on-brand shadow-float transition-colors hover:bg-brand/90 sm:hidden"
         onClick={() => setShowQuickAdd(true)}
         style={{
           bottom: 'calc(var(--app-bottom-nav-height, calc(4.5rem + env(safe-area-inset-bottom))) + 0.75rem)',
@@ -946,7 +953,7 @@ export const TripPage = () => {
         }}
         type="button"
       >
-        <Plus className="h-5 w-5" />
+        <Plus aria-hidden="true" className="h-5 w-5" />
         Add kharcha
       </button>
 

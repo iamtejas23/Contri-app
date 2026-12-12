@@ -14,19 +14,19 @@ export const BudgetBar = ({ spent = 0, budget = 0, currency = 'INR' }) => {
 
   const percent = Math.round(ratio * 100)
   const nearLimit = !over && ratio >= 0.85
-  const barTone = over ? 'bg-negative' : nearLimit ? 'bg-amber-500' : 'bg-teal'
+  const barTone = over ? 'bg-debit' : nearLimit ? 'bg-warn' : 'bg-brand'
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-card sm:p-5">
+    <div className="rounded-xl border border-line bg-surface p-4">
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-dusk">Trip budget</p>
-          <p className="mt-1 font-display text-lg font-bold text-ink">
+          <p className="text-xs text-ink-2">Trip budget</p>
+          <p className="mt-0.5 font-display text-lg font-semibold text-ink">
             <span className="money">{formatCurrency(spent, currency)}</span>
-            <span className="text-sm font-medium text-dusk"> of <span className="money">{formatCurrency(budget, currency)}</span></span>
+            <span className="text-sm font-medium text-ink-2"> of <span className="money">{formatCurrency(budget, currency)}</span></span>
           </p>
         </div>
-        <p className={`money text-sm font-semibold ${over ? 'text-negative' : nearLimit ? 'text-amber-700' : 'text-positive'}`}>
+        <p className={`money text-sm font-semibold ${over ? 'text-debit' : nearLimit ? 'text-warn' : 'text-ink-2'}`}>
           {over
             ? `${formatCurrency(Math.abs(left), currency)} over`
             : `${formatCurrency(left, currency)} left`}
@@ -38,11 +38,11 @@ export const BudgetBar = ({ spent = 0, budget = 0, currency = 'INR' }) => {
         aria-valuemin={0}
         aria-valuenow={over ? 100 : percent}
         aria-valuetext={over ? 'Over budget' : `${percent}% used`}
-        className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-inset"
         role="progressbar"
       >
         <div
-          className={`h-full rounded-full transition-all duration-500 ${barTone}`}
+          className={`h-full rounded-full transition-[width] duration-300 ${barTone}`}
           style={{ width: `${Math.max(ratio * 100, spent > 0 ? 4 : 0)}%` }}
         />
       </div>

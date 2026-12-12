@@ -57,7 +57,7 @@ export const ReceiptScanButton = ({ onResult, compact = false, currency = 'INR' 
         type="file"
       />
       <button
-        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-teal/40 bg-teal/5 font-medium text-teal transition hover:bg-teal/10 disabled:opacity-60 ${
+        className={`inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-brand/40 bg-brand-tint/60 font-medium text-brand transition hover:bg-brand-tint disabled:opacity-60 ${
           compact ? 'h-10 px-3 text-sm' : 'h-11 w-full px-4 text-sm'
         }`}
         disabled={scanning}
@@ -67,9 +67,9 @@ export const ReceiptScanButton = ({ onResult, compact = false, currency = 'INR' 
         {scanning ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
         {scanning ? `Reading receipt… ${progress}%` : 'Scan to autofill'}
       </button>
-      {error ? <p className="mt-2 text-xs text-red-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-xs text-debit">{error}</p> : null}
       {!error && !scanning ? (
-        <p className="mt-2 text-xs text-dusk">Reads the photo on this device and autofills expense details. Nothing is uploaded.</p>
+        <p className="mt-2 text-xs text-ink-2">Reads the photo on this device and autofills expense details. Nothing is uploaded.</p>
       ) : null}
     </div>
   )

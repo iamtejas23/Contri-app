@@ -22,12 +22,10 @@ export const WhoOwesWhom = ({
 
   if (!suggestions.length) {
     return (
-      <div className="rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-7 text-center" role="status">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-positive shadow-sm">
-          <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
-        </span>
-        <p className="mt-3 font-display text-xl font-bold text-ink">Sab clear hai.</p>
-        <p className="mt-1 text-sm text-dusk">Trip khatam. Hisab bhi khatam.</p>
+      <div className="rounded-xl border border-credit/30 bg-credit-tint/60 px-5 py-7 text-center" role="status">
+        <CheckCircle2 aria-hidden="true" className="mx-auto h-8 w-8 text-credit" strokeWidth={1.75} />
+        <p className="mt-2 font-display text-xl font-semibold text-ink">Sab clear hai.</p>
+        <p className="mt-1 text-sm text-ink-2">Trip khatam. Hisab bhi khatam.</p>
       </div>
     )
   }
@@ -61,24 +59,24 @@ export const WhoOwesWhom = ({
             <div className="ticket__body flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${youPay ? 'bg-orange-50 text-orange-700' : youReceive ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-dusk'}`}>
+                  <span className={`rounded-sm px-2 py-0.5 text-2xs font-semibold ${youPay ? 'bg-debit-tint text-debit' : youReceive ? 'bg-credit-tint text-credit' : 'bg-inset text-ink-2'}`}>
                     {youPay ? 'You owe' : youReceive ? 'Owed to you' : 'Pending'}
                   </span>
-                  <p className="min-w-0 truncate text-xs font-medium text-dusk">{label}</p>
+                  <p className="min-w-0 truncate text-xs font-medium text-ink-2">{label}</p>
                 </div>
                 <div className="mt-2.5 flex min-w-0 items-center gap-2">
                   <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                     <MemberAvatar label={`${from?.name || 'Unknown member'}, payer`} member={from || { uid: item.from }} name={from?.name || 'Unknown member'} size="sm" src={from?.photoURL} uid={item.from} />
                     <span className="min-w-0 truncate text-sm font-semibold text-ink" title={from?.name || 'Unknown member'}>{from?.name || 'Unknown member'}</span>
                   </span>
-                  <ArrowRight aria-label="pays" className="h-4 w-4 flex-shrink-0 text-slate-400" />
+                  <ArrowRight aria-label="pays" className="h-4 w-4 flex-shrink-0 text-ink-2" />
                   <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                     <MemberAvatar label={`${to?.name || 'Unknown member'}, receiver`} member={to || { uid: item.to }} name={to?.name || 'Unknown member'} size="sm" src={to?.photoURL} uid={item.to} />
                     <span className="min-w-0 truncate text-sm font-semibold text-ink" title={to?.name || 'Unknown member'}>{to?.name || 'Unknown member'}</span>
                   </span>
                 </div>
               </div>
-              <p className={`money font-display text-2xl font-bold sm:text-right ${youPay ? 'text-negative' : youReceive ? 'text-purple-700' : 'text-ink'}`}>
+              <p className={`money font-display text-2xl font-semibold sm:text-right ${youPay ? 'text-debit' : youReceive ? 'text-credit' : 'text-ink'}`}>
                 {formatCurrency(item.amount, currency)}
               </p>
             </div>
@@ -139,7 +137,7 @@ export const WhoOwesWhom = ({
               ) : null}
             </div>
             {currency === 'INR' && !to?.upiId ? (
-              <p className="ticket__stub -mt-1 pt-0 text-xs text-dusk">
+              <p className="ticket__stub -mt-1 pt-0 text-xs text-ink-2">
                 {to?.name || 'They'} has no UPI ID yet. Ask on WhatsApp, or add yours in Profile.
               </p>
             ) : null}
