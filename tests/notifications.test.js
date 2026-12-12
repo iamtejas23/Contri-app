@@ -1358,10 +1358,13 @@ test('a valid trip code or invite URL resolves to the existing trip ID', () => {
   assert.equal(getTripIdFromInvite(tripId), tripId)
   assert.equal(getTripIdFromInvite(`https://contri-app.vercel.app/join?tripId=${tripId}`), tripId)
   assert.equal(getTripIdFromInvite(`https://contri-app.vercel.app/join/${tripId}`), tripId)
+  assert.equal(getTripIdFromInvite(`https://join.contri.cloudgrains.com/${tripId}`), tripId)
+  assert.equal(getTripIdFromInvite(`https://join.contri.cloudgrains.com/${tripId}/`), tripId)
   assert.equal(getTripIdFromInvite('/join?tripId=trip-beta'), 'trip-beta')
   assert.equal(getTripIdFromInvite('https://contri-app.vercel.app/join'), '')
   assert.equal(getTripIdFromInvite(''), '')
   assert.equal(buildTripInviteLink(tripId, 'https://contri-app.vercel.app'), `https://contri-app.vercel.app/join/${tripId}`)
+  assert.equal(buildTripInviteLink(tripId, 'https://join.contri.cloudgrains.com'), `https://join.contri.cloudgrains.com/${tripId}`)
 })
 
 test('trip admins publish a minimal join preview while other users cannot read trip data or write previews', async () => {

@@ -194,7 +194,7 @@ For sign-in and Firestore, provide the Firebase API key, Auth domain, project ID
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Sender ID from the Firebase web app configuration. |
 | `VITE_FIREBASE_APP_ID` | Firebase web app ID. |
 | `VITE_FIREBASE_MEASUREMENT_ID` | Optional Analytics configuration; Analytics is dynamically loaded when supported. |
-| `VITE_MOBILE_AUTH_URL` | Optional public web origin used to build Android invite links. If unset, the app falls back to `https://contri-app.vercel.app`. |
+| `VITE_MOBILE_AUTH_URL` | Optional public HTTPS origin used to build Android invite links. If unset, links use `https://join.contri.cloudgrains.com`. Set this to the intended branded link origin for Android builds. |
 | `VITE_RECEIPT_API_BASE_URL` | Optional trusted HTTPS API origin for receipt requests. Android defaults to `https://contri-app.vercel.app`; web uses the same Vercel receipt API. |
 
 Firebase web configuration is client-side configuration, not a place for service-account credentials or other privileged secrets. Never put service-account keys in `.env` or the app bundle.
@@ -343,7 +343,9 @@ If `resources/icon.png` or `resources/splash.png` changes, regenerate the native
 
 `npm run build` writes static files to `dist/`. `vercel.json` contains an SPA rewrite to `index.html`, suitable for client-side routes. The repository has no web deployment npm script or checked-in GitHub Actions workflow. Configure the hosting provider manually with build command `npm run build`, output directory `dist`, and the Firebase environment variables from the deployment's own environment settings.
 
-The app has a default public web URL used when constructing Android invite links. Set `VITE_MOBILE_AUTH_URL` to the actual HTTPS web origin for the deployment you intend Android invites to open.
+New invitations use `https://join.contri.cloudgrains.com/{INVITE_CODE}` on web and Android. Older `https://contri-app.vercel.app/join/{INVITE_CODE}` links remain supported. The join subdomain must be added to the same Vercel project as `contri.cloudgrains.com`, with the Vercel SPA rewrite serving `index.html` for invite paths. Add `join.contri.cloudgrains.com` in the Vercel project Domains settings, then configure the DNS record Vercel displays for that subdomain (typically a CNAME; use the project-specific target Vercel provides). Vercel will provision HTTPS after the DNS record verifies.
+
+Android declares App Links for both the old Vercel host and `join.contri.cloudgrains.com`. To enable verified opening on the branded domain, publish `/.well-known/assetlinks.json` on that domain (and on every other App Links host you want verified). It must contain package name `com.contriapp.mobile` and the SHA-256 signing-certificate fingerprint(s) for the distributed Android app, available in Play Console App signing or from the signing keystore. Serve it as JSON with HTTP 200. The fingerprint is signing-key-specific and is intentionally not guessed or checked into this repository. Until that file is configured, branded links still open the web join route, but Android cannot verify them to open the installed app directly.
 
 ## Troubleshooting
 

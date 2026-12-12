@@ -158,8 +158,8 @@ export const TripPage = () => {
   const canManageSettlements = canManageTripSettlements(trip, user?.uid)
   const canManageReceiptPermission = Boolean(canManageTrip && isVerifiedTripCreator(trip, user))
   const inviteOrigin = Capacitor.isNativePlatform()
-    ? (import.meta.env.VITE_MOBILE_AUTH_URL || 'https://contri-app.vercel.app')
-    : window.location.origin
+    ? (import.meta.env.VITE_MOBILE_AUTH_URL || 'https://join.contri.cloudgrains.com')
+    : 'https://join.contri.cloudgrains.com'
   const inviteLink = trip ? buildTripInviteLink(trip.id, inviteOrigin) : ''
 
   const handlePdfExport = async () => {

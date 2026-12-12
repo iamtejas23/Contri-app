@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { Filesystem } from '@capacitor/filesystem'
 import toast from 'react-hot-toast'
 import { Toaster } from 'react-hot-toast'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 
 import { AppShell } from './components/layout/AppShell'
 import { ProtectedRoute } from './routes/ProtectedRoute'
@@ -20,15 +20,30 @@ import { cameraPhotoToReceiptFile } from './lib/cameraReceiptFile'
 import { receiptUploadQueue } from './services/receiptUploadQueue'
 import { clearPendingReceiptCapture, PENDING_CAMERA_RECEIPT_KEY } from './services/receiptCamera'
 import { useAuth } from './context/useAuth'
+import { getTripIdFromInvite } from './lib/invites'
 import { PushNotificationsProvider } from './context/PushNotificationsContext'
 import { ConfirmProvider } from './components/ui/ConfirmDialog'
 
 function App() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined
     let active = true
-    let listener
+    let urlListener
+    let restoredResultListener
+    const openInvite = (url) => {
+      const tripId = getTripIdFromInvite(url)
+      if (tripId) navigate(`/join/${encodeURIComponent(tripId)}`)
+    }
+    CapacitorApp.getLaunchUrl().then((launch) => {
+      if (active && launch?.url) openInvite(launch.url)
+    }).catch(() => {})
+    CapacitorApp.addListener('appUrlOpen', ({ url }) => openInvite(url))
+      .then((handle) => {
+        if (!active) handle.remove()
+        else urlListener = handle
+      }).catch(() => {})
     CapacitorApp.addListener('appRestoredResult', async (event) => {
       if (event.pluginId !== 'Camera' || event.methodName !== 'getPhoto') return
       let target
@@ -49,14 +64,15 @@ function App() {
       }
     }).then((handle) => {
       if (!active) handle.remove()
-      else listener = handle
+      else restoredResultListener = handle
     }).catch(() => {})
 
     return () => {
       active = false
-      listener?.remove()
+      urlListener?.remove()
+      restoredResultListener?.remove()
     }
-  }, [])
+  }, [navigate])
 
   return (
     <>
@@ -76,6 +92,7 @@ function App() {
             <Route element={<Navigate replace to="/settings" />} path="/about" />
             <Route element={<JoinTripPage />} path="/join" />
             <Route element={<JoinTripPage />} path="/join/:tripId" />
+            <Route element={<JoinTripPage />} path="/:tripId" />
             <Route element={<TripPage />} path="/trips/:tripId" />
           </Route>
         </Route>

@@ -11,7 +11,8 @@ export const ProtectedRoute = () => {
     return <LoadingScreen />
   }
 
-  const isJoinRoute = location.pathname === '/join' || location.pathname.startsWith('/join/')
+  const isBrandedInvitePath = /^\/[^/]+\/?$/.test(location.pathname) && !['/login', '/register'].includes(location.pathname)
+  const isJoinRoute = location.pathname === '/join' || location.pathname.startsWith('/join/') || isBrandedInvitePath
   if (!user && !isJoinRoute) {
     return (
       <Navigate
