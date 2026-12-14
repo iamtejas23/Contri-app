@@ -1,14 +1,18 @@
-import { CheckCircle2, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { Info, Languages, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
+import { StatusBar, Style } from '@capacitor/status-bar'
 
 import { useAuth } from '../context/useAuth'
+import { useTheme } from '../context/useTheme'
+import { resolveTheme } from '../lib/theme'
+import { getLanguagePreference, saveLanguagePreference } from '../lib/languagePreference'
 import { Button } from '../components/ui/Button'
 import { BrandMark } from '../components/BrandMark'
 
 const GoogleIcon = () => (
-  <svg className="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none">
+  <svg aria-hidden="true" className="h-5 w-5 flex-shrink-0" viewBox="0 0 24 24" fill="none">
     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
     <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05" />
@@ -16,19 +20,52 @@ const GoogleIcon = () => (
   </svg>
 )
 
-const features = [
-  'Log diesel, toll, food, and hotel in a few taps',
-  'See exactly who owes whom, then pay with UPI',
-  'Share the hisab on WhatsApp before the group chat starts',
-]
+const copy = {
+  en: {
+    tagline: 'Travel together. Split together.',
+    welcome: 'Welcome',
+    google: 'Continue with Google',
+    signing: 'Signing in…',
+    or: 'or',
+    guest: 'Join as Guest',
+    noticeTitle: 'Guest accounts are anonymous.',
+    notice: 'Link Google in your profile to keep access to your trips.',
+    language: 'मराठी',
+  },
+  mr: {
+    tagline: 'एकत्र फिरा. खर्च वाटून घ्या.',
+    welcome: 'स्वागत आहे',
+    google: 'Google ने पुढे जा',
+    signing: 'साइन इन होत आहे…',
+    or: 'किंवा',
+    guest: 'पाहुणे म्हणून सहभागी व्हा',
+    noticeTitle: 'पाहुण्यांची खाती अनामिक असतात.',
+    notice: 'प्रवासाचा प्रवेश कायम ठेवण्यासाठी प्रोफाइलमध्ये Google जोडा.',
+    language: 'English',
+  },
+}
 
 export const AuthPage = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const redirectTo = location.state?.from || '/'
   const { loginWithGoogle, loginWithNativeGoogle } = useAuth()
+  const { preference } = useTheme()
   const isNativeAndroid = Capacitor.getPlatform() === 'android'
   const [loading, setLoading] = useState(false)
+  const [language, setLanguage] = useState(getLanguagePreference)
+  const t = copy[language]
+
+  useEffect(() => {
+    if (!isNativeAndroid) return undefined
+    StatusBar.setBackgroundColor({ color: '#031a23' }).catch(() => {})
+    StatusBar.setStyle({ style: Style.Light }).catch(() => {})
+    return () => {
+      const isDark = resolveTheme(preference, window.matchMedia('(prefers-color-scheme: dark)').matches) === 'dark'
+      StatusBar.setBackgroundColor({ color: isDark ? '#0F1312' : '#F3F4F2' }).catch(() => {})
+      StatusBar.setStyle({ style: isDark ? Style.Light : Style.Dark }).catch(() => {})
+    }
+  }, [isNativeAndroid, preference])
 
   const handleGoogle = async () => {
     setLoading(true)
@@ -48,94 +85,54 @@ export const AuthPage = () => {
   }
 
   return (
-    <div className="min-h-dvh">
-      <div className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-0 lg:flex-row lg:items-stretch lg:gap-6 lg:p-6">
+    <main className="auth-experience" lang={language === 'mr' ? 'mr' : 'en'}>
+      <div className="auth-shell">
+        <header className="auth-brand-row">
+          <a href="/" className="auth-brand" aria-label="Contri home">
+            <BrandMark className="h-12 w-12 rounded-2xl shadow-lg shadow-black/30" />
+            <span className="min-w-0">
+              <strong className="auth-brand-name">Contri</strong>
+              <span className="auth-tagline">{t.tagline}</span>
+            </span>
+          </a>
+          <button className="auth-language" type="button" onClick={() => {
+            const nextLanguage = language === 'en' ? 'mr' : 'en'
+            saveLanguagePreference(nextLanguage)
+            setLanguage(nextLanguage)
+          }} aria-label={`Switch language to ${t.language}`}>
+            <Languages aria-hidden="true" size={16} /> {t.language}
+          </button>
+        </header>
 
-        {/* Brand panel */}
-        <section className="relative isolate flex bg-panel flex-col justify-between overflow-hidden px-6 pb-8 pt-[max(1.75rem,calc(env(safe-area-inset-top)+1rem))] text-white sm:px-8 lg:w-[46%] lg:rounded-xl lg:p-12">
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="h-10 w-10 rounded-lg" />
-            <div>
-              <span className="font-display text-lg font-bold lowercase leading-none text-white">contri</span>
-              <span className="mt-1 block text-2xs text-panel-ink/75">Travel together. Split together.</span>
-            </div>
-          </div>
-
-          <div className="py-9 lg:py-0">
-            <h1 className="font-display text-3xl font-bold tracking-[-0.02em] text-white">
-              Trip khatam.<br />
-              <span className="text-panel-ink/75">Hisab bhi khatam.</span>
-            </h1>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-panel-ink/85">
-              The fastest way for Indian friends to split a trip. Rupees first,
-              UPI to settle, WhatsApp when someone needs a nudge.
-            </p>
-            <ul className="mt-7 space-y-3">
-              {features.map((f) => (
-                <li key={f} className="flex items-start gap-3">
-                  <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 flex-shrink-0 text-panel-ink/75" />
-                  <span className="text-sm text-panel-ink">{f}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p className="hidden text-xs text-panel-ink/75 sm:block">
-            Road trips, long weekends, and the group chat that should not do the math.
-          </p>
+        <section className="auth-hero" aria-label={language === 'mr' ? 'सह्याद्रीतील सूर्यास्ताकडे जाणारे मित्र' : 'Friends trekking toward a Sahyadri sunset'}>
+          <div className="auth-hero-art" role="img" aria-label={language === 'mr' ? 'सूर्यास्ताकडे पाहणारे तीन मित्र, डोंगर आणि किल्ला' : 'Three friends watching the sunset across mountains and a hill fort'} />
         </section>
 
-        {/* Sign-in */}
-        <section className="relative -mt-5 flex flex-1 items-start justify-center rounded-t-sheet bg-canvas px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-7 sm:px-8 lg:mt-0 lg:items-center lg:rounded-none lg:bg-transparent lg:p-12">
-          <div className="w-full max-w-sm">
-            <h2 className="font-display text-2xl font-semibold text-ink">
-              Welcome to Contri
-            </h2>
-            <p className="mt-1.5 text-sm text-ink-2">
-              Sign in with Google to continue or create your account.
-            </p>
-
-            <div className="mt-6 space-y-3">
-              <Button
-                loading={loading}
-                onClick={handleGoogle}
-                size="lg"
-                type="button"
-                variant="secondary"
-                className="w-full border-line-strong"
-              >
-                {loading ? null : <GoogleIcon />}
-                {loading ? 'Signing in…' : 'Continue with Google'}
-              </Button>
-
-              <div className="flex items-center gap-3 py-1 text-2xs font-semibold text-ink-3">
-                <span className="h-px flex-1 bg-line" />
-                or
-                <span className="h-px flex-1 bg-line" />
-              </div>
-
-              <Button
-                className="w-full"
-                disabled={loading}
-                onClick={() => navigate(redirectTo.startsWith('/join') ? redirectTo : '/join')}
-                size="lg"
-                type="button"
-                variant="secondary"
-              >
-                <UserRound aria-hidden="true" className="h-4 w-4" />
-                Join as Guest
-              </Button>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-warn/30 bg-warn-tint p-3.5 text-sm text-warn">
-              <p className="font-semibold">Guest accounts are anonymous.</p>
-              <p className="mt-1 text-warn">
-                Signing out or losing this device can make your trip data hard to recover. Link Google from your profile to keep the same account.
-              </p>
-            </div>
+        <section className="auth-card" aria-labelledby="auth-welcome">
+          <div className="auth-card-heading">
+            <h2 id="auth-welcome">{t.welcome}</h2>
           </div>
+
+          <div className="auth-actions">
+            <Button loading={loading} onClick={handleGoogle} size="lg" type="button" variant="secondary" className="auth-google-button">
+              {loading ? null : <GoogleIcon />}
+              {loading ? t.signing : t.google}
+            </Button>
+            <div className="auth-divider" aria-hidden="true"><span />{t.or}<span /></div>
+            <Button className="auth-guest-button" disabled={loading} onClick={() => navigate(redirectTo.startsWith('/join') ? redirectTo : '/join')} size="lg" type="button" variant="secondary">
+              <UserRound aria-hidden="true" className="h-5 w-5" />
+              {t.guest}
+            </Button>
+          </div>
+
+          <aside className="auth-notice" aria-label={t.noticeTitle}>
+            <Info aria-hidden="true" className="mt-0.5 h-6 w-6 flex-shrink-0" />
+            <div><p className="font-semibold">{t.noticeTitle}</p><p className="mt-1">{t.notice}</p></div>
+          </aside>
         </section>
+
+        <div className="auth-camp-art" aria-hidden="true" />
       </div>
-    </div>
+    </main>
   )
 }

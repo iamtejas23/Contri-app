@@ -3,14 +3,14 @@
   "appName": "Contri",
   "webDir": "dist",
   "android": {
-    "backgroundColor": "#F3F4F2",
+    "backgroundColor": "#031A23",
     "allowMixedContent": false,
     "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
     "StatusBar": {
-      "style": "DARK",
-      "backgroundColor": "#F3F4F2",
+      "style": "LIGHT",
+      "backgroundColor": "#031A23",
       "overlaysWebView": false
     },
     "Keyboard": {
