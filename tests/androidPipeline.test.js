@@ -11,6 +11,7 @@ import { isStableTag } from '../docs/release-data.js'
 import { config } from '../scripts/android-tools.mjs'
 import { APP_SECRETS, decode, parseWebEnv, runCommand, servicesProblems, SIGNING_SECRETS, webEnvProblems } from '../scripts/ci-config.mjs'
 import { planVersion } from '../scripts/ci-version.mjs'
+import { newestRelease } from '../scripts/newest-release.mjs'
 import { archiveProblems, assetProblems, firebaseProblems } from '../scripts/verify-apk.mjs'
 import { toStableRelease } from '../src/lib/appVersion.js'
 
@@ -100,6 +101,16 @@ test('every run gets its own tag, name and files, and none can pass for a stable
     assert.equal(toStableRelease({ tag_name: tag, prerelease: false, draft: false }), null)
     assert.throws(() => planVersion({ repoVersion: '1.5.2', latestTag: 'v1.5.1', tag }), /not a vX\.Y\.Z tag/)
   }
+})
+
+test('the newest release is found by version and run number, not by publishing order', () => {
+  const tags = ['ci-1.5.2-9', 'v1.5.1', 'ci-1.5.2-20', 'v1.5.0', 'v1.4.4-ci.13', 'v1.3.0-debug', 'ci-1.5.2-0', 'latest', '']
+  assert.equal(newestRelease(tags), 'ci-1.5.2-20')
+  assert.equal(newestRelease(tags, { stable: true }), 'v1.5.1')
+  assert.equal(newestRelease([...tags, 'v1.5.2']), 'v1.5.2')
+  assert.equal(newestRelease([...tags, 'v1.5.2', 'ci-1.5.3-21']), 'ci-1.5.3-21')
+  assert.equal(newestRelease(['v1.10.0', 'v1.9.0']), 'v1.10.0')
+  assert.equal(newestRelease(['latest']), undefined)
 })
 
 test('a missing, partial or damaged APK is refused before anything is read from it', () => {

@@ -49,6 +49,17 @@ test('a test build differs only in its version name, and is held to every other 
   assert.match(problems({ ...name, certs: ['a'.repeat(64)] }, { versionName: '1.5.0-ci.7' }), /signing certificate/)
 })
 
+test('a build must install over the newest published build as well', () => {
+  const ci = (versionCode, patch = {}) => apk({ versionName: 'newest', versionCode, ...patch })
+  for (const code of [1004005, 1005001]) assert.equal(problems({}, { newest: ci(code) }), '')
+  assert.match(problems({}, { newest: ci(1006001) }), /below 1006001 of the newest build/)
+  assert.match(problems({}, { newest: ci(1005001, { certs: ['a'.repeat(64)] }) }), /signing certificate compared with the newest build/)
+  const build = readRepoFile('.github/workflows/android-build.yml')
+  assert.match(build, /verify-apk\.mjs .*--previous "\$RUNNER_TEMP\/previous\.apk" --newest "\$RUNNER_TEMP\/newest\.apk"/)
+  // "Latest" may be a CI build, so the official version must not be read from it.
+  assert.doesNotMatch(build, /releases\/latest/)
+})
+
 test('version codes rise with versions and reject anything that is not X.Y.Z', () => {
   assert.equal(versionCodeFor('1.4.3'), 1004004)
   assert.ok(versionCodeFor('1.5.0') > versionCodeFor('1.4.999'))
@@ -80,7 +91,7 @@ test('only a job without the signing key can write, and it needs the finished bu
   for (const name of ['android-build', 'pages']) {
     assert.doesNotMatch(workflow(name), /contents: write|write-all|gh release (create|edit|upload|delete)|publish-release/, name)
   }
-  for (const [name, job] of [['android-release', 'publish'], ['android-apk', 'prerelease']]) {
+  for (const [name, job] of [['android-release', 'publish'], ['android-apk', 'publish']]) {
     const [before, publish] = workflow(name).split(new RegExp(`^ {2}${job}:$`, 'm'))
     assert.match(before, /^permissions:\n {2}contents: read$/m, name)
     assert.doesNotMatch(before, /contents: write|publish-release/, name)
@@ -100,7 +111,7 @@ test('stable releases still start from a vX.Y.Z tag only', () => {
   assert.doesNotMatch(workflow('android-apk'), /tags:/)
 })
 
-test('only a push to main makes a pre-release, and forks and Dependabot never get secrets', () => {
+test('only a push to main makes a release, and forks and Dependabot never get secrets', () => {
   const text = workflow('android-apk')
   const publishes = /^ {4}if: \$\{\{ (.+) \}\}$/m.exec(text)[1]
   const trusted = /^ {6}trusted: \$\{\{ (.+) \}\}$/m.exec(text)[1]

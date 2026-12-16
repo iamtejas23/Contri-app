@@ -2,7 +2,7 @@
 // Checks that an APK is what we meant to build and that phones will accept it.
 //
 //   node scripts/verify-apk.mjs app.apk --version 1.5.0 --previous last-stable.apk
-//   node scripts/verify-apk.mjs app.apk --version 1.5.2 --version-name 1.5.2-ci.42 --previous last-stable.apk
+//   node scripts/verify-apk.mjs app.apk --version 1.5.2 --version-name 1.5.2-ci.42 --previous last-stable.apk --newest last-build.apk
 //
 // Test builds only differ in their version name. Nothing here can be skipped.
 import { createHash } from 'node:crypto'
@@ -49,7 +49,7 @@ export const readIdentity = (apk) => {
 }
 
 /** Problems that would stop the install, or that nobody has reviewed. Empty means good. */
-export const identityProblems = (apk, { version, versionName = version, previous = null }) => {
+export const identityProblems = (apk, { version, versionName = version, previous = null, newest = null }) => {
   const problems = []
   const expect = (label, actual, wanted) => {
     if (JSON.stringify(actual) !== JSON.stringify(wanted)) problems.push(`${label} is ${JSON.stringify(actual)}, expected ${JSON.stringify(wanted)}`)
@@ -71,6 +71,11 @@ export const identityProblems = (apk, { version, versionName = version, previous
     expect('package ID of the previous release', previous.packageId, apk.packageId)
     expect('signing certificate compared with the previous release', apk.certs, previous.certs)
     if (!(apk.versionCode > previous.versionCode)) problems.push(`versionCode ${apk.versionCode} is not above the previous ${previous.versionCode}, so phones would refuse the update`)
+  }
+  if (newest) {
+    // People may also have the newest CI build. Android accepts an equal versionCode, not a lower one.
+    expect('signing certificate compared with the newest build', apk.certs, newest.certs)
+    if (!(apk.versionCode >= newest.versionCode)) problems.push(`versionCode ${apk.versionCode} is below ${newest.versionCode} of the newest build ${newest.versionName}, so phones that have it would refuse the update`)
   }
   return problems
 }
@@ -170,18 +175,21 @@ const refuse = (problems) => {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { version: { type: 'string' }, 'version-name': { type: 'string' }, previous: { type: 'string' } },
+    options: { version: { type: 'string' }, 'version-name': { type: 'string' }, previous: { type: 'string' }, newest: { type: 'string' } },
   })
   const [apk] = positionals
   if (!apk || !values.version || !values.previous) {
-    console.error('Usage: verify-apk.mjs <apk> --version X.Y.Z [--version-name X.Y.Z-ci.N] --previous <apk>')
+    console.error('Usage: verify-apk.mjs <apk> --version X.Y.Z [--version-name X.Y.Z-ci.N] --previous <apk> [--newest <apk>]')
     process.exit(2)
   }
-  refuse([...archiveProblems(apk), ...archiveProblems(values.previous).map((problem) => `previous release: ${problem}`)])
+  refuse([...archiveProblems(apk), ...archiveProblems(values.previous).map((problem) => `previous release: ${problem}`),
+    ...(values.newest ? archiveProblems(values.newest).map((problem) => `newest build: ${problem}`) : [])])
   const identity = readIdentity(apk)
   const previous = readIdentity(values.previous)
+  const newest = values.newest ? readIdentity(values.newest) : null
   console.log(JSON.stringify({ size: statSync(apk).size, sha256: sha256(apk), ...identity }, null, 2))
   console.log(`Previous release: ${previous.versionName} (${previous.versionCode}), certificate ${previous.certs.join()}`)
-  refuse([...identityProblems(identity, { version: values.version, versionName: values['version-name'], previous }), ...contentProblems(apk, identity)])
+  if (newest) console.log(`Newest build: ${newest.versionName} (${newest.versionCode}), certificate ${newest.certs.join()}`)
+  refuse([...identityProblems(identity, { version: values.version, versionName: values['version-name'], previous, newest }), ...contentProblems(apk, identity)])
   console.log('All release checks passed.')
 }

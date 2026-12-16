@@ -2,18 +2,17 @@ import {
   checksumFromDigest,
   checksumFromSidecar,
   fetchJson,
+  fetchLatestStable,
   formatBytes,
   formatDate,
   inlineSegments,
   isStableRelease,
   isTrustedGitHubUrl,
-  LATEST_RELEASE_API_URL,
   parseReleaseNotes,
   RELEASE_HISTORY_API_URL,
   RELEASES_PAGE_URL,
   selectApkAsset,
   selectChecksumAsset,
-  validateLatestRelease,
 } from './release-data.js'
 
 const menuToggle = document.querySelector('.menu-toggle')
@@ -223,7 +222,7 @@ const renderHistory = (releases) => {
 
 const loadReleaseData = async () => {
   const [latestResult, historyResult] = await Promise.allSettled([
-    fetchJson(LATEST_RELEASE_API_URL).then(validateLatestRelease),
+    fetchLatestStable(),
     fetchJson(RELEASE_HISTORY_API_URL),
   ])
 

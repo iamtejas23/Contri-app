@@ -111,6 +111,21 @@ export const fetchJson = async (url, fetchImpl = fetch) => {
   return response.json()
 }
 
+/**
+ * The official release. GitHub's "Latest" can be a CI build from main, so when it is,
+ * look through the release list for the newest plain vX.Y.Z tag.
+ */
+export const fetchLatestStable = async (fetchImpl = fetch) => {
+  const latest = await fetchJson(LATEST_RELEASE_API_URL, fetchImpl)
+  if (isStableRelease(latest)) return validateLatestRelease(latest)
+  for (let page = 1; page <= 10; page += 1) {
+    const releases = await fetchJson(`${RELEASE_HISTORY_API_URL}&page=${page}`, fetchImpl)
+    const stable = latestStableRelease(releases)
+    if (stable) return validateLatestRelease(stable)
+    if (!Array.isArray(releases) || releases.length < 100) break
+  }
+  throw new Error('GitHub lists no stable release.')
+}
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|https:\/\/[^\s)]+)/g
 

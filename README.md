@@ -111,16 +111,21 @@ GitHub Actions builds, signs, checks and publishes the official APK. Nobody uplo
 
 | Workflow | Runs on | Result |
 | --- | --- | --- |
-| `Android build check` | pull requests, pushes to `main`, by hand | Tests, then an APK signed with the official key, kept 14 days as an artifact of the run. A push to `main` also publishes that exact file as a pre-release. |
+| `Android build check` | pull requests, pushes to `main`, by hand | Tests, then an APK signed with the official key, kept 14 days as an artifact of the run. A push to `main` also publishes that exact file as a GitHub Release and marks it Latest. |
 | `Android release` | a pushed tag `vX.Y.Z` | The same build and checks. That exact file becomes the GitHub Release, and its public download is compared with the build. |
 
 Both use the recipe in `.github/workflows/android-build.yml`. Pull requests from forks get no secrets, so they are only compiled.
 
-### Test builds from `main`
+### CI builds from `main`
 
-Every successful push to `main` creates a GitHub pre-release such as **Contri 1.5.2-ci.17** with the tag `ci-1.5.2-17`, the APK and its checksum. The number is the run number, so each build has its own. Pull requests and runs started by hand do not create one, and neither does a push that changes only `docs/` or Markdown files.
+Every successful push to `main` creates a normal GitHub Release such as **Contri 1.5.2-ci.20 (CI build)** with the tag `ci-1.5.2-20`, the APK and its checksum. The number is the run number, so each build has its own. Pull requests and runs started by hand do not create one, and neither does a push that changes only `docs/` or Markdown files.
 
-A pre-release is never marked Latest, so the website and the app's update check keep offering the official version. If its upload or public download does not match the build, it stays or becomes a draft. Pre-releases are not removed automatically.
+**GitHub's "Latest" means the newest build, not the official version.** A CI build replaces the official release as Latest, and `releases/latest` then points to it. CI builds passed the automated checks but nobody approved them as stable. The official version is the highest plain `vX.Y.Z` tag, and the website and the in-app update check look for that one. Apps up to v1.5.1 only read Latest, so their update check shows an error while a CI build has it.
+
+- A build is first published without being Latest. It gets Latest after its public download matched the build.
+- If an older run finishes after a newer one, it is published but Latest stays on the newer build. An official `vX.Y.Z` counts as newer than the CI builds made before it with the same number.
+- If the upload or the public download does not match, the release stays or becomes a draft.
+- CI builds are not removed automatically.
 
 ### Why old CI builds do not install
 
@@ -169,6 +174,8 @@ bash scripts/setup-ci-secrets.sh --upload
 
 versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`. A test build is named after the next version, for example `1.5.2-ci.42`, and has that version's versionCode. It installs over the current release, and the next release installs over it.
 
+A build is also refused when its versionCode is below that of the newest published build. So once `main` has moved to 1.6.0, a v1.5.3 can no longer be released: phones with a 1.6.0 CI build would refuse it.
+
 ### Publish a release
 
 1. Set the version in `package.json`, `package-lock.json` and `android/app/build.gradle`, and add a `CHANGELOG.md` section.
@@ -182,11 +189,11 @@ versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`. A test build i
 
 Pushing `main` also deploys the website, so that stays a separate decision. The tag does not deploy it.
 
-`scripts/verify-apk.mjs` refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and Firebase settings are right, and it can install over the latest release. An existing release is never replaced. If a run fails after creating a draft release, delete that draft on GitHub and re-run the failed job.
+`scripts/verify-apk.mjs` refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and Firebase settings are right, and it can install over the official release and the newest CI build. An existing release is never replaced. If a run fails after creating a draft release, delete that draft on GitHub and re-run the failed job.
 
 These checks do not replace trying the APK on a real phone.
 
-The latest release is at [github.com/iamtejas23/Contri-app/releases/latest](https://github.com/iamtejas23/Contri-app/releases/latest).
+All releases are at [github.com/iamtejas23/Contri-app/releases](https://github.com/iamtejas23/Contri-app/releases). Official versions have a plain `vX.Y.Z` tag.
 
 ## Firebase project setup
 

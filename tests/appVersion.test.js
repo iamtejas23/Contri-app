@@ -93,6 +93,25 @@ test('fetchLatestRelease returns the stable release without auth headers', async
   assert.equal(seen.init.headers.Authorization, undefined)
 })
 
+test('when a CI build is Latest, the newest stable release is taken from the list', async () => {
+  const ci = (run) => ({ ...releasePayload, tag_name: `ci-1.3.3-${run}` })
+  const lookup = async (pages) => {
+    const urls = []
+    const release = await fetchLatestRelease({
+      online: true,
+      fetchImpl: async (url) => {
+        urls.push(url)
+        return response(200, /\/latest$/.test(url) ? ci(200) : pages[Number(/&page=(\d+)$/.exec(url)[1]) - 1])
+      },
+    }).catch((error) => error.kind)
+    return [release.tag || release, urls.length]
+  }
+  const older = { ...releasePayload, tag_name: 'v1.3.1' }
+  assert.deepEqual(await lookup([[ci(200), older, releasePayload]]), ['v1.3.2', 2])
+  assert.deepEqual(await lookup([Array.from({ length: 100 }, (_, i) => ci(200 - i)), [releasePayload]]), ['v1.3.2', 3])
+  assert.deepEqual(await lookup([[ci(1)]]), ['invalid', 2])
+})
+
 test('fetchLatestRelease reports offline, rate limiting, HTTP errors, bad payloads and timeouts', async () => {
   const kindOf = async (options) => {
     try { await fetchLatestRelease(options); return 'ok' } catch (error) { return error.kind }
