@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.5.1 (2026-12-16)
+
+### What's new
+- **A trip's currency is now fixed.** You choose it when you create a trip, and Edit trip shows it as read-only. If you picked the wrong one, create a new trip.
+- **Edits no longer overwrite each other.** If someone else changes an expense or settlement while you are editing it, Contri tells you instead of replacing their change.
+
+### Fixes
+- **No duplicates on a weak connection.** If the connection drops while you save a trip, settlement or advance, trying again within 5 minutes doesn't add it twice.
+- **Dates use your local day.** In India, "today" was still yesterday until 5:30 in the morning.
+- Trips with advance contributions can be deleted again. Guests are told that an admin signed in with Google must do it.
+- Older trips saved without a currency can be edited again.
+- When Contri can't confirm that an expense was deleted, it says so and asks you to check.
+- An open expense shows new receipts and edits straight away.
+- Tapping a notification opens its expense, even if the connection is weak.
+- Joining a trip, saving your profile and signing out no longer hang when you're offline.
+- Changing a member's role no longer undoes another change made at the same time.
+- A new name or photo reaches all your other trips even if one of them can't be updated.
+- CSV files show Marathi correctly in Excel, and text in them can't run as a formula.
+- Closing the share sheet no longer shows an error.
+- Advances in currencies without decimals, such as Japanese Yen, accept whole amounts only.
+
 ## 1.5.0 (2026-12-16)
 
 ### What's new
