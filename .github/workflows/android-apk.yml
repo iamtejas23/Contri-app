@@ -1,8 +1,6 @@
-# Checks that every change still builds into a valid APK. It publishes nothing.
-#
-# A runner has no copy of the signing key, so Gradle signs with a throwaway one and
-# phones refuse the result as an update. Official APKs come from
-# scripts/release-android.sh on the maintainer's machine.
+# Tests every change and builds it into an APK signed with the official key. The APK is
+# an artifact of the run, for testing on a phone. Releases come from a version tag:
+# see android-release.yml.
 name: Android build check
 
 on:
@@ -12,6 +10,7 @@ on:
       - "docs/**"
       - "**/*.md"
       - ".github/workflows/pages.yml"
+  # Never pull_request_target: that would hand the signing key to code from forks.
   pull_request:
   workflow_dispatch:
 
@@ -23,65 +22,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Lint, test, build and verify
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-
-      # Versions come from .nvmrc and scripts/release-config.json; the toolchain
-      # check below fails if a runner drifts from them.
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21.0.13"
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Install the pinned Android SDK packages
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
-
-      - name: Check the toolchain
-        run: node scripts/check-toolchain.mjs
-
-      - name: Install locked dependencies
-        run: npm ci
-
-      - name: Check shipped dependencies for known vulnerabilities
-        run: npm audit --omit=dev --audit-level=moderate
-
-      - name: Install Firebase CLI (emulators for tests)
-        run: npm install --global firebase-tools@15.32.1
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test (Firebase emulators, demo project only)
-        run: npm test
-
-      - name: Web build and Capacitor sync
-        run: |
-          npm run build
-          npx --no-install cap sync android
-
-      - name: Gradle clean build
-        working-directory: android
-        env:
-          # Maven Central rate-limits shared runners; let Gradle retry.
-          GRADLE_OPTS: >-
-            -Dorg.gradle.internal.repository.max.tentatives=6
-            -Dorg.gradle.internal.repository.initial.backoff=2000
-        run: ./gradlew --no-daemon clean assembleDebug
-
-      - name: Verify the APK structure
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          node scripts/verify-apk.mjs android/app/build/outputs/apk/debug/app-debug.apk --version "$version" --ci
+  android:
+    uses: ./.github/workflows/android-build.yml
+    with:
+      trusted: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_WEB_ENV_BASE64: ${{ secrets.ANDROID_WEB_ENV_BASE64 }}
+      ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}

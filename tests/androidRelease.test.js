@@ -9,7 +9,7 @@ import { toStableRelease } from '../src/lib/appVersion.js'
 
 const apk = (patch = {}) => ({
   packageId: config.packageId, versionName: '1.5.0', versionCode: 1005001, minSdk: config.minSdk, targetSdk: config.targetSdk,
-  testOnly: false, launchable: true, permissions: [...config.permissions].sort(), nativeAbis: [], certs: [config.signingCertSha256], v2Signed: true, ...patch,
+  testOnly: false, launchable: true, permissions: [...config.permissions].sort(), nativeAbis: [], certs: [config.signingCertSha256], v1Signed: true, v2Signed: true, ...patch,
 })
 const previous = apk({ versionName: '1.4.3', versionCode: 1004004 })
 const problems = (patch, options = {}) => identityProblems(apk(patch), { version: '1.5.0', previous, ...options }).join('\n')
@@ -31,6 +31,7 @@ test('anything else that blocks an install or was never reviewed is refused', ()
   for (const [patch, expected] of [
     [{ packageId: 'com.contriapp.other' }, /package ID/],
     [{ certs: [], v2Signed: false }, /no valid APK Signature Scheme v2/],
+    [{ v1Signed: false }, /v1 \(JAR\) signature/],
     [{ testOnly: true }, /testOnly/],
     [{ launchable: false }, /no launcher activity/],
     [{ minSdk: 26 }, /minSdk/],
@@ -41,10 +42,11 @@ test('anything else that blocks an install or was never reviewed is refused', ()
   assert.match(problems({}, { previous: apk() }), /not above the previous/)
 })
 
-test('CI mode skips only the signing identity', () => {
-  const unsignedByUs = { certs: ['a'.repeat(64)] }
-  assert.equal(problems(unsignedByUs, { ci: true, previous: null }), '')
-  assert.match(problems({ ...unsignedByUs, testOnly: true }, { ci: true, previous: null }), /testOnly/)
+test('a test build differs only in its version name, and is held to every other rule', () => {
+  const name = { versionName: '1.5.0-ci.7' }
+  assert.equal(problems(name, { versionName: '1.5.0-ci.7' }), '')
+  assert.match(problems(name), /versionName/)
+  assert.match(problems({ ...name, certs: ['a'.repeat(64)] }, { versionName: '1.5.0-ci.7' }), /signing certificate/)
 })
 
 test('version codes rise with versions and reject anything that is not X.Y.Z', () => {
@@ -64,23 +66,33 @@ test('pinned toolchain versions agree across the repository', () => {
   assert.equal(readRepoFile('.nvmrc').trim(), toolchain.node)
   assert.match(readRepoFile('android/variables.gradle'), new RegExp(`buildToolsVersion = '${toolchain.buildTools}'`))
   assert.match(readRepoFile('android/gradle/wrapper/gradle-wrapper.properties'), /^distributionSha256Sum=[0-9a-f]{64}$/m)
-  const workflow = readRepoFile('.github/workflows/android-apk.yml')
+  const workflow = readRepoFile('.github/workflows/android-build.yml')
   for (const pinned of [`java-version: "${toolchain.jdk}"`, `build-tools;${toolchain.buildTools}`, `platforms;android-${toolchain.androidPlatform}`, 'node-version-file: .nvmrc']) {
     assert.ok(workflow.includes(pinned), pinned)
   }
 })
 
-test('no workflow can publish an APK or write to the repository', () => {
-  for (const file of ['android-apk.yml', 'pages.yml']) {
-    const workflow = readRepoFile(`.github/workflows/${file}`)
-    assert.doesNotMatch(workflow, /contents: write|write-all|gh release|action-gh-release|upload-release|upload-artifact/, file)
+test('only the tag workflow can publish, and only from a job without the signing key', () => {
+  const workflow = (name) => readRepoFile(`.github/workflows/${name}.yml`)
+  for (const name of ['android-apk', 'android-build', 'pages']) {
+    assert.doesNotMatch(workflow(name), /contents: write|write-all|gh release (create|edit|upload|delete)|publish-release/, name)
   }
+  const release = workflow('android-release')
+  assert.match(release, /^on:\n {2}push:\n {4}tags: \["v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+"\]\n\n/m)
+  const [before, publish] = release.split(/^ {2}publish:$/m)
+  assert.doesNotMatch(before, /contents: write/)
+  assert.match(publish, /needs: android\n[^]*contents: write/)
+  assert.doesNotMatch(publish, /secrets\./)
 })
 
-test('the release script never overwrites, force-pushes, pushes main or creates a key', () => {
-  const script = readRepoFile('scripts/release-android.sh')
-  assert.doesNotMatch(script, /--clobber|--force|genkeypair|release delete|push origin (?!"refs\/tags)/)
-  assert.ok(script.indexOf('cmp "$OUT/$APK" "$DOWNLOAD/draft/$APK"') < script.indexOf('--draft=false'))
+test('the signing key stays away from forks and third-party test code, and every action is pinned', () => {
+  for (const name of ['android-apk', 'android-build', 'android-release']) {
+    const text = readRepoFile(`.github/workflows/${name}.yml`)
+    assert.doesNotMatch(text, /^\s*pull_request_target:|secrets: inherit|genkeypair|firebase deploy|vercel (deploy|--prod)/m, name)
+    for (const [, action] of text.matchAll(/uses: (\S+)/g)) assert.match(action, /^\.\/|@[0-9a-f]{40}$/, action)
+  }
+  const [check] = readRepoFile('.github/workflows/android-build.yml').split(/^jobs:$/m)[1].split(/^ {2}build:$/m)
+  for (const line of check.split('\n').filter((text) => text.includes('secrets.'))) assert.match(line, /!= '' \}\}$/)
 })
 
 test('old CI pre-releases are ignored by the website and the in-app version check', () => {

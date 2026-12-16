@@ -107,9 +107,16 @@ The project uses Gradle 8.11.1, Android Gradle Plugin 8.9.1, minimum Android SDK
 
 ## Android APK releases
 
-The official APK is built on the maintainer's machine and uploaded to GitHub Releases. **An APK built by GitHub Actions is never published.** The `Android build check` workflow only proves that each change still builds into a valid APK.
+GitHub Actions builds, signs, checks and publishes the official APK. Nobody uploads one by hand.
 
-### Why CI builds do not install
+| Workflow | Runs on | Result |
+| --- | --- | --- |
+| `Android build check` | pull requests, pushes to `main`, by hand | Tests, then an APK signed with the official key, kept 14 days as an artifact of the run. It publishes nothing. |
+| `Android release` | a pushed tag `vX.Y.Z` | The same build and checks. That exact file becomes the GitHub Release, and its public download is compared with the build. |
+
+Both use the recipe in `.github/workflows/android-build.yml`. Pull requests from forks get no secrets, so they are only compiled.
+
+### Why old CI builds do not install
 
 Up to v1.4.4-ci.13, CI published its own pre-release APKs. Phones refused them for two reasons:
 
@@ -120,7 +127,7 @@ Those APKs were also built without the Firebase settings, so sign-in and push co
 
 ### Verified toolchain
 
-`scripts/release-config.json` and `.nvmrc` hold the only supported versions. `node scripts/check-toolchain.mjs` compares them with the machine, both locally and in CI.
+`scripts/release-config.json` and `.nvmrc` hold the only supported versions. `node scripts/check-toolchain.mjs` compares them with the machine, and CI runs it before every build.
 
 | Tool | Version |
 | --- | --- |
@@ -131,28 +138,47 @@ Those APKs were also built without the Firebase settings, so sign-in and push co
 
 ### The signing key
 
-Every official release is signed with the key in `~/.android/debug.keystore` on the maintainer's machine. Its certificate SHA-256 is in `scripts/release-config.json`.
+Every official release is signed with one key. The original is `~/.android/debug.keystore` on the maintainer's machine, and its certificate SHA-256 is in `scripts/release-config.json`. GitHub Actions uses a copy of the same key from its encrypted secrets. A build stops when the key is missing or its certificate does not match; CI never creates one.
 
-- **Keep a private backup.** If the file is lost, nobody can update: every user has to uninstall and reinstall. Gradle creates a *different* key when the file is missing, so restore the backup before building.
-- Never commit it, upload it, or replace it. A new key breaks updates for everyone who has the app.
-- The release script stops when the key is missing or its certificate does not match.
+- **Keep a private backup.** GitHub never shows a secret again. If the key is lost, nobody can update: every user has to uninstall and reinstall.
+- Never commit it or replace it. A new key breaks updates for everyone who has the app.
+- Anyone who can push to this repository can run a workflow that uses it, so give write access carefully.
+
+| Actions secret | Holds |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | The key, in a PKCS12 file with its own strong password |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | That password |
+| `ANDROID_KEY_ALIAS` | The name of the key in that file |
+| `ANDROID_WEB_ENV_BASE64` | The `VITE_` lines of `.env` |
+| `ANDROID_GOOGLE_SERVICES_BASE64` | `android/app/google-services.json` |
+
+The last two are public client settings that every APK contains. A service account or another server credential is refused. To set all six, run this on the machine that has the key, `.env` and `google-services.json`:
+
+```bash
+bash scripts/setup-ci-secrets.sh --dry-run   # checks everything, uploads nothing
+bash scripts/setup-ci-secrets.sh --upload
+```
+
+### Versions
+
+versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`. A test build is named after the next version, for example `1.5.2-ci.42`, and has that version's versionCode. It installs over the current release, and the next release installs over it.
 
 ### Publish a release
 
-You also need `gh auth login`, the Firebase CLI (for the tests), the root `.env`, and `android/app/google-services.json`.
-
-1. Set the version in `package.json`, `package-lock.json` and `android/app/build.gradle`, and add a `CHANGELOG.md` section. versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`.
+1. Set the version in `package.json`, `package-lock.json` and `android/app/build.gradle`, and add a `CHANGELOG.md` section.
 2. Commit everything.
-3. Run these two commands with your new version number. The first builds and checks without publishing anything; the second publishes that exact file:
+3. Tag that commit and push only the tag, with your new version number:
 
    ```bash
-   bash scripts/release-android.sh build v1.5.1
-   bash scripts/release-android.sh publish v1.5.1
+   git tag -a v1.5.2 -m "Contri v1.5.2"
+   git push origin v1.5.2
    ```
 
-`build` runs the toolchain, key, dependency, lint and test checks, then a clean build. `scripts/verify-apk.mjs` then refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and app config are right, and it can install over the latest stable release. The result goes to `release-artifacts/vX.Y.Z/`, which Git ignores.
+Pushing `main` also deploys the website, so that stays a separate decision. The tag does not deploy it.
 
-`publish` pushes only the tag, uploads to a draft, and publishes after the uploaded file matches. It then downloads the public file and compares it again. It never replaces a tag or a release. It does not push `main`, because that also deploys the website.
+`scripts/verify-apk.mjs` refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and Firebase settings are right, and it can install over the latest release. An existing release is never replaced. If a run fails after creating a draft release, delete that draft on GitHub and re-run the failed job.
+
+These checks do not replace trying the APK on a real phone.
 
 The latest release is at [github.com/iamtejas23/Contri-app/releases/latest](https://github.com/iamtejas23/Contri-app/releases/latest).
 
