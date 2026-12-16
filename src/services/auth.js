@@ -16,6 +16,7 @@ import { Capacitor } from '@capacitor/core'
 
 import { auth, db, googleProvider } from '../firebase/config'
 import { notifyFirebaseError } from '../lib/errors'
+import { isDeviceOffline } from '../lib/onlineWrite.js'
 import { createGuestSession } from '../lib/guestAuth'
 import { getDisplayName } from '../lib/utils'
 import { getGooglePhotoURL, hasGoogleProvider } from '../lib/googleProfile.js'
@@ -23,6 +24,9 @@ import { syncTripMemberProfile } from './memberProfiles.js'
 import { publishUserLookup } from '../lib/userLookup.js'
 
 const ensureUserProfileOnce = async (user) => {
+  // Offline, these writes would never resolve and would block app start. The
+  // cached profile is enough; the sync runs again on the next online start.
+  if (isDeviceOffline()) return
   const userRef = doc(db, 'users', user.uid)
 
   try {
@@ -44,6 +48,8 @@ const ensureUserProfileOnce = async (user) => {
     }
 
     const snapshot = await getDoc(userRef)
+    // Firestore answers from its cache when the connection is up but dead.
+    if (snapshot.metadata.fromCache) return
     const googlePhotoURL = isGoogleUser ? getGooglePhotoURL(profileUser) : ''
     const trustedGooglePhotoURL = refreshedGoogleProfile ? googlePhotoURL : ''
     const displayName = profileUser.displayName || snapshot.data()?.name || getDisplayName(profileUser)

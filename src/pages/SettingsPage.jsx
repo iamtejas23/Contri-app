@@ -19,6 +19,8 @@ import { useAuth } from '../context/useAuth'
 import { useTheme } from '../context/useTheme'
 import { usePushNotifications } from '../context/usePushNotifications'
 import { getDisplayName } from '../lib/utils'
+import { useConfirm } from '../components/ui/confirm-context'
+import { useExpenseOutbox } from '../hooks/useExpenseOutbox'
 import { openCreatorLink, openExternalLink, CREATOR_URL, GITHUB_URL } from '../lib/creatorLink'
 import { isNotificationSoundEnabled, persistNotificationSoundPreference } from '../lib/notificationSound'
 import { syncOwnPushSoundPreference } from '../services/pushNotifications'
@@ -49,9 +51,23 @@ export const SettingsPage = () => {
   const { preference, setThemePreference } = useTheme()
   const { user, profile, logout } = useAuth()
   const push = usePushNotifications()
+  const confirm = useConfirm()
+  const unsyncedCount = useExpenseOutbox().filter((entry) => entry.status !== 'synced').length
   const [soundEnabled, setSoundEnabled] = useState(isNotificationSoundEnabled)
   const displayName = getDisplayName(profile || user)
   const accountEmail = profile?.contactEmail || profile?.email || user?.email
+
+  const handleLogout = async () => {
+    if (unsyncedCount && !(await confirm({
+      title: 'Sign out with unsynced expenses?',
+      description: `${unsyncedCount} ${unsyncedCount === 1 ? 'expense has' : 'expenses have'} not reached the trip yet.`,
+      detail: user?.isAnonymous
+        ? 'You cannot sign back in to a guest account, so these expenses would be lost.'
+        : 'They stay on this device and sync the next time you sign in here with this account.',
+      confirmLabel: 'Sign out',
+    }))) return
+    await logout()
+  }
 
   const handleSoundToggle = async () => {
     const nextValue = !soundEnabled
@@ -199,7 +215,7 @@ export const SettingsPage = () => {
             <Link className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-inset/60 focus-visible:outline-brand" to="/profile">
               Manage account
             </Link>
-            <Button onClick={logout} type="button" variant="ghost">
+            <Button onClick={handleLogout} type="button" variant="ghost">
               <LogOut aria-hidden="true" className="h-4 w-4" />
               Sign out
             </Button>

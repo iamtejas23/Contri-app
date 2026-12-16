@@ -16,11 +16,13 @@ import { Select } from '../ui/Select'
 import { ticketRef } from '../../lib/ticket'
 import { ExpenseDetailDialog } from './ExpenseDetailDialog'
 import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
+import { SyncBadge } from './QueuedExpenses'
 import { ExternalAnchor } from '../ui/ExternalAnchor'
 
+const NO_IDS = new Set()
 const expenseKey = (expense) => expense.id
 
-export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onEdit, onDelete, onCreate, currentUserId, currentUser, trip, canManage = false, targetExpenseId = '', onDismissTarget }) => {
+export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onEdit, onDelete, onCreate, currentUserId, currentUser, trip, canManage = false, targetExpenseId = '', onDismissTarget, syncedIds = NO_IDS }) => {
   const [search, setSearch]               = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [selectedExpenseState, setSelectedExpenseState] = useState(null)
@@ -152,6 +154,7 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
                     {expense.note ? (
                       <p className="mt-1 line-clamp-2 break-words text-sm text-ink-2 [overflow-wrap:anywhere]">“{expense.note}”</p>
                     ) : null}
+                    {syncedIds.has(expense.id) ? <div className="mt-1.5"><SyncBadge status="synced" /></div> : null}
                     <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
                       <p className="receipt-mono min-w-0 break-words text-ink-3">
                         {expense.category ? <span className="whitespace-nowrap">{expense.category} · </span> : null}

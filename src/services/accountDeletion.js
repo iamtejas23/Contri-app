@@ -8,6 +8,7 @@ import { auth, db, googleProvider } from '../firebase/config'
 import {
   canRequestAccountDeletion, deleteRegisteredAccountData, findAdminHandoverBlockers, loadOwnTrips,
 } from '../lib/accountDeletion.js'
+import { expenseOutbox } from './expenseOutbox'
 import { removeOwnPushToken } from './pushNotifications.js'
 
 export {
@@ -72,6 +73,7 @@ export const deleteCurrentAccount = async () => {
         code: error?.code, cleanup,
       })
     }
+    await expenseOutbox.clearUser(user.uid)
     return { authDeleted: true, cleanup }
   })().finally(() => {
     deletionInFlight = null

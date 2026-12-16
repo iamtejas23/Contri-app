@@ -79,6 +79,11 @@ export const useTripData = (tripId) => {
     const unsubscribeTrip = onSnapshot(
       doc(db, 'trips', tripId),
       (snapshot) => {
+        // "Missing" from the cache only means this trip was never opened here.
+        if (!snapshot.exists() && snapshot.metadata.fromCache) {
+          recordStreamError('trip', null, 'You’re offline and this trip is not saved on this device yet. Connect to the internet, then try again.')
+          return
+        }
         clearStreamError('trip')
         updateForTrip((current) => ({
           ...current,

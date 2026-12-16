@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -8,6 +7,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 
+import { commitOnline } from '../lib/onlineWrite.js'
 import { buildMemberFromIdentity } from '../lib/utils.js'
 
 const deleteCollectionDocs = async (database, collectionRef) => {
@@ -24,7 +24,8 @@ const deleteCollectionDocs = async (database, collectionRef) => {
 export const createTripDocument = async ({ database, values, actor }) => {
   const adminMember = buildMemberFromIdentity(actor, 'admin')
 
-  const tripRef = await addDoc(collection(database, 'trips'), {
+  const tripRef = doc(collection(database, 'trips'))
+  await commitOnline(database, (writer) => writer.set(tripRef, {
     ...values,
     createdBy: actor.uid,
     members: [adminMember],
@@ -32,7 +33,7 @@ export const createTripDocument = async ({ database, values, actor }) => {
     adminIds: [actor.uid],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-  })
+  }))
 
   return tripRef.id
 }

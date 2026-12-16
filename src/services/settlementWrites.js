@@ -4,14 +4,13 @@ import { ACTIVITY_TYPES, createActivityPayload } from '../lib/activity.js'
 import { fromMinorUnits, parseMinorUnits } from '../lib/money.js'
 import { assertFinanciallyValid, validateSettlementForWrite } from '../lib/financialValidation.js'
 
-export const buildCreateSettlementBatch = ({ database, tripId, values, actor, currency = 'INR' }) => {
+export const buildCreateSettlementBatch = ({ database, tripId, values, actor, currency = 'INR', writer = writeBatch(database) }) => {
   assertFinanciallyValid(validateSettlementForWrite({ values, currency }))
   const settlementRef = doc(collection(database, 'trips', tripId, 'settlements'))
   const activityRef = doc(collection(database, 'trips', tripId, 'activity'))
   const amount = fromMinorUnits(parseMinorUnits(values.amount, currency), currency)
-  const batch = writeBatch(database)
 
-  batch.set(settlementRef, {
+  writer.set(settlementRef, {
     from: values.from,
     to: values.to,
     amount,
@@ -21,7 +20,7 @@ export const buildCreateSettlementBatch = ({ database, tripId, values, actor, cu
     createdBy: actor.uid,
     createdAt: serverTimestamp(),
   })
-  batch.set(
+  writer.set(
     activityRef,
     createActivityPayload({
       type: ACTIVITY_TYPES.SETTLEMENT_CREATED,
@@ -36,17 +35,16 @@ export const buildCreateSettlementBatch = ({ database, tripId, values, actor, cu
     }),
   )
 
-  return { batch, settlementId: settlementRef.id, activityId: activityRef.id }
+  return { batch: writer, settlementId: settlementRef.id, activityId: activityRef.id }
 }
 
-export const buildUpdateSettlementBatch = ({ database, tripId, settlementId, values, actor, currency = 'INR' }) => {
+export const buildUpdateSettlementBatch = ({ database, tripId, settlementId, values, actor, currency = 'INR', writer = writeBatch(database) }) => {
   assertFinanciallyValid(validateSettlementForWrite({ values, currency }))
   const settlementRef = doc(database, 'trips', tripId, 'settlements', settlementId)
   const activityRef = doc(collection(database, 'trips', tripId, 'activity'))
   const amount = fromMinorUnits(parseMinorUnits(values.amount, currency), currency)
-  const batch = writeBatch(database)
 
-  batch.update(settlementRef, {
+  writer.update(settlementRef, {
     from: values.from,
     to: values.to,
     amount,
@@ -56,23 +54,22 @@ export const buildUpdateSettlementBatch = ({ database, tripId, settlementId, val
     updatedAt: serverTimestamp(),
     updatedBy: actor.uid,
   })
-  batch.set(activityRef, createActivityPayload({
+  writer.set(activityRef, createActivityPayload({
     type: ACTIVITY_TYPES.SETTLEMENT_UPDATED,
     actor,
     message: '{actor} updated a settlement from {from} to {to} for {amount}.',
     meta: { from: values.from, to: values.to, amount, settlementId },
   }))
 
-  return { batch, settlementId, activityId: activityRef.id }
+  return { batch: writer, settlementId, activityId: activityRef.id }
 }
 
-export const buildDeleteSettlementBatch = ({ database, tripId, settlementId, settlement, actor }) => {
+export const buildDeleteSettlementBatch = ({ database, tripId, settlementId, settlement, actor, writer = writeBatch(database) }) => {
   const settlementRef = doc(database, 'trips', tripId, 'settlements', settlementId)
   const activityRef = doc(collection(database, 'trips', tripId, 'activity'))
-  const batch = writeBatch(database)
 
-  batch.delete(settlementRef)
-  batch.set(activityRef, createActivityPayload({
+  writer.delete(settlementRef)
+  writer.set(activityRef, createActivityPayload({
     type: ACTIVITY_TYPES.SETTLEMENT_DELETED,
     actor,
     message: '{actor} deleted a settlement from {from} to {to} for {amount}.',
@@ -84,5 +81,5 @@ export const buildDeleteSettlementBatch = ({ database, tripId, settlementId, set
     },
   }))
 
-  return { batch, activityId: activityRef.id }
+  return { batch: writer, activityId: activityRef.id }
 }

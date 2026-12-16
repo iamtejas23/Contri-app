@@ -18,6 +18,7 @@ A standalone, dependency-free GitHub Pages site lives in [`docs/`](./docs/). It 
 | Guest accounts | Firebase Anonymous Authentication; guests can join trips and can link Google from their profile. Guest email is optional contact information and is not verified. |
 | Trips and members | Create trips, search your trip list, invite registered users by email, or join with a trip ID/invite link. |
 | Expenses and balances | Add expenses with equal, percentage, shares, or exact splits; view balances, settlement suggestions, budget progress, and trip activity. |
+| Offline expenses | Trips opened before stay readable offline. New expenses are stored on the device first (Pending sync, Syncing, Synced, Failed) and sync automatically. Queued expenses are not counted in balances or exports until the server confirms them. Other changes need a connection. The Android app can also start offline; the website cannot be reloaded offline because it has no service worker. |
 | Settlements | Trip admins can record cash, UPI, or online settlements. |
 | Notifications | Expense notifications appear in the in-app notification center while the app is running. Background Android push notifications are not implemented. |
 | Profile and settings | Edit a display name, photo URL, and UPI ID; choose light, dark, or system appearance. Theme preference is stored on the current device. |
@@ -46,6 +47,12 @@ flowchart LR
   Runtime -->|Android only| Bridge[Capacitor bridge]
   Bridge --> Native[Android plugins and intents]
 ```
+
+### Offline expense sync
+
+New expenses go to a per-account IndexedDB queue (`src/lib/expenseOutbox.js`), not to Firestore's own offline write queue, because Firestore drops a write that the server rejects. Each entry has a stable operation ID that is also its expense and activity document ID. `src/services/expenseSync.js` saves it in a server transaction that first checks whether that ID already landed, so retries cannot create duplicates.
+
+Write everything else that must not be replayed after a restart with `commitOnline` (`src/lib/onlineWrite.js`). To run the app against the local Auth and Firestore emulators, set `VITE_FIREBASE_EMULATOR_HOST=127.0.0.1` and a `demo-` project ID; the flag is ignored for any other project.
 
 ### Main project layout
 

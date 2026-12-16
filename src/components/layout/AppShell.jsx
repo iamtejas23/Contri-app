@@ -7,6 +7,7 @@ import { getDisplayName } from '../../lib/utils'
 import { Avatar } from '../ui/Avatar'
 import { BrandMark } from '../BrandMark'
 import { Badge } from '../ui/Badge'
+import { SyncStatusBanner } from './SyncStatusBanner'
 import { NotificationCenter } from '../notifications/NotificationCenter'
 
 const navItems = [
@@ -115,6 +116,7 @@ export const AppShell = () => {
 
       {/* Page content */}
       <main ref={mainRef} className="app-main mx-auto min-w-0 max-w-7xl pb-[calc(6.5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
+        {user ? <SyncStatusBanner /> : null}
         <Outlet />
       </main>
 

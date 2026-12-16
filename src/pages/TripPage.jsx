@@ -27,6 +27,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { ActivityFeed } from '../components/feed/ActivityFeed'
 import { ExpenseFormModal } from '../components/expenses/ExpenseFormModal'
+import { QueuedExpenses } from '../components/expenses/QueuedExpenses'
 import { ExpenseList } from '../components/expenses/ExpenseList'
 import { Presence } from '../components/ui/presence'
 import { QuickAddSheet } from '../components/expenses/QuickAddSheet'
@@ -61,7 +62,10 @@ import { buildHisabMessage, buildInviteMessage, openWhatsApp } from '../lib/shar
 import { buildTripInviteLink } from '../lib/invites'
 import { buildActor, copyToClipboard } from '../lib/utils'
 import { useTripData } from '../hooks/useTripData'
-import { createExpense, deleteExpense, updateExpense } from '../services/expenses'
+import { useTripOutbox } from '../hooks/useExpenseOutbox'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import { createExpense, deleteExpense, reviseQueuedExpense, updateExpense } from '../services/expenses'
+import { expenseOutbox } from '../services/expenseOutbox'
 import { createSettlement, deleteSettlement, updateSettlement, updateSettlementManagementPermission } from '../services/settlements'
 import { findUserByEmail } from '../services/users'
 import { isVerifiedTripCreator } from '../lib/receiptPermissions'
@@ -97,6 +101,8 @@ export const TripPage = () => {
   const targetExpenseId = searchParams.get('expenseId') || ''
   const { trip, expenses, settlements, advances, activity, loading, notFound, error, retry } = useTripData(tripId)
   const { user, profile } = useAuth()
+  const online = useOnlineStatus()
+  const { queued, syncedIds } = useTripOutbox(tripId, expenses)
 
   const [activeTabState, setActiveTabState] = useState('overview')
   const activeTab = tabs.some((tab) => tab.value === requestedTab) ? requestedTab : activeTabState
@@ -113,6 +119,7 @@ export const TripPage = () => {
   const [pdfExporting, setPdfExporting] = useState(false)
   const [expensePrefill, setExpensePrefill] = useState(null)
   const [editingExpense, setEditingExpense] = useState(null)
+  const [revisingEntry, setRevisingEntry] = useState(null)
   const [showTripModal, setShowTripModal] = useState(false)
   const [showClearTripData, setShowClearTripData] = useState(false)
   const [showInviteDialog, setShowInviteDialog] = useState(false)
@@ -356,15 +363,59 @@ export const TripPage = () => {
       return
     }
 
-    await createExpense({
+    if (revisingEntry) {
+      await reviseQueuedExpense({
+        opId: revisingEntry.opId,
+        memberIds: trip.memberIds || members.map((member) => member.uid),
+        currency: trip.currency,
+        values,
+        actor,
+        canChoosePayer: isAdmin,
+      })
+      toast.success('Expense updated. Syncing again.')
+      return
+    }
+
+    const { status, durable } = await createExpense({
       tripId: trip.id,
       tripName: trip.name,
       memberIds: trip.memberIds || members.map((member) => member.uid),
       currency: trip.currency,
       values,
       actor,
+      canChoosePayer: isAdmin,
     })
-    toast.success('Expense added.')
+    if (status === 'synced') toast.success('Expense added.')
+    else toast(durable
+      ? 'Saved on this device. It will sync when the connection is back.'
+      : 'Not saved to the trip yet. Keep Contri open until it syncs.')
+  }
+
+  const handleQueuedRetry = async (entry) => {
+    if (!online) {
+      toast('You’re offline. This will sync when you’re back online.')
+      return
+    }
+    try {
+      await expenseOutbox.retry(entry.opId)
+    } catch (retryError) {
+      toast.error(retryError.message)
+    }
+  }
+
+  const handleQueuedDiscard = async (entry) => {
+    if (!(await confirm({
+      title: 'Discard this expense?',
+      description: `“${entry.values.title}” (${formatCurrency(entry.values.amount, entry.currency)}) will be removed from this device and will not be added to the trip.`,
+      detail: entry.attempts ? 'If an earlier attempt already reached the trip, that copy stays there.' : undefined,
+      confirmLabel: 'Discard',
+    }))) return
+    try {
+      await expenseOutbox.discard(entry.opId)
+      toast.success('Expense discarded.')
+    } catch (discardError) {
+      toast.error(discardError.message)
+    }
   }
 
   const handleExpenseDelete = async (expense) => {
@@ -727,7 +778,27 @@ export const TripPage = () => {
       ) : null}
 
       {activeTab === 'expenses' ? (
+        <div className="space-y-4">
+        <QueuedExpenses
+          entries={queued}
+          membersMap={membersMap}
+          onDiscard={handleQueuedDiscard}
+          onEdit={(entry) => {
+            setEditingExpense(null)
+            setRevisingEntry(entry)
+            // People who left the trip have no control in the form, so drop them here.
+            setExpensePrefill({
+              ...entry.values,
+              paidBy: membersMap[entry.values.paidBy] ? entry.values.paidBy : user?.uid,
+              splitAmong: entry.values.splitAmong.filter((item) => membersMap[item.uid]),
+            })
+            setShowExpenseModal(true)
+          }}
+          onRetry={handleQueuedRetry}
+          online={online}
+        />
         <ExpenseList
+          syncedIds={syncedIds}
           activity={activity}
           trip={trip ? { ...trip, id: tripId } : null}
           currency={trip.currency}
@@ -745,6 +816,7 @@ export const TripPage = () => {
           }}
           canManage={canManageTrip}
         />
+        </div>
       ) : null}
 
       {activeTab === 'route' ? (
@@ -997,6 +1069,7 @@ export const TripPage = () => {
           onClose={() => {
             setShowExpenseModal(false)
             setEditingExpense(null)
+            setRevisingEntry(null)
             setExpensePrefill(null)
           }}
           onSubmit={handleExpenseSubmit}

@@ -26,7 +26,14 @@ const buildExpensePayload = ({ values, actor, existingExpense, currency = 'INR' 
   }
 }
 
-export const buildCreateExpenseBatch = ({
+/**
+ * Writes a new expense, its activity entry and one notification per member with
+ * any atomic writer (a WriteBatch or a Transaction).
+ */
+export const writeCreateExpense = ({
+  writer,
+  expenseRef,
+  activityRef,
   database,
   tripId,
   tripName,
@@ -35,17 +42,13 @@ export const buildCreateExpenseBatch = ({
   values,
   actor,
 }) => {
-  assertFinanciallyValid(validateExpenseForWrite({ values, currency }))
-  const expenseRef = doc(collection(database, 'trips', tripId, 'expenses'))
-  const activityRef = doc(collection(database, 'trips', tripId, 'activity'))
   const payload = buildExpensePayload({ values, actor, currency })
-  const batch = writeBatch(database)
 
-  batch.set(expenseRef, {
+  writer.set(expenseRef, {
     ...payload,
     createdAt: serverTimestamp(),
   })
-  batch.set(
+  writer.set(
     activityRef,
     createActivityPayload({
       type: ACTIVITY_TYPES.EXPENSE_CREATED,
@@ -76,10 +79,28 @@ export const buildCreateExpenseBatch = ({
       'notifications',
       expenseNotificationId(tripId, expenseRef.id),
     )
-    batch.set(notificationRef, {
+    writer.set(notificationRef, {
       ...notification,
       createdAt: serverTimestamp(),
     })
+  })
+}
+
+export const buildCreateExpenseBatch = ({
+  database,
+  tripId,
+  tripName,
+  memberIds,
+  currency,
+  values,
+  actor,
+}) => {
+  assertFinanciallyValid(validateExpenseForWrite({ values, currency }))
+  const expenseRef = doc(collection(database, 'trips', tripId, 'expenses'))
+  const activityRef = doc(collection(database, 'trips', tripId, 'activity'))
+  const batch = writeBatch(database)
+  writeCreateExpense({
+    writer: batch, expenseRef, activityRef, database, tripId, tripName, memberIds, currency, values, actor,
   })
 
   return { batch, expenseId: expenseRef.id, activityId: activityRef.id }

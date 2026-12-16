@@ -4,12 +4,12 @@ import {
   doc,
   runTransaction,
   serverTimestamp,
-  updateDoc,
 } from 'firebase/firestore'
 
 import { auth, db } from '../firebase/config.js'
 import { createActivityPayload } from '../lib/activity.js'
 import { notifyFirebaseError } from '../lib/errors.js'
+import { assertOnline, commitOnline } from '../lib/onlineWrite.js'
 import { addMemberToTrip } from '../lib/joinTrip.js'
 import { buildMemberFromIdentity } from '../lib/utils.js'
 import { createTripDocument, deleteTripDocuments } from './tripDocuments.js'
@@ -28,10 +28,10 @@ export const createTrip = async ({ values, actor }) => {
 
 export const updateTrip = async (tripId, values) => {
   try {
-    await updateDoc(doc(db, 'trips', tripId), {
+    await commitOnline(db, (writer) => writer.update(doc(db, 'trips', tripId), {
       ...values,
       updatedAt: serverTimestamp(),
-    })
+    }))
   } catch (error) {
     notifyFirebaseError(error, 'We could not save those trip changes.')
     throw error
@@ -39,10 +39,10 @@ export const updateTrip = async (tripId, values) => {
 }
 
 export const updateReceiptUploadPermission = async (tripId, enabled) => {
-  await updateDoc(doc(db, 'trips', tripId), {
+  await commitOnline(db, (writer) => writer.update(doc(db, 'trips', tripId), {
     allowMemberReceiptUploads: enabled === true,
     updatedAt: serverTimestamp(),
-  })
+  }))
 }
 
 export const updateReceiptViewPermission = async ({ tripId, memberUid, enabled, actorUid }) => {
@@ -81,6 +81,7 @@ export const updateReceiptViewPermission = async ({ tripId, memberUid, enabled, 
 
 export const deleteTrip = async (tripId) => {
   try {
+    assertOnline()
     await deleteTripDocuments({ database: db, tripId })
   } catch (error) {
     notifyFirebaseError(error, 'We could not delete that trip.')
@@ -132,11 +133,11 @@ export const updateTripMemberRole = async ({ tripId, members, memberId, role }) 
       .filter((member) => member.role === 'admin')
       .map((member) => member.uid)
 
-    await updateDoc(doc(db, 'trips', tripId), {
+    await commitOnline(db, (writer) => writer.update(doc(db, 'trips', tripId), {
       members: nextMembers,
       adminIds: nextAdminIds,
       updatedAt: serverTimestamp(),
-    })
+    }))
   } catch (error) {
     notifyFirebaseError(error, 'We could not update that member role.')
     throw error

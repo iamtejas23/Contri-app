@@ -20,12 +20,14 @@ import { cameraPhotoToReceiptFile } from './lib/cameraReceiptFile'
 import { receiptUploadQueue } from './services/receiptUploadQueue'
 import { clearPendingReceiptCapture, PENDING_CAMERA_RECEIPT_KEY } from './services/receiptCamera'
 import { useAuth } from './context/useAuth'
+import { useExpenseOutboxSession } from './hooks/useExpenseOutbox'
 import { getTripIdFromInvite } from './lib/invites'
 import { PushNotificationsProvider } from './context/PushNotificationsContext'
 import { ConfirmProvider } from './components/ui/ConfirmDialog'
 
 function App() {
   const { user } = useAuth()
+  useExpenseOutboxSession(user?.uid)
   const navigate = useNavigate()
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined
