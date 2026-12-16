@@ -7,6 +7,7 @@ import { formatCurrency } from '../../lib/currency'
 import { formatDate } from '../../lib/date'
 import { buildExpenseCreationActivityMap, resolveExpenseCreator } from '../../lib/expenseCreators'
 import { sortExpensesNewestFirst } from '../../lib/expenseSorting'
+import { findOpenExpense } from '../../lib/openExpense'
 import { canViewTripReceipts } from '../../lib/receiptPermissions'
 import { resolveSplitAmounts } from '../../lib/splits'
 import { Button } from '../ui/Button'
@@ -25,8 +26,8 @@ const expenseKey = (expense) => expense.id
 export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onEdit, onDelete, onCreate, currentUserId, currentUser, trip, canManage = false, targetExpenseId = '', onDismissTarget, syncedIds = NO_IDS }) => {
   const [search, setSearch]               = useState('')
   const [categoryFilter, setCategoryFilter] = useState('all')
-  const [selectedExpenseState, setSelectedExpenseState] = useState(null)
-  const selectedExpense = selectedExpenseState || expenses.find((expense) => expense.id === targetExpenseId) || null
+  const [selectedExpenseId, setSelectedExpenseId] = useState('')
+  const selectedExpense = findOpenExpense(expenses, selectedExpenseId, targetExpenseId)
   const creationActivityMap = useMemo(() => buildExpenseCreationActivityMap(activity), [activity])
 
   const categories = useMemo(() => [...new Set(expenses.map((e) => e.category))].sort(), [expenses])
@@ -131,7 +132,7 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
                         <button
                           aria-label={`Details for ${title}`}
                           className="text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
-                          onClick={() => setSelectedExpenseState(expense)}
+                          onClick={() => setSelectedExpenseId(expense.id)}
                           type="button"
                         >
                           {title}
@@ -201,7 +202,7 @@ export const ExpenseList = ({ expenses, membersMap, activity = [], currency, onE
         expense={selectedExpense}
         membersMap={membersMap}
         onClose={() => {
-          setSelectedExpenseState(null)
+          setSelectedExpenseId('')
           onDismissTarget?.()
         }}
         open={Boolean(selectedExpense)}

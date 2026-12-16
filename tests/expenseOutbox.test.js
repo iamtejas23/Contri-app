@@ -339,3 +339,32 @@ test('errors are classified as retryable or final', () => {
   assert.ok(!isTransientSyncError(new Error('Expense title is required.')))
   assert.equal(describeSyncError(new Error('Expense title is required.')).message, 'Expense title is required.')
 })
+
+test('an expense this device could not store survives a change in another tab', async () => {
+  const records = new Map()
+  const storage = { ...createMemoryOutboxStorage(records), put: async () => { throw new Error('quota') } }
+  const server = createServer()
+  server.respond = async () => { throw coded('unavailable') }
+  const { outbox, clock } = await setup({ records, storage, server })
+  const { opId, durable } = await outbox.enqueue(dinner())
+  await flush()
+  assert.equal(durable, false)
+  await outbox.refresh()
+  assert.deepEqual(outbox.getSnapshot().map((entry) => entry.opId), [opId])
+  server.respond = null
+  await clock.advance(5000)
+  assert.deepEqual([...server.saved.keys()], [opId])
+})
+
+test('a correction made in another tab is what gets synced', async () => {
+  const records = new Map()
+  const server = createServer()
+  const { outbox, network, clock } = await setup({ records, server, online: false })
+  const { opId } = await outbox.enqueue(dinner())
+  // The other tab saved a corrected version; its message has not arrived yet.
+  records.set(opId, { ...records.get(opId), revision: 1, values: { ...dinner().values, amount: '450' } })
+  network.online = true
+  await outbox.syncNow()
+  await clock.advance(1)
+  assert.equal(server.saved.get(opId).amount, '450')
+})

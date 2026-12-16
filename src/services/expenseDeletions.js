@@ -39,6 +39,7 @@ export const expenseDeletions = createExpenseDeletions({
   onOutcome: ({ type, record, message }) => {
     if (type === 'deleted') toast.success('Expense deleted.')
     if (type === 'kept') toast.error(`“${record.title}” is back. ${message}`, { duration: 8000 })
+    if (type === 'unconfirmed') toast(`Contri could not confirm whether “${record.title}” was deleted. Check the trip’s expenses before adding it again.`, { duration: 8000 })
   },
 })
 

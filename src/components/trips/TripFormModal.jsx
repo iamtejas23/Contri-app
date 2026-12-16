@@ -2,6 +2,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { CURRENCIES, DEFAULT_TRIP_FORM, TRIP_EMOJIS } from '../../lib/constants'
+import { getTripCurrency } from '../../lib/currency.js'
 import { isDateAfter, isDateBefore } from '../../lib/date'
 import { fromMinorUnits, getCurrencyFractionDigits, parseMinorUnits } from '../../lib/money.js'
 import { Button } from '../ui/Button'
@@ -12,6 +13,7 @@ import { Select } from '../ui/Select'
 import { Textarea } from '../ui/Textarea'
 
 const SHIVNERI_FORT_COVER = 'shivneri-fort'
+const CURRENCY_OPTIONS = CURRENCIES.map((item) => ({ value: item.code, label: `${item.code} · ${item.label}` }))
 
 const buildTripFormState = (values) => ({
   ...DEFAULT_TRIP_FORM,
@@ -35,6 +37,8 @@ export const TripFormModal = ({
 }) => {
   const [form, setForm] = useState(() => buildTripFormState(initialValues))
   const [loading, setLoading] = useState(false)
+  // A saved trip always keeps the currency it has now, whatever the form was opened with.
+  const currency = currencyLocked ? getTripCurrency(initialValues) : form.currency
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -69,7 +73,7 @@ export const TripFormModal = ({
 
     try {
       const budgetValue = String(form.budget).trim()
-      const budgetMinor = budgetValue ? parseMinorUnits(budgetValue, form.currency) : null
+      const budgetMinor = budgetValue ? parseMinorUnits(budgetValue, currency) : null
       if (budgetValue && (budgetMinor === null || budgetMinor < 0)) {
         toast.error('Enter a valid non-negative budget amount.')
         return
@@ -77,9 +81,10 @@ export const TripFormModal = ({
 
       const result = await onSubmit({
         ...form,
+        currency,
         name: form.name.trim(),
         description: form.description.trim(),
-        budget: budgetValue ? fromMinorUnits(budgetMinor, form.currency) : null,
+        budget: budgetValue ? fromMinorUnits(budgetMinor, currency) : null,
       })
       if (result === false) return
       onClose()
@@ -143,27 +148,33 @@ export const TripFormModal = ({
           name="budget"
           onChange={handleChange}
           placeholder="20000"
-          step={1 / (10 ** getCurrencyFractionDigits(form.currency))}
+          step={1 / (10 ** getCurrencyFractionDigits(currency))}
           type="number"
           value={form.budget}
         />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Select
-              aria-describedby={currencyLocked ? 'trip-currency-lock-note' : undefined}
-              disabled={currencyLocked}
+          {currencyLocked ? (
+            <Input
+              className="cursor-default read-only:bg-inset"
+              hint="Trip currency cannot be changed after creation. Create a new trip if you selected the wrong currency."
               label="Currency"
-              name="currency"
-              onChange={handleChange}
-              options={CURRENCIES.map((item) => ({
-                value: item.code,
-                label: `${item.code} · ${item.label}`,
-              }))}
-              value={form.currency}
+              readOnly
+              value={CURRENCY_OPTIONS.find((option) => option.value === currency)?.label || currency}
             />
-            {currencyLocked ? <p className="text-xs text-ink-2" id="trip-currency-lock-note">Currency is locked because saved expenses and settlements do not contain conversion rates.</p> : null}
-          </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Select
+                aria-describedby="trip-currency-note"
+                label="Currency"
+                name="currency"
+                onChange={handleChange}
+                options={CURRENCY_OPTIONS}
+                value={currency}
+              />
+              <p className="text-xs leading-5 text-ink-2" id="trip-currency-note">Trip currency cannot be changed after creation.</p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <span className="text-sm font-medium text-ink-2">Cover icon</span>

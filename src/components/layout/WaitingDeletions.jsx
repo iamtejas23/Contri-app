@@ -25,7 +25,7 @@ export const WaitingDeletions = () => {
     <div className="mb-4 flex min-w-0 items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-ink" key={item.key} role="status">
       <Trash2 aria-hidden="true" className="h-4 w-4 shrink-0 text-warn" />
       <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
-        {online ? `“${item.title}” is not deleted yet. Trying again.` : `“${item.title}” will be deleted when you’re back online.`}
+        {item.unsure ? `Contri could not confirm yet that “${item.title}” was deleted. ${online ? 'Trying again.' : 'It will check when you’re back online.'}` : online ? `“${item.title}” is not deleted yet. Trying again.` : `“${item.title}” will be deleted when you’re back online.`}
       </p>
       <button
         className="-my-2.5 inline-flex min-h-11 shrink-0 items-center font-semibold text-brand disabled:opacity-60"

@@ -8,7 +8,7 @@ import {
 } from '../../lib/constants'
 import { ReceiptScanButton } from './ReceiptScanButton'
 import { formatCurrency } from '../../lib/currency'
-import { formatDate, isDateOutsideRange } from '../../lib/date'
+import { formatDate, isDateOutsideRange, toDateStamp } from '../../lib/date'
 import { fromMinorUnits, getCurrencyFractionDigits, toMinorUnits } from '../../lib/money.js'
 import {
   buildSplitAmongPayload,
@@ -37,7 +37,7 @@ const buildInitialForm = (members, initialExpense, trip, currentUserId, canChoos
     ? initialExpense?.paidBy || members.find((member) => member.uid === currentUserId)?.uid || members[0]?.uid || ''
     : currentUserId || '',
   amount: initialExpense?.amount ? String(initialExpense.amount) : '',
-  date: initialExpense?.date || trip?.startDate || DEFAULT_EXPENSE_FORM.date,
+  date: initialExpense?.date || trip?.startDate || toDateStamp(),
   receiptURL: initialExpense?.receiptURL || '',
 })
 

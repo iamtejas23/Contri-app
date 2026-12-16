@@ -58,7 +58,7 @@ import { formatCurrency } from '../lib/currency'
 import { isDateOutsideRange } from '../lib/date'
 import { validateSettlementForWrite } from '../lib/financialValidation.js'
 import { canManageTripSettlements, isTripAdministrator } from '../lib/settlementPermissions.js'
-import { buildHisabMessage, buildInviteMessage, openWhatsApp } from '../lib/share'
+import { buildHisabMessage, buildInviteMessage, isShareCancelled, openWhatsApp } from '../lib/share'
 import { buildTripInviteLink } from '../lib/invites'
 import { buildActor, copyToClipboard } from '../lib/utils'
 import { useTripData } from '../hooks/useTripData'
@@ -189,16 +189,19 @@ export const TripPage = () => {
         membersMap,
       })
     } catch (error) {
-      // Closing the Android share sheet rejects with "Share canceled": not a failure.
-      if (!/cancel/i.test(String(error?.message || ''))) toast.error('Could not create the PDF report. Try again.')
+      if (!isShareCancelled(error)) toast.error('Could not create the PDF report. Try again.')
     } finally {
       setPdfExporting(false)
     }
   }
 
   const handleCsvExport = async () => {
-    const { exportExpensesCsv } = await import('../lib/exports')
-    await exportExpensesCsv({ trip, expenses, membersMap })
+    try {
+      const { exportExpensesCsv } = await import('../lib/exports')
+      await exportExpensesCsv({ trip, expenses, membersMap })
+    } catch (error) {
+      if (!isShareCancelled(error)) toast.error('Could not create the CSV file. Try again.')
+    }
   }
 
   const handleCopyInvite = async () => {
@@ -298,11 +301,6 @@ export const TripPage = () => {
       return
     }
 
-    if (values.currency !== trip.currency && (savedExpenses.length || settlements.length)) {
-      toast.error('Trip currency cannot be changed after financial records exist. Existing amounts have no saved conversion rate.')
-      return false
-    }
-
     await updateTrip(trip.id, values)
     toast.success('Trip updated.')
   }
@@ -322,7 +320,11 @@ export const TripPage = () => {
       return
     }
 
-    await deleteTrip(trip.id)
+    try {
+      await deleteTrip(trip.id)
+    } catch {
+      return // The service already said why.
+    }
     toast.success('Trip deleted.')
     navigate('/')
   }
@@ -484,7 +486,7 @@ export const TripPage = () => {
     }
   }
 
-  const handleSettlementUpdate = async (settlementId, values) => {
+  const handleSettlementUpdate = async (settlement, values) => {
     if (!canManageSettlements || settlementMutationLock.current) return
     if (isDateOutsideRange(values.settledAt, { min: trip.startDate, max: trip.endDate })) {
       toast.error('Settlement date must fall within the trip dates.')
@@ -494,7 +496,8 @@ export const TripPage = () => {
     try {
       await updateSettlement({
         tripId: trip.id,
-        settlementId,
+        settlementId: settlement.id,
+        base: settlement,
         values,
         actor,
         memberIds: trip.memberIds || members.map((member) => member.uid),
@@ -517,6 +520,8 @@ export const TripPage = () => {
     try {
       await deleteSettlement({ tripId: trip.id, settlementId: settlement.id, actor })
       toast.success('Settlement deleted.')
+    } catch {
+      // The service already said why.
     } finally {
       settlementMutationLock.current = false
     }
@@ -642,12 +647,11 @@ export const TripPage = () => {
       return
     }
 
-    await updateTripMemberRole({
-      tripId: trip.id,
-      members,
-      memberId: member.uid,
-      role,
-    })
+    try {
+      await updateTripMemberRole({ tripId: trip.id, memberId: member.uid, role })
+    } catch {
+      return // The service already said why.
+    }
     toast.success(`${member.name} is now ${role === 'admin' ? 'an admin' : 'a member'}.`)
   }
 
@@ -1108,7 +1112,7 @@ export const TripPage = () => {
 
       <Presence when={showTripModal}>
         <TripFormModal
-          currencyLocked={Boolean(savedExpenses.length || settlements.length)}
+          currencyLocked
           initialValues={trip}
           onClose={() => setShowTripModal(false)}
           onSubmit={handleTripUpdate}

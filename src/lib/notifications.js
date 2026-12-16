@@ -1,3 +1,5 @@
+import { getPushDestination } from './pushNavigation.js'
+
 export const expenseNotificationId = (tripId, expenseId) => `${tripId}_${expenseId}`
 
 export const buildExpenseNotification = ({
@@ -24,3 +26,7 @@ export const buildExpenseNotification = ({
 
 export const countUnreadNotifications = (notifications = []) =>
   notifications.reduce((count, notification) => count + (notification.read === false ? 1 : 0), 0)
+
+/** Same place a push for the same expense opens. */
+export const notificationDestination = ({ tripId, expenseId }) =>
+  getPushDestination({ tripId, destination: 'expenses', recordId: expenseId }) || '/'

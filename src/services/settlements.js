@@ -1,15 +1,10 @@
-import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore'
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 
 import { db } from '../firebase/config.js'
 import { notifyFirebaseError } from '../lib/errors.js'
 import { assertFinanciallyValid, validateSettlementForWrite } from '../lib/financialValidation.js'
-import { assertOnline, commitOnline } from '../lib/onlineWrite.js'
 import { runInFlightOnce, serializeOperation } from '../lib/inFlight.js'
-import {
-  buildCreateSettlementBatch,
-  buildDeleteSettlementBatch,
-  buildUpdateSettlementBatch,
-} from './settlementWrites.js'
+import { commitCreateSettlement, commitDeleteSettlement, commitUpdateSettlement } from './settlementWrites.js'
 import { requestPushDelivery } from './pushDelivery.js'
 
 export {
@@ -23,8 +18,7 @@ export const createSettlement = async ({ tripId, values, actor, memberIds, curre
   return runInFlightOnce(operationKey, async () => {
     try {
       assertFinanciallyValid(validateSettlementForWrite({ values, currency, memberIds }))
-      const { activityId } = await commitOnline(db, (writer) =>
-        buildCreateSettlementBatch({ database: db, tripId, values, actor, currency, writer }))
+      const { activityId } = await commitCreateSettlement({ database: db, retryKey: operationKey, tripId, values, actor, currency })
       void requestPushDelivery({ tripId, eventId: activityId, eventType: 'settlement_created' })
     } catch (error) {
       notifyFirebaseError(error, 'We could not record that settlement.')
@@ -33,13 +27,14 @@ export const createSettlement = async ({ tripId, values, actor, memberIds, curre
   })
 }
 
-export const updateSettlement = async ({ tripId, settlementId, values, actor, memberIds, currency }) => {
+export const updateSettlement = async ({ tripId, settlementId, base, values, actor, memberIds, currency }) => {
   const operationKey = `settlement-update:${tripId}:${settlementId}:${actor?.uid}:${serializeOperation({ values, currency })}`
   return runInFlightOnce(operationKey, async () => {
     try {
       assertFinanciallyValid(validateSettlementForWrite({ values, currency, memberIds }))
-      const { activityId } = await commitOnline(db, (writer) =>
-        buildUpdateSettlementBatch({ database: db, tripId, settlementId, values, actor, currency, writer }))
+      const { activityId } = await commitUpdateSettlement({
+        database: db, retryKey: operationKey, tripId, settlementId, base, values, actor, currency,
+      })
       void requestPushDelivery({ tripId, eventId: activityId, eventType: 'settlement_updated' })
     } catch (error) {
       notifyFirebaseError(error, 'We could not update that settlement.')
@@ -52,18 +47,7 @@ export const deleteSettlement = async ({ tripId, settlementId, actor }) => {
   const operationKey = `settlement-delete:${tripId}:${settlementId}:${actor?.uid}`
   return runInFlightOnce(operationKey, async () => {
     try {
-      const settlementRef = doc(db, 'trips', tripId, 'settlements', settlementId)
-      assertOnline()
-      const snapshot = await getDoc(settlementRef)
-      if (!snapshot.exists()) throw new Error('This settlement was already removed.')
-      await commitOnline(db, (writer) => buildDeleteSettlementBatch({
-        database: db,
-        tripId,
-        settlementId,
-        settlement: snapshot.data(),
-        actor,
-        writer,
-      }))
+      await commitDeleteSettlement({ database: db, tripId, settlementId, actor })
     } catch (error) {
       notifyFirebaseError(error, 'We could not delete that settlement.')
       throw error

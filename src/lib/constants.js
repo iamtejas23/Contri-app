@@ -63,14 +63,12 @@ export const DEFAULT_TRIP_FORM = {
   budget: '',
 }
 
-const defaultDate = new Date().toISOString().slice(0, 10)
-
 export const DEFAULT_EXPENSE_FORM = {
   title: '',
   amount: '',
   category: 'Food',
   paidBy: '',
-  date: defaultDate,
+  date: '',
   note: '',
   splitMode: 'equal',
   receiptURL: '',

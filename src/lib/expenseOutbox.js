@@ -104,7 +104,9 @@ export const createExpenseOutbox = ({
       return // Nothing readable: keep whatever is already in memory.
     }
     if (owner !== uid) return
-    entries = new Map(stored.map((entry) => [entry.opId, entry]))
+    // Entries this device could not store exist only here. Losing them would lose the expense.
+    const unstored = [...entries.values()].filter((entry) => !entry.durable)
+    entries = new Map([...stored, ...unstored].map((entry) => [entry.opId, entry]))
     tidySynced()
     emit()
   }
@@ -203,7 +205,8 @@ export const createExpenseOutbox = ({
         emit()
         continue
       }
-      if (!(await attempt(due))) return
+      // Another tab may have corrected the expense since this one loaded it.
+      if (!(await attempt(stored.revision === due.revision ? due : stored))) return
     }
   })
 

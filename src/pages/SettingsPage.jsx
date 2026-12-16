@@ -66,7 +66,11 @@ export const SettingsPage = () => {
         : 'They stay on this device and sync the next time you sign in here with this account.',
       confirmLabel: 'Sign out',
     }))) return
-    await logout()
+    try {
+      await logout()
+    } catch {
+      // The service already said why. The session stays as it was.
+    }
   }
 
   const handleSoundToggle = async () => {

@@ -9,21 +9,25 @@ import {
 import { auth, db } from '../firebase/config.js'
 import { createActivityPayload } from '../lib/activity.js'
 import { notifyFirebaseError } from '../lib/errors.js'
+import { runInFlightOnce, serializeOperation } from '../lib/inFlight.js'
 import { assertOnline, commitOnline } from '../lib/onlineWrite.js'
 import { addMemberToTrip } from '../lib/joinTrip.js'
 import { buildMemberFromIdentity } from '../lib/utils.js'
-import { createTripDocument, deleteTripDocuments } from './tripDocuments.js'
+import { changeMemberRole, createTripDocument, deleteTripDocuments } from './tripDocuments.js'
 import { requestPushDelivery } from './pushDelivery.js'
 
 export { createTripDocument, deleteTripDocuments } from './tripDocuments.js'
 
 export const createTrip = async ({ values, actor }) => {
-  try {
-    return await createTripDocument({ database: db, values, actor })
-  } catch (error) {
-    notifyFirebaseError(error, 'We could not create that trip.')
-    throw error
-  }
+  const retryKey = `trip-create:${actor?.uid}:${serializeOperation(values)}`
+  return runInFlightOnce(retryKey, async () => {
+    try {
+      return await createTripDocument({ database: db, values, actor, retryKey })
+    } catch (error) {
+      notifyFirebaseError(error, 'We could not create that trip.')
+      throw error
+    }
+  })
 }
 
 export const updateTrip = async (tripId, values) => {
@@ -82,7 +86,9 @@ export const updateReceiptViewPermission = async ({ tripId, memberUid, enabled, 
 export const deleteTrip = async (tripId) => {
   try {
     assertOnline()
-    await deleteTripDocuments({ database: db, tripId })
+    await deleteTripDocuments({
+      database: db, tripId, uid: auth.currentUser?.uid, isGuest: auth.currentUser?.isAnonymous === true,
+    })
   } catch (error) {
     notifyFirebaseError(error, 'We could not delete that trip.')
     throw error
@@ -124,20 +130,10 @@ export const inviteMemberToTrip = async ({ tripId, member }) => {
   }
 }
 
-export const updateTripMemberRole = async ({ tripId, members, memberId, role }) => {
+export const updateTripMemberRole = async ({ tripId, memberId, role }) => {
   try {
-    const nextMembers = members.map((member) =>
-      member.uid === memberId ? { ...member, role } : member,
-    )
-    const nextAdminIds = nextMembers
-      .filter((member) => member.role === 'admin')
-      .map((member) => member.uid)
-
-    await commitOnline(db, (writer) => writer.update(doc(db, 'trips', tripId), {
-      members: nextMembers,
-      adminIds: nextAdminIds,
-      updatedAt: serverTimestamp(),
-    }))
+    assertOnline()
+    await changeMemberRole({ database: db, tripId, memberId, role })
   } catch (error) {
     notifyFirebaseError(error, 'We could not update that member role.')
     throw error

@@ -1,7 +1,8 @@
-import { arrayUnion, doc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { arrayUnion, doc, getDoc, serverTimestamp } from 'firebase/firestore'
 
 import { logFirestoreOperationError } from './firestoreDiagnostics.js'
 import { isExistingTripParticipant } from './joinInvitation.js'
+import { commitOnline } from './onlineWrite.js'
 import { buildMemberFromIdentity } from './utils.js'
 
 export const addMemberToTrip = async ({ database, tripId, member }) => {
@@ -34,11 +35,11 @@ export const addMemberToTrip = async ({ database, tripId, member }) => {
   }
 
   try {
-    await updateDoc(tripRef, {
+    await commitOnline(database, (writer) => writer.update(tripRef, {
       members: arrayUnion(buildMemberFromIdentity(member, 'member')),
       memberIds: arrayUnion(member.uid),
       updatedAt: serverTimestamp(),
-    })
+    }))
     return true
   } catch (writeError) {
     logFirestoreOperationError({

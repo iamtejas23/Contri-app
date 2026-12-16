@@ -1,6 +1,6 @@
 import { activeAdvanceRecords } from './advances.js'
 import { EXPENSE_CATEGORIES, LEGACY_CATEGORIES } from './constants.js'
-import { formatTimelineDate, toDateValue } from './date.js'
+import { formatTimelineDate, toDateStamp } from './date.js'
 import { fromMinorUnits, toMinorUnits } from './money.js'
 import { resolveSplitAmounts } from './splits.js'
 
@@ -133,7 +133,7 @@ export const buildDashboardMetrics = ({ trip, expenses = [], settlements = [], a
   expenses.forEach((expense) => {
     const amount = amountMinor(expense.amount, currency)
     categoryMinor[expense.category] = (categoryMinor[expense.category] || 0) + amount
-    const expenseDate = expense.date || toDateValue(expense.createdAt)?.toISOString().slice(0, 10)
+    const expenseDate = expense.date || (expense.createdAt && toDateStamp(expense.createdAt))
     if (expenseDate) dailyMinor[expenseDate] = (dailyMinor[expenseDate] || 0) + amount
     if (Object.hasOwn(contributionMinor, expense.paidBy)) contributionMinor[expense.paidBy] += amount
   })

@@ -206,6 +206,7 @@ export const createPushDispatchHandler = ({ getServices = getFirebaseAdminServic
       ? [persistedEvent.targetUid]
       : memberIds.filter((uid) => uid !== identity.uid)
     const tokenDocs = []
+    let lookupError = null
     for (const recipientUid of recipientIds) {
       try {
         const recipient = await services.auth.getUser(recipientUid)
@@ -219,9 +220,11 @@ export const createPushDispatchHandler = ({ getServices = getFirebaseAdminServic
         })
       } catch (error) {
         if (error?.code === 'auth/user-not-found') continue
-        throw error
+        // One member who cannot be looked up must not cost everyone else the update.
+        lookupError = error
       }
     }
+    if (lookupError && !tokenDocs.length) throw lookupError
 
     let successCount = 0
     let failureCount = 0

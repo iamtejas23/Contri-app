@@ -1,4 +1,4 @@
-import { parseMinorUnits } from './money.js'
+import { formatCurrency, fromMinorUnits, parseMinorUnits } from './money.js'
 
 export const MAX_ADVANCE_PAISE = 100_000_000
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
@@ -27,7 +27,7 @@ export const validateAdvanceInput = ({
     return { valid: false, error: 'Enter an advance amount greater than zero.' }
   }
   if (amountPaise > MAX_ADVANCE_PAISE) {
-    return { valid: false, error: 'Advance cannot exceed ₹10,00,000.' }
+    return { valid: false, error: `Advance cannot exceed ${currency === 'INR' ? '₹10,00,000' : formatCurrency(fromMinorUnits(MAX_ADVANCE_PAISE, currency), currency)}.` }
   }
   if (!isAdvancePaymentDate(paymentDate)) {
     return { valid: false, error: 'Choose the date this advance was paid.' }

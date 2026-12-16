@@ -12,14 +12,23 @@ const memberName = (trip, uid) => {
   return textValue(member?.name || member?.displayName)
 }
 
-const formatAmount = (value, currency = 'INR', paise = false) => {
+const minorUnitsPerUnit = (currency) => {
+  try {
+    return 10 ** new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits
+  } catch {
+    return 100
+  }
+}
+
+const formatAmount = (value, currency = 'INR', minorUnits = false) => {
   const amount = Number(value)
   if (!Number.isFinite(amount)) return ''
-  const normalized = paise ? amount / 100 : amount
+  const code = textValue(currency).toUpperCase() || 'INR'
+  const normalized = minorUnits ? amount / minorUnitsPerUnit(code) : amount
   try {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: textValue(currency).toUpperCase() || 'INR',
+      currency: code,
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(normalized)

@@ -1,18 +1,13 @@
-import {
-  collection,
-  doc,
-  serverTimestamp,
-} from 'firebase/firestore'
+import { serverTimestamp } from 'firebase/firestore'
 
 import { db } from '../firebase/config'
-import { ACTIVITY_TYPES, createActivityPayload } from '../lib/activity'
 import { notifyFirebaseError } from '../lib/errors'
 import { fromMinorUnits, parseMinorUnits } from '../lib/money.js'
 import { assertFinanciallyValid, validateExpenseForWrite } from '../lib/financialValidation.js'
 import { runInFlightOnce, serializeOperation } from '../lib/inFlight.js'
-import { commitOnline } from '../lib/onlineWrite.js'
 import { OUTBOX_STATUS } from '../lib/expenseOutbox.js'
 import { expenseOutbox } from './expenseOutbox'
+import { commitExpenseUpdate } from './expenseUpdate.js'
 import { requestPushDelivery } from './pushDelivery'
 
 const buildExpensePayload = ({
@@ -105,17 +100,10 @@ export const updateExpense = async ({ tripId, expenseId, values, actor, existing
       assertFinanciallyValid(validateExpenseForWrite({ values, currency, memberIds }))
       const payload = buildExpensePayload({ values, existingExpense, currency })
       payload.updatedBy = actor.uid
-      const activityRef = doc(collection(db, 'trips', tripId, 'activity'))
-      await commitOnline(db, (writer) => {
-        writer.set(doc(db, 'trips', tripId, 'expenses', expenseId), payload, { merge: true })
-        writer.set(activityRef, createActivityPayload({
-          type: ACTIVITY_TYPES.EXPENSE_UPDATED,
-          actor,
-          message: '{actor} updated {title}.',
-          meta: { title: payload.title, amount: payload.amount, expenseId },
-        }))
+      const { activityId } = await commitExpenseUpdate({
+        database: db, tripId, expenseId, payload, base: existingExpense, actor, retryKey: operationKey,
       })
-      void requestPushDelivery({ tripId, eventId: activityRef.id, eventType: 'expense_updated' })
+      void requestPushDelivery({ tripId, eventId: activityId, eventType: 'expense_updated' })
     } catch (error) {
       notifyFirebaseError(error, 'We could not update that expense.')
       throw error

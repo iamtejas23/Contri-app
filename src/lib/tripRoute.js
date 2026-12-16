@@ -1,3 +1,4 @@
+import { toDateStamp } from './date.js'
 import { MAHARASHTRA_POLYGONS, MAHARASHTRA_VIEWBOX } from '../data/maharashtraBoundary.js'
 
 export const ROUTE_POINT_STATUSES = ['upcoming', 'in_progress', 'completed']
@@ -43,7 +44,7 @@ const validatePoint = (point, label) => {
   if (typeof point.description !== 'string' || point.description.length > 240) errors.push(`${label} description must be 240 characters or fewer.`)
   if (!isIsoDate(point.plannedArrivalDate)) errors.push(`${label} planned arrival date is invalid.`)
   if (!isIsoDate(point.actualCompletionDate)) errors.push(`${label} actual completion date is invalid.`)
-  if (point.actualCompletionDate && point.actualCompletionDate > new Date().toISOString().slice(0, 10)) errors.push(`${label} actual completion date cannot be in the future.`)
+  if (point.actualCompletionDate && point.actualCompletionDate > toDateStamp()) errors.push(`${label} actual completion date cannot be in the future.`)
   if (point.canvasPosition !== undefined && (
     !point.canvasPosition || typeof point.canvasPosition !== 'object' || Array.isArray(point.canvasPosition)
     || Object.keys(point.canvasPosition).some((key) => !['x', 'y'].includes(key))

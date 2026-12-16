@@ -391,7 +391,7 @@ test('a waiting deletion can be cancelled, but not while it is being sent', asyn
   assert.deepEqual(phases(queue), ['done'])
 })
 
-test('connection errors retry without limit; server errors give up and bring the expense back', async () => {
+test('connection errors retry without limit; server errors give up without claiming the expense was kept', async () => {
   const device = createDevice()
   device.respond = async () => { throw coded('unavailable') }
   const { queue, clock } = await device.open()
@@ -409,7 +409,7 @@ test('connection errors retry without limit; server errors give up and bring the
   assert.equal(flaky.commits.length, 8)
   assert.deepEqual(other.queue.getSnapshot(), [])
   assert.equal(flaky.records.size, 0)
-  assert.equal(flaky.outcomes[0].type, 'kept')
+  assert.equal(flaky.outcomes[0].type, 'unconfirmed')
 })
 
 test('a refusal brings the expense back with the reason and is not retried', async () => {
@@ -494,7 +494,46 @@ test('the trip page has no way to delete an expense without the undo window', ()
   const read = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
   assert.match(read('pages/TripPage.jsx'), /requestExpenseDeletion\(/)
   assert.doesNotMatch(read('services/expenses.js'), /\.delete\(/)
-  // Currency stays locked and offline expenses stay matched while a deletion can still be undone.
+  // Offline expenses stay matched while a deletion can still be undone.
   assert.match(read('pages/TripPage.jsx'), /useTripOutbox\(tripId, savedExpenses\)/)
-  assert.equal(read('pages/TripPage.jsx').match(/savedExpenses\.length/g).length, 2)
+})
+
+test('after an unanswered attempt, no outcome claims the expense was restored', async () => {
+  // Refused later: the lost attempt may have deleted it.
+  const device = createDevice()
+  device.respond = async () => { throw coded(device.commits.length === 1 ? 'unavailable' : 'permission-denied') }
+  const { queue, clock } = await device.open()
+  await queue.request(diesel())
+  await clock.advance(600_000)
+  assert.equal(device.commits.length, 2)
+  assert.deepEqual(device.outcomes.map((outcome) => outcome.type), ['unconfirmed'])
+
+  // "Keep expense" after the answer was lost.
+  const kept = createDevice()
+  kept.respond = async () => { throw coded('deadline-exceeded') }
+  const second = await kept.open()
+  await second.queue.request(diesel())
+  await second.clock.advance(5000)
+  assert.equal(second.queue.getSnapshot()[0].unsure, true)
+  assert.equal(await second.queue.keep(KEY), true)
+  assert.deepEqual(kept.outcomes.map((outcome) => outcome.type), ['unconfirmed'])
+
+  // The server saw the expense itself, changed: it certainly still exists.
+  const changed = createDevice()
+  changed.respond = async () => { throw changed.commits.length === 1 ? coded('unavailable') : new SyncConflictError('changed', 'It changed.') }
+  const third = await changed.open()
+  await third.queue.request(diesel())
+  await third.clock.advance(600_000)
+  assert.deepEqual(changed.outcomes.map((outcome) => outcome.type), ['kept'])
+})
+
+test('keeping an expense that was never sent makes no doubtful claim', async () => {
+  const device = createDevice()
+  const { queue, clock } = await device.open()
+  await queue.request(diesel())
+  device.online = false
+  await clock.advance(5000)
+  assert.equal(await queue.keep(KEY), true)
+  assert.equal(device.commits.length, 0)
+  assert.deepEqual(device.outcomes, [])
 })

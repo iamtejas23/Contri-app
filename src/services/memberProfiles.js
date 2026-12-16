@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import { collection, getDocs, query, runTransaction, serverTimestamp, where } from 'firebase/firestore'
 
 import { buildMemberFromIdentity } from '../lib/utils.js'
 
@@ -9,8 +9,10 @@ export const syncTripMemberProfile = async ({ database, uid, name, photoURL = ''
     query(collection(database, 'trips'), where('memberIds', 'array-contains', uid)),
   )
 
-  await Promise.all(tripsSnapshot.docs.map(async (tripSnapshot) => {
-    const currentMembers = tripSnapshot.data().members
+  // One trip that refuses (for example while it is being cleared) must not stop the others.
+  const results = await Promise.allSettled(tripsSnapshot.docs.map((listed) => runTransaction(database, async (transaction) => {
+    const tripSnapshot = await transaction.get(listed.ref)
+    const currentMembers = tripSnapshot.data()?.members
     if (!Array.isArray(currentMembers)) return
     const currentMember = currentMembers.find((member) => member.uid === uid)
     if (!currentMember) return
@@ -32,9 +34,11 @@ export const syncTripMemberProfile = async ({ database, uid, name, photoURL = ''
         : member,
     )
 
-    await updateDoc(doc(database, 'trips', tripSnapshot.id), {
+    transaction.update(listed.ref, {
       members,
       updatedAt: serverTimestamp(),
     })
-  }))
+  })))
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
 }

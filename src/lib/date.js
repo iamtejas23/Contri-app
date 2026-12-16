@@ -21,6 +21,12 @@ export const toDateValue = (value) => {
   return null
 }
 
+/** The calendar day where the person is, as "yyyy-MM-dd". ISO strings give the UTC day, which is yesterday in India until 05:30. */
+export const toDateStamp = (value = new Date()) => {
+  const date = toDateValue(value)
+  return date && isValid(date) ? format(date, 'yyyy-MM-dd') : ''
+}
+
 export const sortRecordsByDate = (records = [], fields = []) =>
   [...records].sort((first, second) => {
     const getTime = (record) => {

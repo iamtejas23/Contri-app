@@ -1,5 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 
+import { assertOnline } from '../lib/onlineWrite.js'
+
 const PREVIEW_ID = 'current'
 
 export const buildTripInvitationPreview = (trip, tripId) => ({
@@ -18,6 +20,7 @@ export const getTripInvitationPreviewRef = (database, tripId) =>
   doc(database, 'trips', tripId, 'invitationPreview', PREVIEW_ID)
 
 export const publishTripInvitationPreview = async ({ database, trip, tripId }) => {
+  assertOnline()
   const preview = buildTripInvitationPreview(trip, tripId)
   await setDoc(getTripInvitationPreviewRef(database, tripId), {
     ...preview,

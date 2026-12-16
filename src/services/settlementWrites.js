@@ -1,7 +1,9 @@
-import { collection, doc, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 
 import { ACTIVITY_TYPES, createActivityPayload } from '../lib/activity.js'
+import { assertStillCurrent, SETTLEMENT_EDIT_FIELDS } from '../lib/editConflict.js'
 import { fromMinorUnits, parseMinorUnits } from '../lib/money.js'
+import { assertOnline, commitOnline } from '../lib/onlineWrite.js'
 import { assertFinanciallyValid, validateSettlementForWrite } from '../lib/financialValidation.js'
 
 export const buildCreateSettlementBatch = ({ database, tripId, values, actor, currency = 'INR', writer = writeBatch(database) }) => {
@@ -82,4 +84,34 @@ export const buildDeleteSettlementBatch = ({ database, tripId, settlementId, set
   }))
 
   return { batch: writer, activityId: activityRef.id }
+}
+
+export const commitCreateSettlement = ({ database, retryKey, run, ...options }) =>
+  commitOnline(database, (writer) => buildCreateSettlementBatch({ database, writer, ...options }), { retryKey, run })
+
+/** `base` is the settlement as it was when the edit form opened. */
+export const commitUpdateSettlement = ({ database, tripId, settlementId, base, retryKey, run, ...options }) =>
+  commitOnline(database, (writer) => buildUpdateSettlementBatch({ database, tripId, settlementId, writer, ...options }), {
+    retryKey,
+    run,
+    check: async (transaction) => assertStillCurrent({
+      snapshot: await transaction.get(doc(database, 'trips', tripId, 'settlements', settlementId)),
+      base,
+      fields: SETTLEMENT_EDIT_FIELDS,
+      label: 'settlement',
+    }),
+  })
+
+export const commitDeleteSettlement = async ({ database, tripId, settlementId, actor, run }) => {
+  assertOnline()
+  const settlementRef = doc(database, 'trips', tripId, 'settlements', settlementId)
+  const requireExisting = (snapshot) => {
+    if (!snapshot.exists()) throw new Error('This settlement was already removed.')
+    return snapshot.data()
+  }
+  const settlement = requireExisting(await getDoc(settlementRef))
+  return commitOnline(database, (writer) => buildDeleteSettlementBatch({ database, tripId, settlementId, settlement, actor, writer }), {
+    run,
+    check: async (transaction) => { requireExisting(await transaction.get(settlementRef)) },
+  })
 }

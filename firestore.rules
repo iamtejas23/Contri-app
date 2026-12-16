@@ -544,6 +544,15 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // Trips saved before currencies existed are shown in INR by the app.
+    function tripCurrency(trip) {
+      let currency = trip.get('currency', null);
+      return currency == null || currency == '' ? 'INR' : currency;
+    }
+
+    // Saved amounts carry no conversion rate, so a saved trip keeps its currency.
+    // Rules cannot look up whether any expense, settlement or advance exists, so
+    // this holds for every trip, including empty ones.
     function isAdminTripDetailsUpdate(tripId) {
       return isTripAdmin(tripId)
         && !isTripClearing(tripId)
@@ -557,7 +566,8 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.currency is string;
+        && request.resource.data.currency is string
+        && request.resource.data.currency == tripCurrency(resource.data);
     }
 
     // Receipt sharing is an optional, default-off setting. Only the trip creator,

@@ -2,12 +2,12 @@ import { CalendarDays, ChevronRight, MapPinned } from 'lucide-react'
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
 
-import { formatDate } from '../../lib/date'
+import { formatDate, toDateStamp } from '../../lib/date'
 import { Badge } from '../ui/Badge'
 import { TripMembersIndicator } from './TripMembersIndicator'
 
 const getTripStatus = (startDate, endDate) => {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = toDateStamp()
   if (!startDate || !endDate) return null
   if (today < startDate) return { label: 'Upcoming', tone: 'teal' }
   if (today > endDate)   return { label: 'Ended',    tone: 'default' }

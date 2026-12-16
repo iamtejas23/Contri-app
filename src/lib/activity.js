@@ -28,12 +28,15 @@ export const getActivityText = (activity, membersMap, currency) => {
   const amount = activity.meta?.amount ? formatCurrency(activity.meta.amount, currency) : null
 
   if (activity.message) {
-    return activity.message
-      .replace('{actor}', actorName)
-      .replace('{title}', activity.meta?.title || 'an expense')
-      .replace('{amount}', amount || '')
-      .replace('{from}', membersMap?.[activity.meta?.from]?.name || 'Someone')
-      .replace('{to}', membersMap?.[activity.meta?.to]?.name || 'Someone')
+    const values = {
+      actor: actorName,
+      title: activity.meta?.title || 'an expense',
+      amount: amount || '',
+      from: membersMap?.[activity.meta?.from]?.name || 'Someone',
+      to: membersMap?.[activity.meta?.to]?.name || 'Someone',
+    }
+    // One pass, so names and titles are never read as placeholders themselves.
+    return activity.message.replace(/\{(actor|title|amount|from|to)\}/g, (_match, key) => values[key])
   }
 
   return actorName

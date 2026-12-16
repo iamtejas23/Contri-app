@@ -3,6 +3,7 @@ import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/fir
 import { PushNotifications } from '@capacitor/push-notifications'
 
 import { auth, db } from '../firebase/config'
+import { commitOnline } from '../lib/onlineWrite.js'
 import { isNotificationSoundEnabled } from '../lib/notificationSound.js'
 
 export const PUSH_CHANNELS = Object.freeze({ audible: 'contri_updates_v2', silent: 'contri_updates_silent_v2' })
@@ -64,7 +65,8 @@ export const removeOwnPushToken = async (uid, { forgetPreference = false } = {})
   if (!uid || auth.currentUser?.uid !== uid) return false
   let saved
   try { saved = JSON.parse(globalThis.localStorage?.getItem(tokenKey(uid)) || 'null') } catch { saved = null }
-  if (saved?.id) await deleteDoc(doc(db, 'users', uid, 'deviceTokens', saved.id))
+  // Without a connection a plain delete never answers, and sign-out would hang.
+  if (saved?.id) await commitOnline(db, (writer) => writer.delete(doc(db, 'users', uid, 'deviceTokens', saved.id)))
   globalThis.localStorage?.removeItem(tokenKey(uid))
   if (forgetPreference) globalThis.localStorage?.removeItem(preferenceKey(uid))
   try { await PushNotifications.unregister() } catch { /* The Firestore token removal is the security boundary. */ }

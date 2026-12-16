@@ -7,6 +7,7 @@ import { useNotifications } from '../../hooks/useNotifications'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { formatCurrency } from '../../lib/currency'
 import { timeAgo } from '../../lib/date'
+import { notificationDestination } from '../../lib/notifications'
 import {
   clearAllNotifications,
   clearNotificationsForTrip,
@@ -24,14 +25,13 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
   const navigate = useNavigate()
   const online = useOnlineStatus()
   const [open, setOpen] = useState(false)
-  const [pendingId, setPendingId] = useState('')
   const [clearDialog, setClearDialog] = useState(null)
   const [tripOptions, setTripOptions] = useState([])
   const [loadingTrips, setLoadingTrips] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const deletePendingRef = useRef(false)
   const tripLoadPendingRef = useRef(false)
-  const { notifications, unreadCount, loading, error, retry, dismissNotifications } = useNotifications(uid)
+  const { notifications, unreadCount, loading, error, retry } = useNotifications(uid)
 
   const openTripPicker = async () => {
     if (tripLoadPendingRef.current || deletePendingRef.current) return
@@ -59,7 +59,6 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       const result = action.type === 'all'
         ? await clearAllNotifications({ uid })
         : await clearNotificationsForTrip({ uid, tripId: action.tripId })
-      dismissNotifications(result)
       toast.success(result.deletedCount
         ? `Removed ${result.deletedCount} notification${result.deletedCount === 1 ? '' : 's'}.`
         : 'There were no notifications to remove.')
@@ -72,20 +71,11 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
     }
   }
 
-  const openTrip = async (notification) => {
-    if (pendingId) return
-    setPendingId(notification.id)
-    try {
-      if (!notification.read) {
-        await markNotificationRead({ uid, notificationId: notification.id })
-      }
-      setOpen(false)
-      navigate(`/trips/${notification.tripId}?tab=expenses`)
-    } catch {
-      toast.error('Could not update this notification. Check your connection and try again.')
-    } finally {
-      setPendingId('')
-    }
+  const openTrip = (notification) => {
+    // Opening the trip must not wait for, or depend on, the read mark.
+    if (!notification.read) markNotificationRead({ uid, notificationId: notification.id }).catch(() => {})
+    setOpen(false)
+    navigate(notificationDestination(notification))
   }
 
   return (
@@ -114,7 +104,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         {notifications.length ? (
           <div className="mb-4 flex flex-wrap justify-end gap-2">
             <Button
-              disabled={deleting || Boolean(pendingId)}
+              disabled={deleting}
               onClick={() => setClearDialog({ kind: 'all-confirm' })}
               size="sm"
               type="button"
@@ -124,7 +114,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
               Clear all
             </Button>
             <Button
-              disabled={deleting || Boolean(pendingId) || loadingTrips}
+              disabled={deleting || loadingTrips}
               onClick={openTripPicker}
               size="sm"
               type="button"
@@ -169,8 +159,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
                   </span>
                 </span>
                 <button
-                  className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand disabled:opacity-60"
-                  disabled={pendingId === notification.id}
+                  className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand"
                   onClick={() => openTrip(notification)}
                   type="button"
                 >

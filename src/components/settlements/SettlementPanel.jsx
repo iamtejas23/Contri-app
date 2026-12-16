@@ -6,7 +6,7 @@ import { WhoOwesWhom } from './WhoOwesWhom'
 
 import { SETTLEMENT_METHODS } from '../../lib/constants'
 import { formatCurrency } from '../../lib/currency'
-import { formatDate, isDateOutsideRange, toDateValue } from '../../lib/date'
+import { formatDate, isDateOutsideRange, toDateStamp } from '../../lib/date'
 import { getCurrencyFractionDigits } from '../../lib/money.js'
 import { validateSettlementForWrite } from '../../lib/financialValidation.js'
 import { Button } from '../ui/Button'
@@ -22,17 +22,14 @@ import { staggerStyle, useFlip, useListPresence } from '../ui/listMotion'
 
 const settlementKey = (settlement) => settlement.id
 
-const dateForInput = (value, fallback) => {
-  const date = toDateValue(value)
-  return date ? date.toISOString().slice(0, 10) : fallback
-}
+const dateForInput = (value, fallback) => (value && toDateStamp(value)) || fallback
 
 const buildInitialForm = (trip) => ({
   from: '',
   to: '',
   amount: '',
   method: 'upi',
-  settledAt: trip?.endDate || trip?.startDate || new Date().toISOString().slice(0, 10),
+  settledAt: trip?.endDate || trip?.startDate || toDateStamp(),
   note: '',
 })
 
@@ -43,7 +40,8 @@ export const SettlementPanel = ({
   const [form, setForm]     = useState(() => buildInitialForm(trip))
   const [filter, setFilter] = useState('all')
   const [loading, setLoading] = useState(false)
-  const [editingSettlementId, setEditingSettlementId] = useState('')
+  // The settlement as it was when editing began, so a newer change is not overwritten.
+  const [editingSettlement, setEditingSettlement] = useState(null)
   const submitLock = useRef(false)
   const formCardRef = useRef(null)
   const currencyStep = 1 / (10 ** getCurrencyFractionDigits(trip.currency))
@@ -80,9 +78,9 @@ export const SettlementPanel = ({
     submitLock.current = true
     setLoading(true)
     try {
-      if (editingSettlementId) await onUpdate(editingSettlementId, form)
+      if (editingSettlement) await onUpdate(editingSettlement, form)
       else await onSubmit(form)
-      setEditingSettlementId('')
+      setEditingSettlement(null)
       setForm(buildInitialForm(trip))
     } catch {
       /* parent shows toast */
@@ -103,7 +101,7 @@ export const SettlementPanel = ({
             currentUserId={currentUserId}
             membersMap={membersMap}
             onMarkPaid={canManage ? async (item) => {
-              const today = new Date().toISOString().slice(0, 10)
+              const today = toDateStamp()
               let settledAt = today
               if (trip?.startDate && settledAt < trip.startDate) settledAt = trip.startDate
               if (trip?.endDate && settledAt > trip.endDate) settledAt = trip.endDate
@@ -156,7 +154,7 @@ export const SettlementPanel = ({
 
         {/* Record settlement */}
         <Card ref={formCardRef} className="scroll-mt-32">
-          <h3 className="font-display text-lg font-semibold text-ink">{editingSettlementId ? 'Edit settlement' : 'Record settlement'}</h3>
+          <h3 className="font-display text-lg font-semibold text-ink">{editingSettlement ? 'Edit settlement' : 'Record settlement'}</h3>
           <p className="mt-0.5 text-sm text-ink-2">Mark a payment as done.</p>
 
           {suggestions.length && canManage ? (
@@ -209,9 +207,9 @@ export const SettlementPanel = ({
               </div>
               <Input label="Note" onChange={(e) => setForm((c) => ({ ...c, note: e.target.value }))} placeholder="UPI ref, cash handoff…" value={form.note} />
               <div className="flex flex-wrap gap-2">
-                <Button loading={loading} type="submit">{editingSettlementId ? 'Save changes' : 'Record settlement'}</Button>
-                {editingSettlementId ? (
-                  <Button disabled={loading} onClick={() => { setEditingSettlementId(''); setForm(buildInitialForm(trip)) }} type="button" variant="secondary">
+                <Button loading={loading} type="submit">{editingSettlement ? 'Save changes' : 'Record settlement'}</Button>
+                {editingSettlement ? (
+                  <Button disabled={loading} onClick={() => { setEditingSettlement(null); setForm(buildInitialForm(trip)) }} type="button" variant="secondary">
                     Cancel edit
                   </Button>
                 ) : null}
@@ -291,7 +289,7 @@ export const SettlementPanel = ({
                           aria-label="Edit settlement"
                           className="h-11 w-11 rounded-full px-0"
                           onClick={() => {
-                            setEditingSettlementId(s.id)
+                            setEditingSettlement(s)
                             setForm({
                               from: s.from || '',
                               to: s.to || '',

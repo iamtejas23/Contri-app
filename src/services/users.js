@@ -1,8 +1,9 @@
 import { updateProfile } from 'firebase/auth'
-import { doc, setDoc } from 'firebase/firestore'
+import { doc } from 'firebase/firestore'
 
 import { auth, db } from '../firebase/config'
 import { notifyFirebaseError } from '../lib/errors'
+import { commitOnline } from '../lib/onlineWrite.js'
 import { findUserByLookupEmail, publishUserLookup } from '../lib/userLookup.js'
 import { syncTripMemberProfile } from './memberProfiles.js'
 
@@ -23,7 +24,7 @@ export const updateUserProfileDoc = async ({ uid, name, photoURL = '', upiId = '
   try {
     const safeName = name.trim()
     const safeUpi = upiId.trim()
-    await setDoc(
+    await commitOnline(db, (writer) => writer.set(
       doc(db, 'users', uid),
       {
         name: safeName,
@@ -32,7 +33,7 @@ export const updateUserProfileDoc = async ({ uid, name, photoURL = '', upiId = '
         upiId: safeUpi,
       },
       { merge: true },
-    )
+    ))
 
     if (auth.currentUser) {
       await updateProfile(auth.currentUser, {

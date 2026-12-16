@@ -11,18 +11,6 @@ export const useNotifications = (uid) => {
   const [retryCount, setRetryCount] = useState(0)
   const [state, setState] = useState(initialState)
 
-  const dismissNotifications = ({ notificationIds, deletedUnreadCount }) => {
-    const removedIds = new Set(notificationIds)
-    setState((current) => {
-      if (current.uid !== uid) return current
-      return {
-        ...current,
-        notifications: current.notifications.filter((notification) => !removedIds.has(notification.id)),
-        unreadCount: Math.max(0, current.unreadCount - deletedUnreadCount),
-      }
-    })
-  }
-
   useEffect(() => {
     if (!uid) return undefined
 
@@ -83,6 +71,5 @@ export const useNotifications = (uid) => {
     loading: Boolean(uid) && (state.uid !== uid || state.loading !== false),
     error: uid && state.uid === uid ? state.error : '',
     retry: () => setRetryCount((count) => count + 1),
-    dismissNotifications,
   }
 }

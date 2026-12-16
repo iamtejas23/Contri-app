@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 
 import { getCategoryMeta } from '../../lib/categories'
 import { currencySymbol, formatCurrency } from '../../lib/currency'
+import { toDateStamp } from '../../lib/date'
 import { getCurrencyFractionDigits } from '../../lib/money.js'
 import { buildSplitAmongPayload, resolveSplitAmounts, validateSplitConfig } from '../../lib/splits'
 import { getDisplayName } from '../../lib/utils'
@@ -19,10 +20,8 @@ import { acquireBodyScrollLock } from '../../lib/bodyScrollLock.js'
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000]
 
-const todayStamp = () => new Date().toISOString().slice(0, 10)
-
 const clampDate = (trip) => {
-  const today = todayStamp()
+  const today = toDateStamp()
   if (trip?.startDate && today < trip.startDate) return trip.startDate
   if (trip?.endDate && today > trip.endDate) return trip.endDate
   return today

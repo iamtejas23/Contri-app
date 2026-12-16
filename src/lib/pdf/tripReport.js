@@ -11,7 +11,7 @@ import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, rgb } from 'pdf-lib'
 
 import { formatCurrency } from '../money.js'
-import { formatDate, toDateValue } from '../date.js'
+import { formatDate, toDateStamp, toDateValue } from '../date.js'
 import { resolveSplitAmounts } from '../splits.js'
 import { ticketRef } from '../ticket.js'
 import { createTextEngine } from './text.js'
@@ -51,8 +51,8 @@ const dayCount = (start, end) => {
 
 const expenseDateKey = (expense) => {
   if (expense.date) return String(expense.date).slice(0, 10)
-  const value = toDateValue(expense.createdAt || expense.updatedAt)
-  return value ? value.toISOString().slice(0, 10) : ''
+  const recorded = expense.createdAt || expense.updatedAt
+  return recorded ? toDateStamp(recorded) : ''
 }
 
 /** Loads the four report fonts and checks they parse. */

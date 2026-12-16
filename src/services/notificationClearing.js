@@ -1,5 +1,7 @@
 import { collection, getDocs, writeBatch } from 'firebase/firestore'
 
+import { assertOnline } from '../lib/onlineWrite.js'
+
 const NOTIFICATION_DELETE_BATCH_SIZE = 450
 
 export const getConfirmedNotificationClearAction = (dialog) => {
@@ -17,6 +19,7 @@ const getUserNotifications = async ({ uid, database }) => {
 }
 
 const deleteNotificationDocuments = async ({ database, documents }) => {
+  assertOnline()
   for (let index = 0; index < documents.length; index += NOTIFICATION_DELETE_BATCH_SIZE) {
     const batch = writeBatch(database)
     documents

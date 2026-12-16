@@ -1,9 +1,8 @@
-import Papa from 'papaparse'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
 
-import { formatDate } from './date'
+import { buildExpensesCsv } from './expensesCsv.js'
 import { reportFileName } from './pdf/reportFileName.js'
 
 const blobToBase64 = (blob) => new Promise((resolve, reject) => {
@@ -39,22 +38,9 @@ const downloadBlob = async (filename, content, type) => {
 }
 
 export const exportExpensesCsv = async ({ trip, expenses = [], membersMap }) => {
-  const rows = expenses.map((expense) => ({
-    Title: expense.title,
-    Amount: expense.amount,
-    Currency: trip.currency,
-    Category: expense.category,
-    PaidBy: membersMap[expense.paidBy]?.name || expense.paidBy,
-    Date: expense.date || formatDate(expense.createdAt || expense.updatedAt),
-    SplitMode: expense.splitMode,
-    Note: expense.note || '',
-    ReceiptURL: expense.receiptURL || '',
-  }))
-
-  const csv = Papa.unparse(rows)
   await downloadBlob(
     `${trip.name.toLowerCase().replace(/[^\w]+/g, '-')}-expenses.csv`,
-    csv,
+    buildExpensesCsv({ trip, expenses, membersMap }),
     'text/csv;charset=utf-8;',
   )
 }

@@ -128,6 +128,8 @@ export const WhoOwesWhom = ({
                     setPendingKey(key)
                     try {
                       await onMarkPaid(item)
+                    } catch {
+                      // The service already said why.
                     } finally {
                       pendingRef.current = false
                       setPendingKey('')

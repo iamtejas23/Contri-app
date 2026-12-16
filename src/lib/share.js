@@ -1,15 +1,22 @@
-import { formatCurrency } from './currency'
+import { formatCurrency } from './currency.js'
 import { Capacitor } from '@capacitor/core'
 import { Share } from '@capacitor/share'
 
 export const BRAND_LINE = 'Trip khatam. Hisab bhi khatam.'
+
+// Closing the Android share sheet rejects with "Share canceled": not a failure.
+export const isShareCancelled = (error) => /cancel/i.test(String(error?.message || ''))
 
 export const buildWhatsAppLink = (text) =>
   `https://wa.me/?text=${encodeURIComponent(text)}`
 
 export const openWhatsApp = async (text) => {
   if (Capacitor.isNativePlatform()) {
-    await Share.share({ title: 'Contri', text, dialogTitle: 'Share with your group' })
+    try {
+      await Share.share({ title: 'Contri', text, dialogTitle: 'Share with your group' })
+    } catch (error) {
+      if (!isShareCancelled(error)) throw error
+    }
     return
   }
   window.open(buildWhatsAppLink(text), '_blank', 'noopener,noreferrer')

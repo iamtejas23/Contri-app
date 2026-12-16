@@ -62,7 +62,7 @@ export const createExpenseDeletions = ({
   let recheckTimer = null
 
   const emit = () => {
-    snapshot = [...items.values()].map(({ record, phase, startedAt, resumed, attempts }) => ({
+    snapshot = [...items.values()].map(({ record, phase, startedAt, resumed, attempts, unsure }) => ({
       key: record.opId,
       tripId: record.tripId,
       expenseId: record.expenseId,
@@ -73,6 +73,7 @@ export const createExpenseDeletions = ({
       startedAt,
       resumed,
       attempts,
+      unsure,
     }))
     listeners.forEach((listener) => listener())
   }
@@ -122,6 +123,9 @@ export const createExpenseDeletions = ({
       onOutcome({ type: result?.outcome === 'deleted' ? 'deleted' : 'gone', record: item.record })
       return
     }
+    // Without a definite answer the expense may be gone already. Only a later
+    // answer about the expense itself settles that.
+    if (isTransientSyncError(failure) && !(failure instanceof SyncConflictError)) item.unsure = true
     // Signed out or switched account mid-request: the record stays for its owner.
     if (!isCurrent(item) || getSessionUid() !== item.record.uid) {
       if (isCurrent(item)) setPhase(item, DELETION_PHASE.WAITING)
@@ -146,6 +150,10 @@ export const createExpenseDeletions = ({
       undone.add(item.record.activityId)
     }
     drop(item)
+    if (item.unsure && failure?.code !== 'changed') {
+      onOutcome({ type: 'unconfirmed', record: item.record })
+      return
+    }
     onOutcome({
       type: 'kept',
       record: item.record,
@@ -192,7 +200,7 @@ export const createExpenseDeletions = ({
   }
 
   const createItem = (record, extra) => ({
-    record, phase: DELETION_PHASE.WINDOW, startedAt: 0, timer: null, release: null, attempts: 0, resumed: false, stored: Promise.resolve(true), ...extra,
+    record, phase: DELETION_PHASE.WINDOW, startedAt: 0, timer: null, release: null, attempts: 0, resumed: false, unsure: false, stored: Promise.resolve(true), ...extra,
   })
 
   /** Picks up requests left by a closed app or tab. Never shortens a window. */
@@ -215,7 +223,12 @@ export const createExpenseDeletions = ({
       }
       // Undo has to be seen: wait for the app to be on screen before counting.
       if (!usable || (record.state !== 'confirmed' && !isVisible())) { free(); continue }
-      const item = createItem(record, { release: free, resumed: true })
+      const item = createItem(record, {
+        release: free,
+        resumed: true,
+        // A confirmed request may have been sent just before the app was closed.
+        unsure: record.state === 'confirmed',
+      })
       items.set(opId, item)
       if (record.state === 'confirmed') {
         item.phase = DELETION_PHASE.WAITING
@@ -313,7 +326,7 @@ export const createExpenseDeletions = ({
       return true
     },
 
-    /** Cancels a confirmed deletion that has not reached the server. */
+    /** Stops a confirmed deletion. If an earlier attempt went unanswered, the expense may be gone anyway. */
     async keep(key) {
       const item = items.get(key)
       if (item?.phase !== DELETION_PHASE.WAITING) return false
@@ -328,6 +341,7 @@ export const createExpenseDeletions = ({
       release(item)
       drop(item)
       notifyPeers()
+      if (item.unsure) onOutcome({ type: 'unconfirmed', record: item.record })
       return true
     },
 

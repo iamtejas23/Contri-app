@@ -3,8 +3,8 @@ import { CircleCheck, Clock, IndianRupee, PencilLine, ShieldCheck, Trash2, Walle
 
 import { advanceStatusForMember, isActiveRecordedAdvance } from '../../lib/advances'
 import { formatCurrency } from '../../lib/currency'
-import { formatDate } from '../../lib/date'
-import { fromMinorUnits, toMinorUnits } from '../../lib/money'
+import { formatDate, toDateStamp } from '../../lib/date'
+import { fromMinorUnits, getCurrencyFractionDigits, toMinorUnits } from '../../lib/money'
 import { MemberAvatar } from '../ui/MemberAvatar'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -14,8 +14,6 @@ import { Input } from '../ui/Input'
 import { Modal } from '../ui/Modal'
 import { Select } from '../ui/Select'
 
-const today = () => new Date().toISOString().slice(0, 10)
-
 const statusTone = {
   none: 'text-ink-2',
   partial: 'text-warn',
@@ -23,7 +21,7 @@ const statusTone = {
   credit: 'text-brand',
 }
 
-const emptyForm = () => ({ memberUid: '', amount: '', paymentDate: today(), reference: '', note: '' })
+const emptyForm = () => ({ memberUid: '', amount: '', paymentDate: toDateStamp(), reference: '', note: '' })
 
 const historyLabel = (entry) => {
   if (entry.status === 'reversal') return 'Reversal'
@@ -40,7 +38,7 @@ const AdvanceFormFields = ({ value, onChange, activeMembers, currency }) => (
       options={[{ value: '', label: 'Select a member' }, ...activeMembers.map((member) => ({ value: member.uid, label: member.name || 'Traveler' }))]}
       value={value.memberUid}
     />
-    <Input inputMode="decimal" label={currency === 'INR' ? 'Amount (₹)' : `Amount (${currency})`} min="0" onChange={(event) => onChange((current) => ({ ...current, amount: event.target.value }))} placeholder="0.00" step="0.01" type="number" value={value.amount} />
+    <Input inputMode="decimal" label={currency === 'INR' ? 'Amount (₹)' : `Amount (${currency})`} min="0" onChange={(event) => onChange((current) => ({ ...current, amount: event.target.value }))} placeholder="0.00" step={1 / (10 ** getCurrencyFractionDigits(currency))} type="number" value={value.amount} />
     <DatePicker label="Payment date" name="paymentDate" onChange={(event) => onChange((current) => ({ ...current, paymentDate: event.target.value }))} required value={value.paymentDate} />
     <Input label="Payment reference" maxLength={80} onChange={(event) => onChange((current) => ({ ...current, reference: event.target.value }))} placeholder="Optional UPI or receipt reference" value={value.reference} />
     <Input label="Note" maxLength={280} onChange={(event) => onChange((current) => ({ ...current, note: event.target.value }))} placeholder="Optional note" value={value.note} />
@@ -121,7 +119,7 @@ export const AdvanceContributions = ({
     setEditForm({
       memberUid: entry.memberUid,
       amount: String(fromMinorUnits(entry.amountPaise || 0, currency)),
-      paymentDate: entry.paymentDate || today(),
+      paymentDate: entry.paymentDate || toDateStamp(),
       reference: entry.reference || '',
       note: entry.note || '',
     })
