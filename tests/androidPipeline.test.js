@@ -7,10 +7,12 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, test } from 'node:test'
 
+import { isStableTag } from '../docs/release-data.js'
 import { config } from '../scripts/android-tools.mjs'
 import { APP_SECRETS, decode, parseWebEnv, runCommand, servicesProblems, SIGNING_SECRETS, webEnvProblems } from '../scripts/ci-config.mjs'
 import { planVersion } from '../scripts/ci-version.mjs'
 import { archiveProblems, assetProblems, firebaseProblems } from '../scripts/verify-apk.mjs'
+import { toStableRelease } from '../src/lib/appVersion.js'
 
 const work = mkdtempSync(join(tmpdir(), 'contri-pipeline-'))
 after(() => rmSync(work, { recursive: true, force: true }))
@@ -73,7 +75,7 @@ test('the app settings must be complete, belong together, and hold no server cre
 
 test('a release carries exactly its tag, and only moves forward', () => {
   const plan = (options) => planVersion({ repoVersion: '1.5.2', latestTag: 'v1.5.1', ...options })
-  assert.deepEqual(plan({ tag: 'v1.5.2' }), { version: '1.5.2', name: '1.5.2', code: 1005003, file: 'Contri-App-v1.5.2.apk', sums: 'contri-v1.5.2-sha256.txt' })
+  assert.deepEqual(plan({ tag: 'v1.5.2' }), { tag: 'v1.5.2', version: '1.5.2', name: '1.5.2', code: 1005003, file: 'Contri-App-v1.5.2.apk', sums: 'contri-v1.5.2-sha256.txt' })
   assert.throws(() => plan({ tag: 'v1.5.3' }), /does not match/)
   assert.throws(() => plan({ tag: 'v1.5.2', latestTag: 'v1.5.2' }), /not above/)
   assert.throws(() => plan({ tag: 'v1.5.2', latestTag: 'v1.6.0' }), /not above/)
@@ -86,6 +88,18 @@ test('a test build is above the installed release, and the next release installs
   assert.equal(planVersion({ repoVersion: '1.5.2', latestTag: 'v1.5.1', run: '43' }).code, 1005003)
   assert.equal(planVersion({ repoVersion: '1.6.0', latestTag: 'v1.5.1', run: '44' }).name, '1.6.0-ci.44')
   for (const run of ['', '0', '1\n2', undefined]) assert.throws(() => planVersion({ repoVersion: '1.5.1', latestTag: 'v1.5.1', run }))
+})
+
+test('every run gets its own tag, name and files, and none can pass for a stable tag', () => {
+  const plans = ['17', '18', '117'].map((run) => planVersion({ repoVersion: '1.5.1', latestTag: 'v1.5.1', run }))
+  assert.deepEqual(plans[0], { tag: 'ci-1.5.2-17', version: '1.5.2', name: '1.5.2-ci.17', code: 1005003, file: 'Contri-App-1.5.2-ci.17.apk', sums: 'contri-1.5.2-ci.17-sha256.txt' })
+  for (const key of ['tag', 'name', 'file', 'sums']) assert.equal(new Set(plans.map((plan) => plan[key])).size, plans.length, key)
+  for (const { tag } of plans) {
+    assert.doesNotMatch(tag, /^v/)
+    assert.equal(isStableTag(tag), false)
+    assert.equal(toStableRelease({ tag_name: tag, prerelease: false, draft: false }), null)
+    assert.throws(() => planVersion({ repoVersion: '1.5.2', latestTag: 'v1.5.1', tag }), /not a vX\.Y\.Z tag/)
+  }
 })
 
 test('a missing, partial or damaged APK is refused before anything is read from it', () => {

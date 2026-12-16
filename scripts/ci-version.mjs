@@ -2,7 +2,7 @@
 // Decides the version a GitHub Actions build carries, and prints it as step outputs.
 //
 //   node scripts/ci-version.mjs --latest v1.5.1 --tag v1.5.2   the release: exactly 1.5.2
-//   node scripts/ci-version.mjs --latest v1.5.1 --run 42       a test build: 1.5.2-ci.42
+//   node scripts/ci-version.mjs --latest v1.5.1 --run 42       a test build: 1.5.2-ci.42, tagged ci-1.5.2-42
 import process from 'node:process'
 import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
@@ -27,13 +27,14 @@ export const planVersion = ({ repoVersion, latestTag, tag = '', run = '' }) => {
   if (tag) {
     if (fromTag(tag) !== repoVersion) throw new Error(`Tag ${tag} does not match version ${repoVersion} in package.json.`)
     if (!isNewer) throw new Error(`${tag} is not above the latest release ${latestTag}, so phones would refuse the update.`)
-    return { version: repoVersion, name: repoVersion, code: versionCodeFor(repoVersion), file: `Contri-App-${tag}.apk`, sums: `contri-${tag}-sha256.txt` }
+    return { tag, version: repoVersion, name: repoVersion, code: versionCodeFor(repoVersion), file: `Contri-App-${tag}.apk`, sums: `contri-${tag}-sha256.txt` }
   }
   if (!/^[1-9]\d*$/.test(run)) throw new Error('A test build needs a run number.')
   const [major, minor, patch] = latest.split('.').map(Number)
   const version = isNewer ? repoVersion : `${major}.${minor}.${patch + 1}`
   const name = `${version}-ci.${run}`
-  return { version, name, code: versionCodeFor(version), file: `Contri-App-${name}.apk`, sums: `contri-${name}-sha256.txt` }
+  // Never starts with "v", so it can neither trigger the release workflow nor take a stable tag.
+  return { tag: `ci-${version}-${run}`, version, name, code: versionCodeFor(version), file: `Contri-App-${name}.apk`, sums: `contri-${name}-sha256.txt` }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
