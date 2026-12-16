@@ -111,10 +111,16 @@ GitHub Actions builds, signs, checks and publishes the official APK. Nobody uplo
 
 | Workflow | Runs on | Result |
 | --- | --- | --- |
-| `Android build check` | pull requests, pushes to `main`, by hand | Tests, then an APK signed with the official key, kept 14 days as an artifact of the run. It publishes nothing. |
+| `Android build check` | pull requests, pushes to `main`, by hand | Tests, then an APK signed with the official key, kept 14 days as an artifact of the run. A push to `main` also publishes that exact file as a pre-release. |
 | `Android release` | a pushed tag `vX.Y.Z` | The same build and checks. That exact file becomes the GitHub Release, and its public download is compared with the build. |
 
 Both use the recipe in `.github/workflows/android-build.yml`. Pull requests from forks get no secrets, so they are only compiled.
+
+### Test builds from `main`
+
+Every successful push to `main` creates a GitHub pre-release such as **Contri 1.5.2-ci.17** with the tag `ci-1.5.2-17`, the APK and its checksum. The number is the run number, so each build has its own. Pull requests and runs started by hand do not create one, and neither does a push that changes only `docs/` or Markdown files.
+
+A pre-release is never marked Latest, so the website and the app's update check keep offering the official version. If its upload or public download does not match the build, it stays or becomes a draft. Pre-releases are not removed automatically.
 
 ### Why old CI builds do not install
 
@@ -123,7 +129,7 @@ Up to v1.4.4-ci.13, CI published its own pre-release APKs. Phones refused them f
 1. **Different signing key on every run.** A runner has no `~/.android/debug.keystore`, so Gradle silently created a new one each time. Android only updates an app signed with the same certificate, so a CI APK could not install over the official app, or even over another CI APK (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
 2. **versionCode above 2,000,000,000.** With a CI build installed, every official version counted as a downgrade (`INSTALL_FAILED_VERSION_DOWNGRADE`).
 
-Those APKs were also built without the Firebase settings, so sign-in and push could not work even after a clean install. Package ID, SDK levels, permissions, alignment and the Node, JDK and Gradle versions were the same as in local builds. Anyone who has a `-ci` build must uninstall it before installing an official one.
+Those APKs were also built without the Firebase settings, so sign-in and push could not work even after a clean install. Package ID, SDK levels, permissions, alignment and the Node, JDK and Gradle versions were the same as in local builds. Anyone who still has one of those builds must uninstall it before installing anything newer.
 
 ### Verified toolchain
 

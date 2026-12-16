@@ -27,6 +27,9 @@ on:
         value: ${{ jobs.build.outputs.artifact }}
       sha256:
         value: ${{ jobs.build.outputs.sha256 }}
+      tag:
+        description: vX.Y.Z for an official build, ci-X.Y.Z-N for a test build
+        value: ${{ jobs.build.outputs.tag }}
 
 permissions:
   contents: read
@@ -87,6 +90,7 @@ jobs:
     outputs:
       artifact: ${{ steps.version.outputs.file }}
       sha256: ${{ steps.package.outputs.sha256 }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

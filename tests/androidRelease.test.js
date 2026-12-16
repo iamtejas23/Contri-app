@@ -72,17 +72,62 @@ test('pinned toolchain versions agree across the repository', () => {
   }
 })
 
-test('only the tag workflow can publish, and only from a job without the signing key', () => {
-  const workflow = (name) => readRepoFile(`.github/workflows/${name}.yml`)
-  for (const name of ['android-apk', 'android-build', 'pages']) {
+const workflow = (name) => readRepoFile(`.github/workflows/${name}.yml`)
+/** Runs a workflow expression as GitHub would: these only use operators JavaScript shares. */
+const evaluate = (expression, github, needs) => new Function('github', 'needs', `return ${expression}`)(github, needs)
+
+test('only a job without the signing key can write, and it needs the finished build', () => {
+  for (const name of ['android-build', 'pages']) {
     assert.doesNotMatch(workflow(name), /contents: write|write-all|gh release (create|edit|upload|delete)|publish-release/, name)
   }
-  const release = workflow('android-release')
-  assert.match(release, /^on:\n {2}push:\n {4}tags: \["v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+"\]\n\n/m)
-  const [before, publish] = release.split(/^ {2}publish:$/m)
-  assert.doesNotMatch(before, /contents: write/)
-  assert.match(publish, /needs: android\n[^]*contents: write/)
-  assert.doesNotMatch(publish, /secrets\./)
+  for (const [name, job] of [['android-release', 'publish'], ['android-apk', 'prerelease']]) {
+    const [before, publish] = workflow(name).split(new RegExp(`^ {2}${job}:$`, 'm'))
+    assert.match(before, /^permissions:\n {2}contents: read$/m, name)
+    assert.doesNotMatch(before, /contents: write|publish-release/, name)
+    assert.match(publish, /needs: android\n[^]*permissions:\n {6}contents: write\n {4}steps:/, name)
+    assert.doesNotMatch(publish, /secrets\.|always\(\)|failure\(\)|cancelled\(\)|continue-on-error|_PAT|^ {2}\w+:$/m, name)
+    assert.match(publish, /GH_TOKEN: \$\{\{ github\.token \}\}/, name)
+  }
+  // The checksum the publishing job waits for exists only after the APK was verified.
+  const build = workflow('android-build')
+  assert.doesNotMatch(build, /continue-on-error|always\(\)/)
+  assert.ok(build.indexOf('scripts/verify-apk.mjs') < build.indexOf('echo "sha256='))
+})
+
+test('stable releases still start from a vX.Y.Z tag only', () => {
+  assert.match(workflow('android-release'), /^on:\n {2}push:\n {4}tags: \["v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+"\]\n\n/m)
+  assert.match(workflow('android-apk'), /^ {2}push:\n {4}branches: \[main\]\n {4}paths-ignore:/m)
+  assert.doesNotMatch(workflow('android-apk'), /tags:/)
+})
+
+test('only a push to main makes a pre-release, and forks and Dependabot never get secrets', () => {
+  const text = workflow('android-apk')
+  const publishes = /^ {4}if: \$\{\{ (.+) \}\}$/m.exec(text)[1]
+  const trusted = /^ {6}trusted: \$\{\{ (.+) \}\}$/m.exec(text)[1]
+  const run = (event_name, ref, { repo = 'o/r', actor = 'dev', sha256 = 'abc' } = {}) => {
+    const github = { event_name, ref, actor, repository: 'o/r', event: { pull_request: { head: { repo: { full_name: repo } } } } }
+    return [evaluate(trusted, github), evaluate(publishes, github, { android: { outputs: { sha256 } } })]
+  }
+  assert.deepEqual(run('push', 'refs/heads/main'), [true, true])
+  assert.deepEqual(run('pull_request', 'refs/pull/1/merge'), [true, false])
+  assert.deepEqual(run('pull_request', 'refs/pull/1/merge', { repo: 'fork/r', sha256: '' }), [false, false])
+  assert.deepEqual(run('pull_request', 'refs/pull/1/merge', { actor: 'dependabot[bot]', sha256: '' }), [false, false])
+  assert.deepEqual(run('push', 'refs/heads/main', { actor: 'dependabot[bot]', sha256: '' }), [false, false])
+  assert.deepEqual(run('workflow_dispatch', 'refs/heads/main'), [true, false])
+  assert.deepEqual(run('workflow_dispatch', 'refs/heads/other'), [true, false])
+  // Without a verified APK there is nothing to publish.
+  assert.equal(run('push', 'refs/heads/main', { sha256: '' })[1], false)
+})
+
+test('two pushes to main both finish; a newer push to a pull request replaces the older run', () => {
+  const text = workflow('android-apk')
+  const group = /group: android-build-check-\$\{\{ (.+) \}\}/.exec(text)[1]
+  const cancel = /cancel-in-progress: \$\{\{ (.+) \}\}/.exec(text)[1]
+  const main = (run_id) => ({ event_name: 'push', ref: 'refs/heads/main', run_id })
+  const pull = (run_id) => ({ event_name: 'pull_request', ref: 'refs/pull/1/merge', run_id })
+  assert.notEqual(evaluate(group, main(1)), evaluate(group, main(2)))
+  assert.equal(evaluate(group, pull(1)), evaluate(group, pull(2)))
+  assert.deepEqual([evaluate(cancel, main(1)), evaluate(cancel, pull(1))], [false, true])
 })
 
 test('the signing key stays away from forks and third-party test code, and every action is pinned', () => {
