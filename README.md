@@ -143,16 +143,11 @@ You also need `gh auth login`, the Firebase CLI (for the tests), the root `.env`
 
 1. Set the version in `package.json`, `package-lock.json` and `android/app/build.gradle`, and add a `CHANGELOG.md` section. versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`.
 2. Commit everything.
-3. Build and check. This publishes nothing:
+3. Run these two commands with your new version number. The first builds and checks without publishing anything; the second publishes that exact file:
 
    ```bash
-   bash scripts/release-android.sh build v1.5.0
-   ```
-
-4. Publish that exact file:
-
-   ```bash
-   bash scripts/release-android.sh publish v1.5.0
+   bash scripts/release-android.sh build v1.5.1
+   bash scripts/release-android.sh publish v1.5.1
    ```
 
 `build` runs the toolchain, key, dependency, lint and test checks, then a clean build. `scripts/verify-apk.mjs` then refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and app config are right, and it can install over the latest stable release. The result goes to `release-artifacts/vX.Y.Z/`, which Git ignores.
