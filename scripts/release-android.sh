@@ -1,133 +1,126 @@
 #!/usr/bin/env bash
+# Builds and publishes the official Contri APK from this machine.
+#
+#   bash scripts/release-android.sh build   vX.Y.Z   validate, build and verify; publishes nothing
+#   bash scripts/release-android.sh publish vX.Y.Z   publish that exact file, then download and compare it
+#
+# Only the version tag is pushed. Pushing main also deploys the website, so that
+# stays a separate decision.
 set -Eeuo pipefail
+trap 'echo "STOPPED at line $LINENO. Nothing further was done." >&2' ERR
+die() { echo "STOPPED: $*" >&2; exit 1; }
+step() { printf '\n==> %s\n' "$*"; }
 
-# Build a signed Android APK locally and publish only the APK + checksum
-# as assets on a GitHub Release. This script never pushes application source.
-
-ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null)" || {
-  echo "Run this script from inside the Contri Git repository." >&2
-  exit 1
-}
-cd "$ROOT_DIR"
-
-TAG="${1:-}"
-if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-  echo "Usage: bash scripts/release-android.sh vX.Y.Z" >&2
-  exit 1
-fi
-
-MAJOR="${BASH_REMATCH[1]}"
-MINOR="${BASH_REMATCH[2]}"
-PATCH="${BASH_REMATCH[3]}"
-if (( MINOR > 999 || PATCH > 999 )); then
-  echo "Minor and patch version components must be <= 999." >&2
-  exit 1
-fi
-VERSION_CODE=$((MAJOR * 1000000 + MINOR * 1000 + PATCH + 1))
-if (( VERSION_CODE > 2100000000 )); then
-  echo "This version maps to an Android versionCode above the supported limit." >&2
-  exit 1
-fi
+cd "$(git rev-parse --show-toplevel)"
+COMMAND="${1:-}"
+TAG="${2:-}"
+[[ "$COMMAND" =~ ^(build|publish)$ && "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+  || die "Usage: bash scripts/release-android.sh build|publish vX.Y.Z"
 VERSION="${TAG#v}"
+OUT="release-artifacts/$TAG"
+APK="Contri-App-$TAG.apk"
+SUMS="contri-$TAG-sha256.txt"
+KEYSTORE="$HOME/.android/debug.keystore"
+PREVIOUS_DIR="release-artifacts/previous-stable"
 
-if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-  echo "Tag $TAG does not exist locally. Create it after committing the release source." >&2
-  exit 1
-fi
-TAG_COMMIT="$(git rev-list -n 1 "$TAG")"
-HEAD_COMMIT="$(git rev-parse HEAD)"
-if [[ "$TAG_COMMIT" != "$HEAD_COMMIT" ]]; then
-  echo "The tag $TAG must point to the current HEAD ($HEAD_COMMIT)." >&2
-  exit 1
-fi
-if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Working tree is not clean. Commit or stash changes before releasing." >&2
-  exit 1
-fi
+step "Checking the source and $TAG"
+[[ -z "$(git status --porcelain)" ]] || die "Commit your changes first, so the tag matches what is built."
+git fetch --quiet origin
+[[ -z "$(git rev-list HEAD..origin/main)" ]] || die "origin/main has commits that are not in HEAD."
+node scripts/check-version.mjs "$VERSION"
+REMOTE_TAG="$(git ls-remote --tags origin "refs/tags/$TAG")"
+[[ -z "$REMOTE_TAG" ]] || die "Tag $TAG is already on GitHub. Tags are never moved."
+# Includes drafts, which "gh release view" can miss.
+RELEASES="$(gh api --paginate "repos/{owner}/{repo}/releases" --jq '.[].tag_name')"
+! grep -Fxq "$TAG" <<<"$RELEASES" || die "A release for $TAG already exists. Releases are never replaced."
 
-command -v gh >/dev/null || { echo "GitHub CLI (gh) is required. Install it first." >&2; exit 1; }
-gh auth status >/dev/null
-if gh release view "$TAG" >/dev/null 2>&1; then
-  echo "A GitHub Release already exists for $TAG; refusing to overwrite it." >&2
-  exit 1
-fi
+previous_release() {
+  PREVIOUS_TAG="$(gh api "repos/{owner}/{repo}/releases/latest" --jq .tag_name)"
+  mkdir -p "$PREVIOUS_DIR/$PREVIOUS_TAG"
+  gh release download "$PREVIOUS_TAG" --pattern "Contri-App-$PREVIOUS_TAG.apk" --dir "$PREVIOUS_DIR/$PREVIOUS_TAG" --skip-existing
+  PREVIOUS_APK="$PREVIOUS_DIR/$PREVIOUS_TAG/Contri-App-$PREVIOUS_TAG.apk"
+}
 
-for name in ANDROID_KEYSTORE_PATH ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-  if [[ -z "${!name:-}" ]]; then
-    echo "Missing environment variable: $name" >&2
-    exit 1
+if [[ "$COMMAND" == build ]]; then
+  [[ ! -e "$OUT" ]] || die "$OUT already exists. Move it away to build $TAG again."
+
+  step "Checking the toolchain, signing key and app config"
+  node scripts/check-toolchain.mjs
+  # Gradle quietly creates a new debug key when this file is missing. Phones would
+  # then refuse the update, so a missing or different key stops here.
+  [[ -f "$KEYSTORE" ]] || die "The signing key $KEYSTORE is missing. Restore it from your backup; never create a new one."
+  CERT="$(keytool -exportcert -keystore "$KEYSTORE" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+  [[ "$CERT" == "$(node -p "require('./scripts/release-config.json').signingCertSha256")" ]] || die "The signing key is not the one used for earlier releases."
+  [[ -s .env && -s android/app/google-services.json ]] || die ".env and android/app/google-services.json are both needed."
+  # Either would override .env without anyone noticing.
+  [[ -z "$(compgen -G '.env.*local' || true)" && ! -e .env.production ]] || die "Remove .env.local / .env.production: releases use .env only."
+
+  step "Installing locked dependencies"
+  npm ci
+  npm audit --omit=dev --audit-level=moderate
+
+  step "Lint and tests"
+  npm run lint
+  npm test
+
+  step "Web build and Capacitor sync"
+  npm run build
+  npx --no-install cap sync android
+
+  step "Gradle clean build"
+  # Older APKs were kept inside the build folder, which clean deletes.
+  if [[ -d android/app/build/outputs/apk/debug-previous ]]; then
+    mkdir -p release-artifacts/previous-builds
+    cp -a --update=none android/app/build/outputs/apk/debug-previous/. release-artifacts/previous-builds/
   fi
-done
-if [[ ! -f "$ANDROID_KEYSTORE_PATH" ]]; then
-  echo "Keystore not found at ANDROID_KEYSTORE_PATH." >&2
-  exit 1
-fi
-if [[ ! -s android/app/google-services.json ]]; then
-  echo "Missing android/app/google-services.json. Add your local Firebase Android client config (it must remain gitignored)." >&2
-  exit 1
-fi
-if [[ ! -f .env ]]; then
-  echo "Missing .env. Configure the required VITE_FIREBASE_* client values before building." >&2
-  exit 1
-fi
+  (cd android && ./gradlew --no-daemon clean assembleDebug)
+  [[ -z "$(git status --porcelain)" ]] || die "The build changed tracked files. Review and commit them, then build again."
 
-echo "==> Installing locked web dependencies"
-npm ci
+  step "Verifying the APK"
+  previous_release
+  node scripts/verify-apk.mjs android/app/build/outputs/apk/debug/app-debug.apk --version "$VERSION" --previous "$PREVIOUS_APK"
 
-echo "==> Building web app"
-npm run build
-
-echo "==> Syncing Capacitor Android project"
-npx cap sync android
-
-echo "==> Building signed APK for $TAG (versionCode $VERSION_CODE)"
-(
-  cd android
-  ./gradlew --no-daemon assembleRelease \
-    "-PCONTRI_VERSION_NAME=$VERSION" \
-    "-PCONTRI_VERSION_CODE=$VERSION_CODE"
-)
-
-APK="android/app/build/outputs/apk/release/app-release.apk"
-if [[ ! -s "$APK" ]]; then
-  echo "Release APK was not generated at $APK." >&2
-  exit 1
+  mkdir -p "$OUT"
+  cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT/$APK"
+  (cd "$OUT" && sha256sum "$APK" > "$SUMS")
+  git rev-parse HEAD > "$OUT/commit.txt"
+  step "Ready: $OUT/$APK"
+  cat "$OUT/$SUMS"
+  exit 0
 fi
 
-APKSIGNER="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
-if [[ -z "$APKSIGNER" ]]; then
-  echo "Could not find Android apksigner in the installed SDK build-tools." >&2
-  exit 1
+step "Re-checking the built APK"
+[[ -f "$OUT/$APK" && -f "$OUT/$SUMS" && -f "$OUT/commit.txt" ]] || die "Build $TAG first."
+[[ "$(cat "$OUT/commit.txt")" == "$(git rev-parse HEAD)" ]] || die "The APK was built from another commit."
+(cd "$OUT" && sha256sum -c "$SUMS")
+previous_release
+node scripts/verify-apk.mjs "$OUT/$APK" --version "$VERSION" --previous "$PREVIOUS_APK"
+
+step "Pushing only the tag"
+if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  [[ "$(git rev-list -n 1 "$TAG")" == "$(git rev-parse HEAD)" ]] || die "Local tag $TAG points to another commit."
+else
+  git tag -a "$TAG" -m "Contri $TAG"
 fi
-"$APKSIGNER" verify --verbose "$APK"
+git push origin "refs/tags/$TAG"
 
-RELEASE_DIR="dist/releases/$TAG"
-mkdir -p "$RELEASE_DIR"
-RELEASE_APK="$RELEASE_DIR/Contri-$TAG.apk"
-CHECKSUM="$RELEASE_APK.sha256"
-cp "$APK" "$RELEASE_APK"
-(
-  cd "$RELEASE_DIR"
-  sha256sum "Contri-$TAG.apk" > "Contri-$TAG.apk.sha256"
-)
+step "Uploading to a draft"
+NOTES="$(mktemp)"
+DOWNLOAD="$(mktemp -d)"
+trap 'rm -rf "$NOTES" "$DOWNLOAD"' EXIT
+node scripts/release-notes.mjs "$VERSION" "$(cut -d' ' -f1 "$OUT/$SUMS")" "$(stat -c %s "$OUT/$APK")" "$PREVIOUS_TAG" > "$NOTES"
+gh release create "$TAG" "$OUT/$APK" "$OUT/$SUMS" --verify-tag --draft --title "Contri $TAG" --notes-file "$NOTES"
+gh release download "$TAG" --dir "$DOWNLOAD/draft"
+cmp "$OUT/$APK" "$DOWNLOAD/draft/$APK"
+cmp "$OUT/$SUMS" "$DOWNLOAD/draft/$SUMS"
 
-echo "==> Publishing tag and release assets"
-REMOTE_TAG_OBJECT="$(git ls-remote --tags origin "refs/tags/$TAG" | awk 'NR==1 {print $1}')"
-LOCAL_TAG_OBJECT="$(git rev-parse "$TAG")"
-if [[ -n "$REMOTE_TAG_OBJECT" && "$REMOTE_TAG_OBJECT" != "$LOCAL_TAG_OBJECT" ]]; then
-  echo "Remote tag $TAG points to a different object. Refusing to publish." >&2
-  exit 1
-fi
-if [[ -z "$REMOTE_TAG_OBJECT" ]]; then
-  git push origin "$TAG"
-fi
+step "Publishing, then downloading it the way a user would"
+gh release edit "$TAG" --draft=false --latest
+URL="$(gh release view "$TAG" --json assets --jq ".assets[] | select(.name == \"$APK\") | .url")"
+curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$DOWNLOAD/$APK" "$URL"
+cmp "$OUT/$APK" "$DOWNLOAD/$APK"
+(cd "$DOWNLOAD" && sha256sum -c "$OLDPWD/$OUT/$SUMS")
+[[ "$(gh api "repos/{owner}/{repo}/releases/latest" --jq .tag_name)" == "$TAG" ]] || die "$TAG is published, but GitHub does not show it as Latest."
 
-gh release create "$TAG" "$RELEASE_APK" "$CHECKSUM" \
-  --title "Contri $TAG" \
-  --generate-notes
-
-echo
-echo "Release published successfully: $TAG"
-echo "APK: $RELEASE_APK"
-echo "SHA-256: $CHECKSUM"
-echo "Release page: $(gh release view "$TAG" --json url --jq .url)"
+step "Published: $(gh release view "$TAG" --json url --jq .url)"
+echo "Local and downloaded APK are identical: $(stat -c %s "$OUT/$APK") and $(stat -c %s "$DOWNLOAD/$APK") bytes."

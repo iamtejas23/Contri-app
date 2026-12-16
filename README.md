@@ -54,6 +54,10 @@ New expenses go to a per-account IndexedDB queue (`src/lib/expenseOutbox.js`), n
 
 Write everything else that must not be replayed after a restart with `commitOnline` (`src/lib/onlineWrite.js`). To run the app against the local Auth and Firestore emulators, set `VITE_FIREBASE_EMULATOR_HOST=127.0.0.1` and a `demo-` project ID; the flag is ignored for any other project.
 
+### Undo delete
+
+Deleting an expense starts a five-second undo window on the device (`src/lib/expenseDeletions.js`). Nothing is sent to Firestore during it. When a running app has counted the full window, the request is stored as confirmed and `src/services/expenseDelete.js` deletes the expense and writes its activity entry in one transaction, after checking that the person is still an admin and the expense has not changed. If the app closes during the window, the next start offers a new, full window; a confirmed request is retried until the server answers. Do not delete expenses any other way.
+
 ### Main project layout
 
 ```text
@@ -88,87 +92,74 @@ Create a private Supabase Storage bucket named `contri-receipts` and configure i
 
 For web development:
 
-- Node.js `^20.19.0` or `>=22.12.0` (Vite 8 engine requirement)
+- Node.js 22 (releases use the exact version in `.nvmrc`)
 - npm
 - A Firebase project configured as described below
 
 For Android builds, also install:
 
-- JDK 17 or newer
-- Android SDK Platform 36 and Android platform tools (`adb`)
+- JDK 21
+- Android SDK Platform 36, Build Tools 35.0.0 and Android platform tools (`adb`)
 - Android Studio or the equivalent Android SDK command-line tools
 - A configured Android SDK path in `ANDROID_HOME` and `ANDROID_SDK_ROOT`
 
-The project uses Gradle 8.11.1, Android Gradle Plugin 8.9.1, minimum Android SDK 23, compile SDK 36, and target SDK 35. Keep Java, Android SDK, and Gradle compatible with those project settings.
+The project uses Gradle 8.11.1, Android Gradle Plugin 8.9.1, minimum Android SDK 23, compile SDK 36, and target SDK 36. Keep Java, Android SDK, and Gradle compatible with those project settings.
 
-## Local Android APK releases
+## Android APK releases
 
-Android releases are built on your own machine and uploaded to GitHub Releases. GitHub Actions does **not** build the APK.
+The official APK is built on the maintainer's machine and uploaded to GitHub Releases. **An APK built by GitHub Actions is never published.** The `Android build check` workflow only proves that each change still builds into a valid APK.
 
-The helper script `scripts/release-android.sh` builds the signed APK locally, verifies its signature, creates a SHA-256 checksum, pushes only the release tag if it is not already on the remote, and publishes the APK plus checksum as assets on a GitHub Release. It does not push source commits or upload APKs to the Git repository.
+### Why CI builds do not install
 
-### One-time local setup
+Up to v1.4.4-ci.13, CI published its own pre-release APKs. Phones refused them for two reasons:
 
-Install/configure Node.js, JDK 17, Android SDK (including Platform 36 and Build Tools 35.0.0), Git, and GitHub CLI (`gh`). Authenticate GitHub CLI with permission to create releases:
+1. **Different signing key on every run.** A runner has no `~/.android/debug.keystore`, so Gradle silently created a new one each time. Android only updates an app signed with the same certificate, so a CI APK could not install over the official app, or even over another CI APK (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+2. **versionCode above 2,000,000,000.** With a CI build installed, every official version counted as a downgrade (`INSTALL_FAILED_VERSION_DOWNGRADE`).
 
-```bash
-gh auth login
-```
+Those APKs were also built without the Firebase settings, so sign-in and push could not work even after a clean install. Package ID, SDK levels, permissions, alignment and the Node, JDK and Gradle versions were the same as in local builds. Anyone who has a `-ci` build must uninstall it before installing an official one.
 
-Configure your local Firebase client files:
-- Root `.env` with the required `VITE_FIREBASE_*` values described in the [Firebase client environment](#firebase-client-environment) section.
-- `android/app/google-services.json` for the Android Firebase app.
+### Verified toolchain
 
-Both files must remain local and gitignored. Do not commit service-account credentials or private Firebase credentials.
+`scripts/release-config.json` and `.nvmrc` hold the only supported versions. `node scripts/check-toolchain.mjs` compares them with the machine, both locally and in CI.
 
-Create a dedicated Android release keystore once and keep a protected backup. Never commit the keystore or passwords:
+| Tool | Version |
+| --- | --- |
+| Node.js / npm | 22.23.5 / 10.9.9 |
+| JDK | 21.0.13 |
+| Gradle / Android Gradle Plugin | 8.11.1 / 8.9.1 |
+| Android platform / build-tools | 36 / 35.0.0 |
 
-```bash
-mkdir -p ~/.android/contri-release
-keytool -genkeypair -v \
-  -keystore ~/.android/contri-release/contri-release.jks \
-  -alias contri-release -keyalg RSA -keysize 4096 -validity 10000
-```
+### The signing key
 
-Export signing values in your local shell (enter the real values; do not put passwords in shell history):
+Every official release is signed with the key in `~/.android/debug.keystore` on the maintainer's machine. Its certificate SHA-256 is in `scripts/release-config.json`.
 
-```bash
-export ANDROID_KEYSTORE_PATH="$HOME/.android/contri-release/contri-release.jks"
-read -rsp "Keystore password: " ANDROID_KEYSTORE_PASSWORD; echo
-export ANDROID_KEYSTORE_PASSWORD
-export ANDROID_KEY_ALIAS="contri-release"
-read -rsp "Key password: " ANDROID_KEY_PASSWORD; echo
-export ANDROID_KEY_PASSWORD
-```
-
-Register the release keystore's SHA-1 and SHA-256 fingerprints in the intended Firebase Android app for native Google sign-in:
-
-```bash
-keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS"
-```
+- **Keep a private backup.** If the file is lost, nobody can update: every user has to uninstall and reinstall. Gradle creates a *different* key when the file is missing, so restore the backup before building.
+- Never commit it, upload it, or replace it. A new key breaks updates for everyone who has the app.
+- The release script stops when the key is missing or its certificate does not match.
 
 ### Publish a release
 
-First commit and push the app source you want to release. Then create an annotated version tag on that exact commit and run the local release script:
+You also need `gh auth login`, the Firebase CLI (for the tests), the root `.env`, and `android/app/google-services.json`.
 
-```bash
-git switch main
-git pull --ff-only
-git status
-git tag -a v1.0.2 -m "Contri v1.0.2"
-bash scripts/release-android.sh v1.0.2
-```
+1. Set the version in `package.json`, `package-lock.json` and `android/app/build.gradle`, and add a `CHANGELOG.md` section. versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`.
+2. Commit everything.
+3. Build and check. This publishes nothing:
 
-Use the next unused `vX.Y.Z` version each time. The script requires a clean working tree and the tag to point to the current `HEAD`. It runs `npm ci`, `npm run build`, `npx cap sync android`, and Gradle `assembleRelease` locally. It then verifies the signed APK and generates:
+   ```bash
+   bash scripts/release-android.sh build v1.5.0
+   ```
 
-- `dist/releases/vX.Y.Z/Contri-vX.Y.Z.apk`
-- `dist/releases/vX.Y.Z/Contri-vX.Y.Z.apk.sha256`
+4. Publish that exact file:
 
-Finally, it pushes only the version tag (if not already on origin) and creates a GitHub Release with generated notes and those two assets. It refuses to overwrite an existing release. It does not push your source branch or commit the APK into the repository.
+   ```bash
+   bash scripts/release-android.sh publish v1.5.0
+   ```
 
-The script derives Android `versionCode` from the semantic version; minor and patch components must each be at most 999. Keep and back up the same signing keystore for every update so existing users can install updates over their current app.
+`build` runs the toolchain, key, dependency, lint and test checks, then a clean build. `scripts/verify-apk.mjs` then refuses the APK unless its package ID, version, SDK levels, permissions, signature, web assets, plugins and app config are right, and it can install over the latest stable release. The result goes to `release-artifacts/vX.Y.Z/`, which Git ignores.
 
-The latest release page is [github.com/iamtejas23/Contri-app/releases/latest](https://github.com/iamtejas23/Contri-app/releases/latest). The GitHub Pages site should link to this page; it will show no release until the first local release is successfully published.
+`publish` pushes only the tag, uploads to a draft, and publishes after the uploaded file matches. It then downloads the public file and compares it again. It never replaces a tag or a release. It does not push `main`, because that also deploys the website.
+
+The latest release is at [github.com/iamtejas23/Contri-app/releases/latest](https://github.com/iamtejas23/Contri-app/releases/latest).
 
 ## Firebase project setup
 
@@ -333,16 +324,9 @@ The Android app is a Capacitor shell around the Vite build. The configured app I
 
 Run `npm run cap:sync` again after changing web assets or native plugins. To open the project in Android Studio, use `npm run cap:open`.
 
-### Release build status
+### Release build type
 
-The Gradle project has a `release` build type, but no release keystore/signing configuration is checked in. A release APK can be assembled with:
-
-```bash
-cd android
-./gradlew assembleRelease
-```
-
-Before distributing a release, configure signing securely outside tracked source files, register the release certificate fingerprints with Firebase for Google sign-in, and manually test the signed build. Do not commit keystores or signing passwords. Release distribution and Play Store publishing are not configured in this repository.
+Official APKs use the `debug` build type, because that is how every published version was signed. The Gradle `release` type needs its own key through `ANDROID_KEYSTORE_*` variables. An APK signed that way cannot update the published app, so it is only for a separate channel such as Play Store.
 
 If `resources/icon.png` or `resources/splash.png` changes, regenerate the native assets with `npm run assets:android`.
 

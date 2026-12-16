@@ -1,7 +1,7 @@
 export const RELEASES_API_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases'
 export const LATEST_RELEASE_API_URL = `${RELEASES_API_URL}/latest`
 export const RELEASES_PAGE_URL = 'https://github.com/iamtejas23/Contri-app/releases'
-// CI pre-releases are published on every push, so fetch a full page to keep
+// Older CI pre-releases are still listed, so fetch a full page to keep
 // enough stable releases in view for the history list.
 export const RELEASE_HISTORY_API_URL = `${RELEASES_API_URL}?per_page=100`
 

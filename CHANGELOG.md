@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (2026-12-16)
+
+### What's new
+- **Undo a deleted expense.** After you delete an expense, you have 5 seconds to tap Undo. It isn't removed for anyone until that time is up.
+- **Safe if the app closes.** If Contri closes during those 5 seconds, it offers Undo again the next time you open it.
+- **Safe if the connection drops.** A deletion that could not be sent waits for a connection, and you can choose "Keep expense" until then.
+- An expense that someone edits, or adds a receipt to, while it is being deleted is kept, and Contri tells you why.
+
 ## 1.4.3 (2026-12-16)
 
 ### What's new
