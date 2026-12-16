@@ -27,6 +27,16 @@ android {
         }
     }
     signingConfigs {
+        // Official APKs are debug builds signed with one fixed key. GitHub Actions passes
+        // that key in the environment; a local build uses ~/.android/debug.keystore.
+        debug {
+            if (hasReleaseSigning) {
+                storeFile file(signingStorePath)
+                storePassword signingStorePassword
+                keyAlias signingKeyAlias
+                keyPassword signingKeyPassword
+            }
+        }
         release {
             // Use an ignored placeholder when building locally without signing secrets.
             // The release task guard below prevents producing an unsigned release APK.
@@ -45,7 +55,16 @@ android {
     }
 }
 
+// Without a key, Gradle would quietly create a throwaway one that phones refuse.
+def isCi = System.getenv('CI') != null
 tasks.configureEach { task ->
+    if (isCi && task.name in ['validateSigningDebug', 'packageDebug', 'assembleDebug']) {
+        task.doFirst {
+            if (!hasReleaseSigning) {
+                throw new GradleException('The official signing key is missing. CI never signs with a temporary key.')
+            }
+        }
+    }
     if (task.name in ['validateSigningRelease', 'packageRelease', 'assembleRelease', 'signReleaseBundle', 'bundleRelease']) {
         task.doFirst {
             if (!hasReleaseSigning) {

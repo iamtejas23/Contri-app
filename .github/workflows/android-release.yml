@@ -1,0 +1,59 @@
+# A pushed tag vX.Y.Z is built, signed and verified here, and that exact file becomes the
+# GitHub Release. Pushing a tag does not deploy the website, and nothing here touches
+# Firebase, Firestore rules or Vercel.
+name: Android release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+# One release at a time, and never stopped halfway.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    uses: ./.github/workflows/android-build.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_WEB_ENV_BASE64: ${{ secrets.ANDROID_WEB_ENV_BASE64 }}
+      ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
+
+  # The only job that may write to the repository. It has no signing secrets and builds nothing.
+  publish:
+    name: Publish and verify the download
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.android.outputs.artifact }}
+          path: release
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          EXPECTED_SHA256: ${{ needs.android.outputs.sha256 }}
+        run: bash scripts/publish-release.sh release

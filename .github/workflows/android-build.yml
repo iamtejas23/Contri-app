@@ -1,0 +1,206 @@
+# The one recipe for an Android APK. "Android build check" uses it for test builds and
+# "Android release" for official ones, so both are built, signed and verified alike.
+# It publishes nothing.
+name: Android build
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: vX.Y.Z for an official build, empty for a test build
+        type: string
+        default: ""
+      trusted:
+        description: false when GitHub withholds secrets (forks, Dependabot)
+        type: boolean
+        default: true
+    # Not marked required: the first step names the missing ones and how to set them.
+    secrets:
+      ANDROID_KEYSTORE_BASE64: { required: false }
+      ANDROID_KEYSTORE_PASSWORD: { required: false }
+      ANDROID_KEY_ALIAS: { required: false }
+      ANDROID_KEY_PASSWORD: { required: false }
+      ANDROID_WEB_ENV_BASE64: { required: false }
+      ANDROID_GOOGLE_SERVICES_BASE64: { required: false }
+    outputs:
+      artifact:
+        value: ${{ jobs.build.outputs.artifact }}
+      sha256:
+        value: ${{ jobs.build.outputs.sha256 }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Only true/false: this job runs a lot of third-party code and never sees a value.
+      - name: Check that every signing and Firebase secret is set
+        if: inputs.trusted
+        env:
+          HAS_ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+          HAS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          HAS_ANDROID_WEB_ENV_BASE64: ${{ secrets.ANDROID_WEB_ENV_BASE64 != '' }}
+          HAS_ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 != '' }}
+        run: node scripts/ci-config.mjs preflight
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The Firebase emulators need Java, and the signing checks need its keytool.
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21.0.13"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check shipped dependencies for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Install Firebase CLI (emulators for tests)
+        run: npm install --global firebase-tools@15.32.1
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (Firebase emulators, demo project only)
+        run: npm test
+
+  build:
+    name: ${{ inputs.trusted && 'Build, sign and verify' || 'Compile without signing' }}
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      artifact: ${{ steps.version.outputs.file }}
+      sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Versions come from .nvmrc and scripts/release-config.json; the toolchain
+      # check below fails if a runner drifts from them.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "21.0.13"
+
+      # Official builds start without a cache, so nothing from another run gets in.
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+        with:
+          cache-disabled: ${{ inputs.tag != '' }}
+
+      - name: Install the pinned Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Check the toolchain
+        run: node scripts/check-toolchain.mjs
+
+      - name: Decide the version and fetch the latest official APK
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [[ -n "$TAG" ]]; then node scripts/check-version.mjs "${TAG#v}"; fi
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          node scripts/ci-version.mjs --latest "$latest" --tag "$TAG" --run "$RUN_NUMBER" > "$RUNNER_TEMP/version"
+          cat "$RUNNER_TEMP/version" | tee -a "$GITHUB_OUTPUT"
+          gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-$latest.apk" --output "$RUNNER_TEMP/previous.apk"
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Write the Firebase and web settings
+        if: inputs.trusted
+        env:
+          ANDROID_WEB_ENV_BASE64: ${{ secrets.ANDROID_WEB_ENV_BASE64 }}
+          ANDROID_GOOGLE_SERVICES_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_BASE64 }}
+        run: node scripts/ci-config.mjs app
+
+      - name: Web build and Capacitor sync
+        run: |
+          npm run build
+          npx --no-install cap sync android
+
+      # No secrets and no temporary key: this proves the change compiles, nothing more.
+      - name: Compile only
+        if: ${{ !inputs.trusted }}
+        working-directory: android
+        run: ./gradlew --no-daemon clean compileDebugSources mergeDebugAssets
+
+      - name: Gradle clean build with the official key
+        if: inputs.trusted
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          # Maven Central rate-limits shared runners; let Gradle retry.
+          GRADLE_OPTS: >-
+            -Dorg.gradle.internal.repository.max.tentatives=6
+            -Dorg.gradle.internal.repository.initial.backoff=2000
+        run: |
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/contri-signing.p12"
+          trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
+          node ../scripts/ci-config.mjs signing "$ANDROID_KEYSTORE_PATH"
+          unset ANDROID_KEYSTORE_BASE64
+          ./gradlew --no-daemon clean assembleDebug "-PCONTRI_VERSION_NAME=$VERSION_NAME" "-PCONTRI_VERSION_CODE=$VERSION_CODE"
+
+      - name: Check that the build changed no tracked file
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+      - name: Verify the APK and write its checksum
+        id: package
+        if: inputs.trusted
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          FILE: ${{ steps.version.outputs.file }}
+          SUMS: ${{ steps.version.outputs.sums }}
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          node scripts/verify-apk.mjs "$apk" --version "$VERSION" --version-name "$VERSION_NAME" --previous "$RUNNER_TEMP/previous.apk"
+          mkdir "$RUNNER_TEMP/out"
+          cp "$apk" "$RUNNER_TEMP/out/$FILE"
+          cd "$RUNNER_TEMP/out"
+          sha256sum "$FILE" | tee "$SUMS"
+          echo "sha256=$(cut -d' ' -f1 "$SUMS")" >> "$GITHUB_OUTPUT"
+          echo "**$FILE** (versionCode ${{ steps.version.outputs.code }}), SHA-256 \`$(cut -d' ' -f1 "$SUMS")\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the verified APK
+        if: inputs.trusted
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.version.outputs.file }}
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: ${{ inputs.tag != '' && 90 || 14 }}
