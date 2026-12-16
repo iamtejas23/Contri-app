@@ -121,7 +121,7 @@ jobs:
       - name: Check the toolchain
         run: node scripts/check-toolchain.mjs
 
-      - name: Decide the version and fetch the latest official APK
+      - name: Decide the version and fetch the APKs people may have installed
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -129,10 +129,15 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           if [[ -n "$TAG" ]]; then node scripts/check-version.mjs "${TAG#v}"; fi
-          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
-          node scripts/ci-version.mjs --latest "$latest" --tag "$TAG" --run "$RUN_NUMBER" > "$RUNNER_TEMP/version"
+          # "Latest" on GitHub may be a CI build, so the official version is looked up by its tag.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select((.draft or .prerelease) | not) | .tag_name' > "$RUNNER_TEMP/published"
+          stable="$(node scripts/newest-release.mjs --stable < "$RUNNER_TEMP/published")"
+          newest="$(node scripts/newest-release.mjs < "$RUNNER_TEMP/published")"
+          echo "Official release: $stable. Newest build: $newest."
+          node scripts/ci-version.mjs --latest "$stable" --tag "$TAG" --run "$RUN_NUMBER" > "$RUNNER_TEMP/version"
           cat "$RUNNER_TEMP/version" | tee -a "$GITHUB_OUTPUT"
-          gh release download "$latest" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-$latest.apk" --output "$RUNNER_TEMP/previous.apk"
+          gh release download "$stable" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-*.apk" --output "$RUNNER_TEMP/previous.apk"
+          gh release download "$newest" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-*.apk" --output "$RUNNER_TEMP/newest.apk"
 
       - name: Install locked dependencies
         run: npm ci
@@ -191,7 +196,7 @@ jobs:
           SUMS: ${{ steps.version.outputs.sums }}
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
-          node scripts/verify-apk.mjs "$apk" --version "$VERSION" --version-name "$VERSION_NAME" --previous "$RUNNER_TEMP/previous.apk"
+          node scripts/verify-apk.mjs "$apk" --version "$VERSION" --version-name "$VERSION_NAME" --previous "$RUNNER_TEMP/previous.apk" --newest "$RUNNER_TEMP/newest.apk"
           mkdir "$RUNNER_TEMP/out"
           cp "$apk" "$RUNNER_TEMP/out/$FILE"
           cd "$RUNNER_TEMP/out"

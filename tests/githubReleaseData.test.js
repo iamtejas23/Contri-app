@@ -5,6 +5,7 @@ import {
   checksumFromDigest,
   checksumFromSidecar,
   fetchJson,
+  fetchLatestStable,
   formatBytes,
   inlineSegments,
   isStableTag,
@@ -95,6 +96,18 @@ test('release API helper validates HTTP status and sends GitHub JSON accept head
   assert.equal(result, payload)
   assert.equal(request.options.headers.Accept, 'application/vnd.github+json')
   await assert.rejects(fetchJson('https://api.github.com/test', async () => ({ ok: false, status: 403 })), /failed \(403\)/)
+})
+
+test('the download panel keeps offering the official version while a CI build is Latest', async () => {
+  const stable = release('v1.5.1', '2026-12-16T08:55:12Z')
+  const ci = (run) => release(`ci-1.5.2-${run}`, '2026-12-17T08:00:00Z')
+  const serve = (latest, ...pages) => async (url) => ({
+    ok: true, json: async () => (/\/latest$/.test(url) ? latest : pages[Number(/&page=(\d+)$/.exec(url)[1]) - 1]),
+  })
+  assert.equal(await fetchLatestStable(serve(stable)), stable)
+  assert.equal(await fetchLatestStable(serve(ci(20), [ci(20), stable])), stable)
+  assert.equal(await fetchLatestStable(serve(ci(200), Array.from({ length: 100 }, (_, i) => ci(200 - i)), [stable])), stable)
+  await assert.rejects(fetchLatestStable(serve(ci(20), [ci(20)])), /no stable release/)
 })
 
 test('CI and testing tags are never treated as stable, even without the prerelease flag', () => {

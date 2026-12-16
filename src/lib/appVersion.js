@@ -2,6 +2,7 @@
 // Public, unauthenticated GitHub API; no tokens. Pure helpers are exported for tests.
 
 export const RELEASES_LATEST_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases/latest'
+export const RELEASES_LIST_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases?per_page=100'
 export const RELEASES_PAGE_URL = 'https://github.com/iamtejas23/Contri-app/releases'
 export const RELEASE_CACHE_KEY = 'contri-latest-release'
 export const RELEASE_CACHE_TTL_MS = 6 * 60 * 60 * 1000
@@ -87,35 +88,51 @@ export class ReleaseLookupError extends Error {
   }
 }
 
-/** Fetches the latest stable release. Throws ReleaseLookupError with a `kind`. */
+const newestStable = (payloads) => payloads.map(toStableRelease).filter(Boolean)
+  .sort((a, b) => compareVersions(b.version, a.version))[0] || null
+
+/**
+ * Fetches the latest stable release. Throws ReleaseLookupError with a `kind`.
+ * GitHub's "Latest" can be a CI build from main; then the release list has the stable one.
+ */
 export const fetchLatestRelease = async ({ fetchImpl = globalThis.fetch, timeoutMs = 8000, online = globalThis.navigator?.onLine ?? true } = {}) => {
   if (online === false) throw new ReleaseLookupError('offline', 'You are offline.')
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
-  let response
+  const read = async (url) => {
+    let response
+    try {
+      response = await fetchImpl(url, {
+        headers: { Accept: 'application/vnd.github+json' },
+        signal: controller.signal,
+        cache: 'no-store',
+      })
+    } catch (error) {
+      throw new ReleaseLookupError(error?.name === 'AbortError' ? 'timeout' : 'network', 'Could not reach GitHub.')
+    }
+    const remaining = response.headers?.get?.('x-ratelimit-remaining')
+    if (response.status === 429 || (response.status === 403 && remaining === '0')) {
+      throw new ReleaseLookupError('rate-limited', 'GitHub is rate-limiting update checks.')
+    }
+    if (!response.ok) throw new ReleaseLookupError('http', `GitHub returned ${response.status}.`)
+    try {
+      return await response.json()
+    } catch {
+      throw new ReleaseLookupError('invalid', 'GitHub returned an unexpected response.')
+    }
+  }
   try {
-    response = await fetchImpl(RELEASES_LATEST_URL, {
-      headers: { Accept: 'application/vnd.github+json' },
-      signal: controller.signal,
-      cache: 'no-store',
-    })
-  } catch (error) {
-    throw new ReleaseLookupError(error?.name === 'AbortError' ? 'timeout' : 'network', 'Could not reach GitHub.')
+    const latest = toStableRelease(await read(RELEASES_LATEST_URL))
+    if (latest) return latest
+    for (let page = 1; page <= 10; page += 1) {
+      const releases = await read(`${RELEASES_LIST_URL}&page=${page}`)
+      if (!Array.isArray(releases)) break
+      const stable = newestStable(releases)
+      if (stable) return stable
+      if (releases.length < 100) break
+    }
+    throw new ReleaseLookupError('invalid', 'No stable release found.')
   } finally {
     clearTimeout(timer)
   }
-  const remaining = response.headers?.get?.('x-ratelimit-remaining')
-  if (response.status === 429 || (response.status === 403 && remaining === '0')) {
-    throw new ReleaseLookupError('rate-limited', 'GitHub is rate-limiting update checks.')
-  }
-  if (!response.ok) throw new ReleaseLookupError('http', `GitHub returned ${response.status}.`)
-  let payload
-  try {
-    payload = await response.json()
-  } catch {
-    throw new ReleaseLookupError('invalid', 'GitHub returned an unexpected response.')
-  }
-  const release = toStableRelease(payload)
-  if (!release) throw new ReleaseLookupError('invalid', 'No stable release found.')
-  return release
 }

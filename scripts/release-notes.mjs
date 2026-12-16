@@ -16,7 +16,9 @@ if (testBuild) {
   const [, next, build] = testBuild
   console.log(`## Contri ${version}
 
-**This is a test build, not an official release.** GitHub Actions made it automatically from the latest code on \`main\`. The official version is ${previousTag}.
+**This is an automatic CI build, not a stable release.** GitHub Actions made it from the latest code on \`main\`. It passed the automated checks, but nobody has approved it as an official version. GitHub may mark it "Latest" because it is the newest build.
+
+**Want the official version?** Get [${previousTag}](${runUrl.replace(/\/actions\/.*$/, '')}/releases/tag/${previousTag}).
 
 ### Build
 - Commit: ${commit}
