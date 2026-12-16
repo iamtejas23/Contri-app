@@ -3,6 +3,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore'
 
 import { auth, db } from '../firebase/config.js'
 import { completeGuestDeletionSession as finishGuestDeletion } from '../lib/guestAccountDeletion.js'
+import { expenseDeletions } from './expenseDeletions'
 import { expenseOutbox } from './expenseOutbox'
 import { clearPendingReceiptCapture } from './receiptCamera.js'
 
@@ -29,7 +30,10 @@ export const completeGuestDeletionSession = (options) => finishGuestDeletion({
   clearLocalSession: () => {
     clearPendingReceiptCapture()
     const uid = auth.currentUser?.uid
-    if (uid) void expenseOutbox.clearUser(uid)
+    if (uid) {
+      void expenseOutbox.clearUser(uid)
+      void expenseDeletions.clearUser(uid)
+    }
   },
   ...options,
 })

@@ -62,6 +62,18 @@ export const createIndexedDbOutboxStorage = ({ indexedDB = globalThis.indexedDB,
     get: (opId) => read((store) => store.get(opId)),
     put: (entry) => write((store) => store.put(entry)),
     remove: (opId) => write((store) => store.delete(opId)),
+    /** Reads and replaces one entry in a single transaction. `change` returns the new entry, or null to leave it. */
+    async update(opId, change) {
+      let next = null
+      await write((store) => {
+        const request = store.get(opId)
+        request.onsuccess = () => {
+          next = change(request.result) || null
+          if (next) store.put(next)
+        }
+      })
+      return next
+    },
   }
 }
 
@@ -71,4 +83,9 @@ export const createMemoryOutboxStorage = (records = new Map()) => ({
   get: async (opId) => structuredClone(records.get(opId)),
   put: async (entry) => { records.set(entry.opId, structuredClone(entry)) },
   remove: async (opId) => { records.delete(opId) },
+  update: async (opId, change) => {
+    const next = change(structuredClone(records.get(opId))) || null
+    if (next) records.set(opId, structuredClone(next))
+    return next
+  },
 })

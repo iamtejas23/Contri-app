@@ -122,24 +122,3 @@ export const updateExpense = async ({ tripId, expenseId, values, actor, existing
     }
   })
 }
-
-export const deleteExpense = async ({ tripId, expense, actor }) => {
-  const operationKey = `expense-delete:${tripId}:${expense.id}`
-  return runInFlightOnce(operationKey, async () => {
-    try {
-      const activityRef = doc(collection(db, 'trips', tripId, 'activity'))
-      await commitOnline(db, (writer) => {
-        writer.delete(doc(db, 'trips', tripId, 'expenses', expense.id))
-        writer.set(activityRef, createActivityPayload({
-          type: ACTIVITY_TYPES.EXPENSE_DELETED,
-          actor,
-          message: '{actor} deleted {title}.',
-          meta: { title: expense.title, amount: expense.amount, expenseId: expense.id },
-        }))
-      })
-    } catch (error) {
-      notifyFirebaseError(error, 'We could not delete that expense.')
-      throw error
-    }
-  })
-}

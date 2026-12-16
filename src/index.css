@@ -258,6 +258,21 @@ html[data-theme='dark'] .modal-backdrop { background: rgb(0 0 0 / 64%); }
 .animate-dialog.is-leaving { animation: dialog-out var(--motion-quick) var(--ease-exit) both; }
 .is-leaving, .is-leaving * { pointer-events: none !important; }
 
+/* Undo delete: the entry is struck out, and a bar runs down the real five seconds. */
+.undo-region { bottom: calc(var(--app-bottom-nav-height, 0px) + .75rem); padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); }
+html[data-keyboard-open='true'] .undo-region { bottom: .75rem; }
+.trip-expense-fab { translate: 0 var(--undo-lift, 0px); }
+.trip-expense-fab.press { transition-property: color, background-color, border-color, opacity, transform, translate; }
+.undo-ticket { animation: sheet-up var(--motion-slow) var(--ease-enter) backwards; }
+.undo-ticket.is-leaving { animation: sheet-down var(--motion-base) var(--ease-exit) both; }
+.undo-action:focus-visible { outline-color: rgb(var(--c-panel-ink)); }
+.undo-strike { position: relative; }
+.undo-strike::after { position: absolute; inset: 52% 0 auto; height: 1.5px; background: currentColor; content: ''; transform-origin: left; animation: strike var(--motion-celebrate) var(--ease-enter) 120ms backwards; }
+.undo-time { transform-origin: left; animation: undo-time linear both; }
+@keyframes strike { from { transform: scaleX(0); } }
+@keyframes undo-time { to { transform: scaleX(0); } }
+@media (min-width: 640px) { .undo-region { bottom: 1.5rem; } }
+
 /* Skeleton: blank ledger ink with a faint sheen passing over it, then a rest.
    Only the sheen moves, on transform, so nothing repaints. :where() keeps the
    position overridable by utilities. */
@@ -283,6 +298,10 @@ html[data-theme='dark'] .modal-backdrop { background: rgb(0 0 0 / 64%); }
   .list-row { animation: fade-in var(--motion-quick) linear backwards; animation-delay: 0s; }
   .list-row.is-leaving-row { animation: fade-out var(--motion-quick) linear forwards; }
   .select-menu { animation: fade-in var(--motion-quick) linear both; }
+  .undo-ticket { animation: fade-in var(--motion-quick) linear backwards; }
+  .undo-ticket.is-leaving { animation: fade-out var(--motion-quick) linear both; }
+  .undo-strike::after { animation: none; }
+  .undo-time { animation-timing-function: steps(5, end); }
   .scanner-line { animation: none; opacity: .8; }
   *, *::before, *::after { transition-duration: 0ms !important; }
 }

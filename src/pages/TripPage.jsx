@@ -62,9 +62,11 @@ import { buildHisabMessage, buildInviteMessage, openWhatsApp } from '../lib/shar
 import { buildTripInviteLink } from '../lib/invites'
 import { buildActor, copyToClipboard } from '../lib/utils'
 import { useTripData } from '../hooks/useTripData'
+import { useVisibleExpenses } from '../hooks/useExpenseDeletions'
 import { useTripOutbox } from '../hooks/useExpenseOutbox'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
-import { createExpense, deleteExpense, reviseQueuedExpense, updateExpense } from '../services/expenses'
+import { createExpense, reviseQueuedExpense, updateExpense } from '../services/expenses'
+import { requestExpenseDeletion } from '../services/expenseDeletions'
 import { expenseOutbox } from '../services/expenseOutbox'
 import { createSettlement, deleteSettlement, updateSettlement, updateSettlementManagementPermission } from '../services/settlements'
 import { findUserByEmail } from '../services/users'
@@ -96,10 +98,12 @@ export const TripPage = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedTab = searchParams.get('tab')
   const targetExpenseId = searchParams.get('expenseId') || ''
-  const { trip, expenses, settlements, advances, activity, loading, notFound, error, retry } = useTripData(tripId)
+  const { trip, expenses: savedExpenses, settlements, advances, activity, loading, notFound, error, retry } = useTripData(tripId)
+  // What the trip looks like once pending deletions go through. `savedExpenses` is what the server holds.
+  const expenses = useVisibleExpenses(tripId, savedExpenses)
   const { user, profile } = useAuth()
   const online = useOnlineStatus()
-  const { queued, syncedIds } = useTripOutbox(tripId, expenses)
+  const { queued, syncedIds } = useTripOutbox(tripId, savedExpenses)
 
   const [activeTabState, setActiveTabState] = useState('overview')
   const activeTab = tabs.some((tab) => tab.value === requestedTab) ? requestedTab : activeTabState
@@ -294,7 +298,7 @@ export const TripPage = () => {
       return
     }
 
-    if (values.currency !== trip.currency && (expenses.length || settlements.length)) {
+    if (values.currency !== trip.currency && (savedExpenses.length || settlements.length)) {
       toast.error('Trip currency cannot be changed after financial records exist. Existing amounts have no saved conversion rate.')
       return false
     }
@@ -433,12 +437,13 @@ export const TripPage = () => {
       return
     }
 
-    await deleteExpense({
-      tripId: trip.id,
-      expense,
-      actor,
-    })
-    toast.success('Expense deleted.')
+    try {
+      const { started, durable } = await requestExpenseDeletion({ tripId: trip.id, currency: trip.currency, expense, actor })
+      if (!started) toast('This expense is already being deleted.')
+      else if (!durable) toast('Keep Contri open until this is deleted. This device could not save the request.')
+    } catch (deleteError) {
+      toast.error(deleteError.message)
+    }
   }
 
   const handleSettlementSubmit = async (values) => {
@@ -1103,7 +1108,7 @@ export const TripPage = () => {
 
       <Presence when={showTripModal}>
         <TripFormModal
-          currencyLocked={Boolean(expenses.length || settlements.length)}
+          currencyLocked={Boolean(savedExpenses.length || settlements.length)}
           initialValues={trip}
           onClose={() => setShowTripModal(false)}
           onSubmit={handleTripUpdate}

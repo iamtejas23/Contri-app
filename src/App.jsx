@@ -20,14 +20,17 @@ import { cameraPhotoToReceiptFile } from './lib/cameraReceiptFile'
 import { receiptUploadQueue } from './services/receiptUploadQueue'
 import { clearPendingReceiptCapture, PENDING_CAMERA_RECEIPT_KEY } from './services/receiptCamera'
 import { useAuth } from './context/useAuth'
+import { useExpenseDeletionSession } from './hooks/useExpenseDeletions'
 import { useExpenseOutboxSession } from './hooks/useExpenseOutbox'
 import { getTripIdFromInvite } from './lib/invites'
 import { PushNotificationsProvider } from './context/PushNotificationsContext'
 import { ConfirmProvider } from './components/ui/ConfirmDialog'
+import { UndoDeleteSnackbar } from './components/expenses/UndoDeleteSnackbar'
 
 function App() {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   useExpenseOutboxSession(user?.uid)
+  useExpenseDeletionSession(loading ? null : user?.uid)
   const navigate = useNavigate()
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined
@@ -103,6 +106,7 @@ function App() {
       </Routes>
       </ConfirmProvider>
       </PushNotificationsProvider>
+      <UndoDeleteSnackbar />
 
       <Toaster
         containerStyle={{ top: 'max(12px, env(safe-area-inset-top))' }}

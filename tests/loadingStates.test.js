@@ -26,6 +26,7 @@ const stubs = [
   stub('hooks/useNotifications', 'export const useNotifications = () => globalThis.__loadingScene.notifications'),
   stub('hooks/useOnlineStatus', 'export const useOnlineStatus = () => globalThis.__loadingScene.online'),
   stub('hooks/useExpenseOutbox', 'export const useTripOutbox = () => ({ queued: [], syncedIds: new Set() })'),
+  stub('hooks/useExpenseDeletions', 'export const useVisibleExpenses = (tripId, expenses) => expenses'),
   // Modals portal into document.body, which a server render does not have.
   [/\/ui\/Modal(\.jsx)?$/, 'export const Modal = ({ open, children }) => (globalThis.__openModals || open) ? children : null'],
 ]
