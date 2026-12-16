@@ -16,23 +16,26 @@ import { captureReceiptWithNativeCamera, clearPendingReceiptCapture, getCameraCa
 import { Button } from '../ui/Button'
 import { ExternalAnchor } from '../ui/ExternalAnchor'
 import { useConfirm } from '../ui/confirm-context'
+import { LoadingImage } from '../ui/LoadingImage'
 import { Modal } from '../ui/Modal'
+import { Skeleton, SkeletonGroup } from '../ui/Skeleton'
 
 const ReceiptRow = ({ receipt, urls, onOpen, onRefresh, onDelete, deleting }) => {
   const isImage = String(receipt.mimeType || '').startsWith('image/')
   return (
     <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-line bg-surface p-2.5">
-      <button aria-label={`Open ${receipt.fileName || 'receipt'}`} className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas text-ink-2" onClick={() => onOpen(receipt)} type="button">
+      <button aria-label={`Open ${receipt.fileName || 'receipt'}`} className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-canvas text-ink-2" onClick={() => onOpen(receipt)} type="button">
         {isImage && urls?.thumbnail
-          ? <img alt="Receipt thumbnail" className="h-full w-full object-cover" loading="lazy" onError={() => onRefresh(receipt)} src={urls.thumbnail} />
-          : isImage && !urls ? <LoaderCircle aria-label="Loading receipt" className="h-5 w-5 animate-spin" />
+          ? <LoadingImage alt="Receipt thumbnail" className="h-full w-full object-cover" fallback={<FileImage className="h-5 w-5" />} loading="lazy" onError={() => onRefresh(receipt)} src={urls.thumbnail} />
+          : isImage && !urls ? <Skeleton className="absolute inset-0 rounded-none" />
             : isImage ? <FileImage className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
       </button>
       <button className="min-w-0 flex-1 text-left" onClick={() => onOpen(receipt)} type="button">
         <span className="block truncate text-sm font-semibold text-ink">{receipt.fileName || 'Receipt image'}</span>
         <span className="mt-0.5 block text-xs text-ink-2">{urls?.error ? 'This receipt is unavailable right now.' : !urls && isImage ? 'Loading receipt…' : receipt.size ? `${(receipt.size / 1024 / 1024).toFixed(1)} MB · private` : 'Private receipt'}</span>
       </button>
-      {urls?.download ? <ExternalAnchor aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-canvas" href={urls.download}><Download className="h-4 w-4" /></ExternalAnchor> : null}
+      {urls?.download ? <ExternalAnchor aria-label="Download original receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-canvas" href={urls.download}><Download className="h-4 w-4" /></ExternalAnchor>
+        : !urls ? <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center"><Skeleton className="h-4 w-4 rounded-sm" /></span> : null}
       {onDelete ? <button aria-label="Delete receipt" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-debit hover:bg-debit-tint disabled:opacity-50" disabled={deleting} onClick={() => onDelete(receipt)} type="button">{deleting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}</button> : null}
     </div>
   )
@@ -216,9 +219,26 @@ export const ReceiptAttachments = ({ trip, expense, currentUser, canManage = fal
       {!receipts.length && !pendingJobs.length ? <p className="rounded-xl bg-canvas px-3 py-3 text-sm text-ink-2">No private receipt images attached.</p> : null}
 
       <Modal description={selected?.fileName || 'Private receipt'} fullScreen onClose={() => setSelected(null)} open={Boolean(selected)} title="Receipt preview">
-        {previewLoading ? <div className="flex min-h-48 items-center justify-center text-ink-2"><LoaderCircle className="h-5 w-5 animate-spin" /><span className="ml-2">Loading securely…</span></div> : null}
+        {previewLoading ? (
+          <SkeletonGroup className="space-y-3" label="Loading receipt securely">
+            <div className="grid h-[70dvh] place-items-center"><Skeleton className="aspect-[3/4] h-full max-w-full" /></div>
+            <Skeleton className="h-11" />
+          </SkeletonGroup>
+        ) : null}
         {selectedUrls ? <div className="space-y-3">
-          {String(selected?.mimeType || '').startsWith('image/') ? <img alt="Expense receipt" className="mx-auto max-h-[70dvh] max-w-full rounded-xl object-contain" onError={handlePreviewError} src={selectedUrls.preview || selectedUrls.original} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl bg-canvas text-ink-2"><FileText className="h-10 w-10" /><span>Preview not available for this file type.</span></div>}
+          {String(selected?.mimeType || '').startsWith('image/') ? (
+            /* One fixed frame for both the placeholder and the image, so nothing below it moves. */
+            <div className="relative grid h-[70dvh] place-items-center">
+              <LoadingImage
+                alt="Expense receipt"
+                className="max-h-[70dvh] max-w-full rounded-xl object-contain"
+                fallback={<div className="flex flex-col items-center gap-3 text-sm text-ink-2"><FileImage aria-hidden="true" className="h-10 w-10" />This image did not load.</div>}
+                onError={handlePreviewError}
+                skeletonClassName="absolute inset-y-0 left-1/2 aspect-[3/4] max-w-full -translate-x-1/2"
+                src={selectedUrls.preview || selectedUrls.original}
+              />
+            </div>
+          ) : <div className="flex min-h-52 flex-col items-center justify-center gap-3 rounded-2xl bg-canvas text-ink-2"><FileText className="h-10 w-10" /><span>Preview not available for this file type.</span></div>}
           <ExternalAnchor className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 text-sm font-semibold text-surface" href={selectedUrls.download}><Download className="h-4 w-4" /> Download original</ExternalAnchor>
         </div> : null}
       </Modal>

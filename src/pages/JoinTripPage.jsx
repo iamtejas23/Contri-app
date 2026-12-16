@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
+import { SkeletonGroup, SkeletonText } from '../components/ui/Skeleton'
 import { TripQrScanner } from '../components/trips/TripQrScanner'
 import { useAuth } from '../context/useAuth'
 import { db } from '../firebase/config'
@@ -189,14 +190,20 @@ export const JoinTripPage = () => {
     )
   }
 
-  const previewLoading = Boolean(tripId) && (authLoading || previewState === 'loading')
+  const previewLoading = Boolean(tripId) && (authLoading || previewState === 'idle' || previewState === 'loading')
   const dateRange = [formatDate(preview?.startDate), formatDate(preview?.endDate)].filter(Boolean).join(' – ')
 
   return (
     <div className="mx-auto w-full max-w-xl">
       <Card className="overflow-hidden p-0">
         <div className="bg-panel px-5 py-7 text-white sm:px-8 sm:py-9">
-          {previewLoading ? <div aria-label="Loading trip preview" className="mt-3 h-8 w-3/4 animate-pulse rounded-lg bg-white/15 motion-reduce:animate-none" /> : (
+          {previewLoading ? (
+            <SkeletonGroup label="Checking this invitation">
+              <SkeletonText className="font-display text-3xl sm:text-4xl" panel width="w-3/4" />
+              <SkeletonText className="mt-3 text-sm" panel width="w-1/2" />
+              <SkeletonText className="mt-3 text-sm" panel width="w-40" />
+            </SkeletonGroup>
+          ) : (
             <h1 className="break-words font-display text-3xl font-semibold sm:text-4xl">{preview ? `${preview.emoji ? `${preview.emoji} ` : ''}${preview.tripName}` : 'You’re invited to a Contri trip'}</h1>
           )}
           {preview?.description ? <p className="mt-3 max-w-lg break-words text-sm text-white/75">{preview.description}</p> : null}
@@ -204,7 +211,7 @@ export const JoinTripPage = () => {
         </div>
 
         <div className="space-y-5 p-5 sm:p-8">
-          {previewLoading ? <p aria-live="polite" className="text-sm text-ink-2">Checking this invitation…</p> : null}
+          {previewLoading ? <SkeletonText className="text-sm" width="w-24" /> : null}
           {previewState === 'error' ? <div className="rounded-xl bg-debit-tint p-3 text-sm text-debit" role="alert">{previewError}</div> : null}
           {previewState === 'legacy' ? (
             <div className="rounded-xl border border-line bg-inset/60 p-4 text-sm leading-6 text-ink-2">

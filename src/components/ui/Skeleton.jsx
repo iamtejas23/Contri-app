@@ -1,24 +1,51 @@
 import { cn } from '../../lib/utils'
 
-/** Pulsing placeholder. Decorative: wrap groups in SkeletonGroup (role="status"). */
-export const Skeleton = ({ className = '' }) => (
-  <div aria-hidden="true" className={cn('skeleton rounded-xl', className)} />
+// cn() does not merge conflicting utilities, so a caller's own radius replaces the default.
+const hasOwnRadius = (className) => /(^|\s)rounded/.test(String(className || ''))
+
+/**
+ * Placeholder block. Decorative: wrap groups in SkeletonGroup, which announces them.
+ * `panel` is for blocks on the always-dark brand panel.
+ */
+export const Skeleton = ({ className = '', panel = false }) => (
+  <div
+    aria-hidden="true"
+    className={cn('skeleton', panel && 'skeleton--panel', !hasOwnRadius(className) && 'rounded-xl', className)}
+  />
 )
 
-/** Mirrors a list row: avatar, two lines, amount. Stack rows inside a bordered SkeletonGroup. */
-export const SkeletonRow = ({ className = '' }) => (
-  <div aria-hidden="true" className={cn('flex items-center gap-3 border-b border-line bg-surface px-4 py-3.5 last:border-b-0', className)}>
-    <div className="skeleton h-10 w-10 shrink-0 rounded-full" />
-    <div className="min-w-0 flex-1 space-y-2">
-      <div className="skeleton h-3.5 w-2/5 rounded-sm" />
-      <div className="skeleton h-3 w-3/5 rounded-sm" />
-    </div>
-    <div className="skeleton h-4 w-16 rounded-sm" />
+/**
+ * One line of text. Give it the real text's size class (`text-lg`): it takes that
+ * line's exact height, so swapping in the text moves nothing. `width` sizes the bar.
+ */
+export const SkeletonText = ({ className = 'text-sm', width = 'w-full', panel = false, align = 'start' }) => (
+  <div aria-hidden="true" className={cn('skeleton-text', align === 'end' && 'justify-end', className)}>
+    <Skeleton className={cn('h-[0.7em] max-w-full rounded-sm', width)} panel={panel} />
   </div>
 )
 
+/** A text field or select: the same 50px box as Input. */
+export const SkeletonField = ({ className = 'w-full' }) => <Skeleton className={cn('h-[3.125rem]', className)} />
+
+/** Overlapping member avatars with the count beside them. */
+export const SkeletonAvatarStack = ({ count = 3, size = 'h-6 w-6', overlap = '-space-x-2', textClassName = 'text-xs' }) => (
+  <div aria-hidden="true" className="flex min-h-9 items-center gap-2">
+    <div className={cn('flex', overlap)}>
+      {Array.from({ length: count }, (_, index) => (
+        <Skeleton className={cn('rounded-full ring-2 ring-surface', size)} key={index} />
+      ))}
+    </div>
+    <SkeletonText className={textClassName} width="w-16" />
+  </div>
+)
+
+/**
+ * A loading region. The label is read out once; the placeholders stay silent.
+ * `className` lays out the placeholders, exactly as it would the loaded content.
+ */
 export const SkeletonGroup = ({ label = 'Loading', children, className = '' }) => (
-  <div aria-busy="true" aria-label={label} className={cn('skeleton-in', className)} role="status">
-    {children}
+  <div className="relative min-w-0" role="status">
+    <span className="sr-only">{label}</span>
+    <div aria-hidden="true" className={cn('skeleton-in', className)}>{children}</div>
   </div>
 )

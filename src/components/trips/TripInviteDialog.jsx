@@ -11,10 +11,10 @@ import { copyToClipboard } from '../../lib/utils'
 import { publishTripInvitationPreview } from '../../services/tripInvitationPreview'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { Skeleton, SkeletonGroup } from '../ui/Skeleton'
 
 export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
   const [qrDataUrl, setQrDataUrl] = useState('')
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const tripId = trip?.id
   const inviteLink = tripId ? buildTripInviteLink(tripId, inviteOrigin) : ''
@@ -34,7 +34,6 @@ export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
     Promise.resolve()
       .then(() => {
         if (active) {
-          setLoading(true)
           setError('')
           setQrDataUrl('')
         }
@@ -48,7 +47,6 @@ export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
       }))
       .then((dataUrl) => { if (active) setQrDataUrl(dataUrl) })
       .catch(() => { if (active) setError('We could not prepare the invite QR. Check your connection and try again.') })
-      .finally(() => { if (active) setLoading(false) })
 
     return () => { active = false }
   }, [inviteLink, open, previewTripJson, tripId])
@@ -82,14 +80,17 @@ export const TripInviteDialog = ({ open, onClose, trip, inviteOrigin }) => {
       <div className="mx-auto w-full max-w-sm">
         <div className="rounded-2xl border border-line bg-surface p-4 text-center">
           <p aria-live="polite" className="text-sm font-medium text-ink">{trip?.name}</p>
-          {loading ? (
-            <div aria-label="Preparing QR code" className="mx-auto mt-4 flex aspect-square w-full max-w-[18rem] animate-pulse items-center justify-center rounded-xl bg-inset">
-              <QrCode className="h-10 w-10 text-ink-3" />
-            </div>
-          ) : qrDataUrl ? (
+          {qrDataUrl ? (
             <img alt={`QR code invitation to join ${trip.name}`} className="mx-auto mt-4 aspect-square w-full max-w-[18rem] rounded-xl bg-surface p-2" src={qrDataUrl} />
-          ) : (
+          ) : error ? (
             <p className="mt-4 rounded-xl bg-debit-tint p-4 text-sm text-debit" role="alert">{error}</p>
+          ) : (
+            <SkeletonGroup className="mx-auto mt-4 aspect-square w-full max-w-[18rem] p-2" label="Preparing QR code">
+              <div className="relative h-full">
+                <Skeleton className="h-full" />
+                <QrCode className="absolute inset-0 m-auto h-10 w-10 text-ink-3" />
+              </div>
+            </SkeletonGroup>
           )}
           <p className="mt-3 text-sm text-ink-2">Scan this QR code to join the trip.</p>
         </div>

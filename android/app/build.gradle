@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
-def releaseVersionName = project.findProperty('CONTRI_VERSION_NAME') ?: '1.0'
-def releaseVersionCode = (project.findProperty('CONTRI_VERSION_CODE') ?: '1').toInteger()
+def releaseVersionName = project.findProperty('CONTRI_VERSION_NAME') ?: '1.4.3'
+def releaseVersionCode = (project.findProperty('CONTRI_VERSION_CODE') ?: '1004004').toInteger()
 def signingStorePath = System.getenv('ANDROID_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')

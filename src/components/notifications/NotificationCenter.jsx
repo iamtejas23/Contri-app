@@ -1,9 +1,10 @@
-import { Bell, Check, CircleAlert, ExternalLink, LoaderCircle, Trash2 } from 'lucide-react'
+import { Bell, Check, CircleAlert, ExternalLink, Trash2, WifiOff } from 'lucide-react'
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 
 import { useNotifications } from '../../hooks/useNotifications'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { formatCurrency } from '../../lib/currency'
 import { timeAgo } from '../../lib/date'
 import {
@@ -13,14 +14,15 @@ import {
   markNotificationRead,
 } from '../../services/notifications'
 import { getConfirmedNotificationClearAction } from '../../services/notificationClearing.js'
+import { NotificationListSkeleton, TripChoicesSkeleton } from '../skeletons/NotificationSkeletons'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { Modal } from '../ui/Modal'
-import { SkeletonGroup, SkeletonRow } from '../ui/Skeleton'
 import { MemberAvatar } from '../ui/MemberAvatar'
 
 export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
   const navigate = useNavigate()
+  const online = useOnlineStatus()
   const [open, setOpen] = useState(false)
   const [pendingId, setPendingId] = useState('')
   const [clearDialog, setClearDialog] = useState(null)
@@ -109,7 +111,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
         open={open}
         title="Notifications"
       >
-        {!loading && notifications.length ? (
+        {notifications.length ? (
           <div className="mb-4 flex flex-wrap justify-end gap-2">
             <Button
               disabled={deleting || Boolean(pendingId)}
@@ -141,10 +143,8 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
           </div>
         ) : null}
 
-        {loading ? (
-          <SkeletonGroup className="overflow-hidden rounded-xl border border-line" label="Loading notifications">
-            {[0, 1, 2].map((item) => <SkeletonRow key={item} />)}
-          </SkeletonGroup>
+        {loading && !notifications.length && !error ? (
+          <NotificationListSkeleton />
         ) : notifications.length ? (
           <ul className="content-in divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {notifications.map((notification) => {
@@ -189,7 +189,9 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
               )
             })}
           </ul>
-        ) : error ? null : (
+        ) : error ? null : !online ? (
+          <EmptyState compact description="No notifications are saved on this device. Connect to the internet to see the latest." icon={WifiOff} title="You’re offline" />
+        ) : (
           <EmptyState compact description="New expenses added by your trip members will show up here." icon={Bell} title="You’re all caught up" />
         )}
       </Modal>
@@ -204,10 +206,7 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       >
         {clearDialog?.kind === 'trip-picker' ? (
           loadingTrips ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-sm text-ink-2" role="status">
-              <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" />
-              Loading trips…
-            </div>
+            <TripChoicesSkeleton />
           ) : tripOptions.length ? (
             <div className="space-y-2">
               {tripOptions.map((tripOption) => (

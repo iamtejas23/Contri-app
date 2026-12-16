@@ -5,7 +5,7 @@ import { RELEASES_PAGE_URL } from '../../lib/appVersion'
 import { openExternalLink } from '../../lib/creatorLink'
 import { formatDate } from '../../lib/date'
 import { Card } from '../ui/Card'
-import { Skeleton } from '../ui/Skeleton'
+import { SkeletonText } from '../ui/Skeleton'
 
 const errorText = {
   offline: 'You’re offline.',
@@ -41,7 +41,10 @@ export const AppVersionCard = () => {
         <div className="flex-none whitespace-nowrap text-right">
           <p className="text-2xs font-semibold text-ink-2">Latest release</p>
           {loading && !release ? (
-            <Skeleton className="ml-auto mt-1.5 h-6 w-20 rounded-lg" />
+            <>
+              <SkeletonText align="end" className="mt-1 font-display text-xl" width="w-20" />
+              <SkeletonText align="end" className="mt-0.5 text-xs" width="w-24" />
+            </>
           ) : (
             <p className="mt-1 font-display text-xl font-semibold text-ink">{release?.tag || '—'}</p>
           )}

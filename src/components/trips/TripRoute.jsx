@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Flag, Map, MapPin, PencilLine, Play, Plus, RotateCcw, Route as RouteIcon, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Flag, Map, MapPin, PencilLine, Play, Plus, RotateCcw, Route as RouteIcon, Trash2, WifiOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { createEmptyTripRoute, getDefaultMaharashtraPosition, getNextUpcomingRoutePointId, getRouteProgress, getTripRoutePoints, removeTripRouteStop, reorderTripRouteStop, setTripRouteCanvasPointPosition, setTripRoutePointStatus } from '../../lib/tripRoute.js'
 import { subscribeTripRoute, updateTripRoute } from '../../services/tripRoutes.js'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
+import { TripRouteSkeleton } from '../skeletons/TripSkeletons'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { ErrorState } from '../ui/ErrorState'
-import { Skeleton, SkeletonGroup } from '../ui/Skeleton'
 import { EmptyState } from '../ui/EmptyState'
 import { Input } from '../ui/Input'
 import { DateField } from '../ui/DateField'
@@ -61,6 +62,7 @@ const PointMarker = ({ point, number, isNext }) => {
 }
 
 export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = false }) => {
+  const online = useOnlineStatus()
   const [route, setRoute] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -227,13 +229,8 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
     setRetryKey((value) => value + 1)
   }
 
-  if (loading) return (
-    <SkeletonGroup className="space-y-4" label="Loading shared trip route">
-      <Skeleton className="h-40 rounded-3xl" />
-      <Skeleton className="h-72 rounded-3xl" />
-    </SkeletonGroup>
-  )
-  if (error) return <ErrorState description={error} onRetry={retry} title="Route did not load" />
+  if (loading) return <TripRouteSkeleton canManage={canManage} />
+  if (error) return <ErrorState description={error} onRetry={retry} title="Route did not load" variant={online ? 'error' : 'offline'} />
 
   return (
     <section className="content-in min-w-0 space-y-4" aria-label="Trip route">
@@ -254,7 +251,11 @@ export const TripRoute = ({ trip, tripId, members = [], actorUid, canManage = fa
         </div> : null}
       </div>
 
-      {!isRouteReady ? (
+      {!isRouteReady && !online ? (
+        <Card className="p-3 sm:p-5">
+          <EmptyState description="No route is saved on this device. If the group has planned one, it will show up when you connect." icon={WifiOff} title="You’re offline" />
+        </Card>
+      ) : !isRouteReady ? (
         <Card className="p-3 sm:p-5">
           <EmptyState description={canManage ? 'Set the starting location and destination to create a shared route. Add intermediate stops and dates whenever you are ready.' : 'The trip admin has not added a route yet.'} icon={Map} title="No route has been planned" />
           {canManage ? <div className="mt-3 flex justify-center"><Button className="min-h-11" onClick={openSetup} type="button"><Map aria-hidden="true" className="h-4 w-4" /> Set up route</Button></div> : null}

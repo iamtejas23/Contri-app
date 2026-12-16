@@ -9,4 +9,4 @@ const subscribe = (listener) => {
   }
 }
 
-export const useOnlineStatus = () => useSyncExternalStore(subscribe, () => navigator.onLine !== false)
+export const useOnlineStatus = () => useSyncExternalStore(subscribe, () => navigator.onLine !== false, () => true)
