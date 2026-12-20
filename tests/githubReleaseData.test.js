@@ -5,14 +5,17 @@ import {
   checksumFromDigest,
   checksumFromSidecar,
   fetchJson,
+  fetchLatestRelease,
   fetchLatestStable,
   formatBytes,
   inlineSegments,
+  isPublishedRelease,
   isStableTag,
   isTrustedGitHubUrl,
   latestStableRelease,
   parseReleaseNotes,
   RELEASE_HISTORY_API_URL,
+  releaseVersion,
   selectApkAsset,
   selectChecksumAsset,
   validateLatestRelease,
@@ -108,6 +111,42 @@ test('the download panel keeps offering the official version while a CI build is
   assert.equal(await fetchLatestStable(serve(ci(20), [ci(20), stable])), stable)
   assert.equal(await fetchLatestStable(serve(ci(200), Array.from({ length: 100 }, (_, i) => ci(200 - i)), [stable])), stable)
   await assert.rejects(fetchLatestStable(serve(ci(20), [ci(20)])), /no stable release/)
+})
+
+// What the repository page shows as Latest, e.g. "Contri v1.5.2" with tag ci-1.5.2-23.
+const ciRelease = (run, published = '2026-12-20T06:16:39Z') => {
+  const tag = `ci-1.5.2-${run}`
+  const asset = (name, size) => ({ name, size, browser_download_url: `https://github.com/iamtejas23/Contri-app/releases/download/${tag}/${name}` })
+  return {
+    tag_name: tag, name: 'Contri v1.5.2', published_at: published, draft: false, prerelease: false,
+    html_url: `https://github.com/iamtejas23/Contri-app/releases/tag/${tag}`,
+    assets: [asset(`contri-1.5.2-ci.${run}-sha256.txt`, 99), asset(`Contri-App-1.5.2-ci.${run}.apk`, 13_515_091)],
+  }
+}
+
+test('the download panel shows the same release GitHub marks Latest, including a CI build', async () => {
+  const latest = ciRelease(23)
+  const requested = []
+  const result = await fetchLatestRelease(async (url) => { requested.push(url); return { ok: true, json: async () => latest } })
+  assert.equal(result, latest)
+  assert.deepEqual(requested, ['https://api.github.com/repos/iamtejas23/Contri-app/releases/latest'])
+  assert.equal(releaseVersion(latest), 'v1.5.2')
+  assert.equal(selectApkAsset(latest).name, 'Contri-App-1.5.2-ci.23.apk')
+  assert.equal(selectChecksumAsset(latest, selectApkAsset(latest)).name, 'contri-1.5.2-ci.23-sha256.txt')
+  const stable = release('v1.5.1', '2026-12-16T08:55:12Z')
+  assert.equal(await fetchLatestRelease(async () => ({ ok: true, json: async () => stable })), stable)
+  assert.equal(releaseVersion(stable), 'v1.5.1')
+})
+
+test('drafts, pre-releases and unknown tags are never offered or listed', async () => {
+  assert.equal(isPublishedRelease(ciRelease(23)), true)
+  assert.equal(isPublishedRelease(release('v1.5.1', '2026-12-16T08:55:12Z')), true)
+  assert.equal(isPublishedRelease({ ...ciRelease(19), prerelease: true }), false)
+  assert.equal(isPublishedRelease({ ...ciRelease(24), draft: true }), false)
+  for (const tag of ['v1.3.0-debug', 'v1.3.4-ci.13', 'ci-1.5.2-0', 'ci-1.5-2', 'latest']) {
+    assert.equal(isPublishedRelease(release(tag, '2026-12-12T12:00:00Z')), false, tag)
+  }
+  await assert.rejects(fetchLatestRelease(async () => ({ ok: true, json: async () => ({ ...ciRelease(24), draft: true }) })), /invalid release metadata/)
 })
 
 test('CI and testing tags are never treated as stable, even without the prerelease flag', () => {

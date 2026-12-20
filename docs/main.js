@@ -2,15 +2,16 @@ import {
   checksumFromDigest,
   checksumFromSidecar,
   fetchJson,
-  fetchLatestStable,
+  fetchLatestRelease,
   formatBytes,
   formatDate,
   inlineSegments,
-  isStableRelease,
+  isPublishedRelease,
   isTrustedGitHubUrl,
   parseReleaseNotes,
   RELEASE_HISTORY_API_URL,
   RELEASES_PAGE_URL,
+  releaseVersion,
   selectApkAsset,
   selectChecksumAsset,
 } from './release-data.js'
@@ -124,12 +125,12 @@ const renderNotes = (body) => {
 }
 
 const renderRelease = async (release) => {
-  const version = release.tag_name
+  const version = releaseVersion(release)
   const apk = selectApkAsset(release)
   if (!apk) {
-    setUnavailable(`The latest stable release (${version}) does not contain a valid APK asset yet.`, 'APK not attached')
+    setUnavailable(`The latest release (${version}) does not contain a valid APK asset yet.`, 'APK not attached')
     document.querySelector('#release-panel-version').textContent = version
-    document.querySelector('.release-panel-label').textContent = 'LATEST STABLE RELEASE · APK MISSING'
+    document.querySelector('.release-panel-label').textContent = 'LATEST RELEASE · APK MISSING'
     document.querySelector('#release-panel-link').href = isTrustedGitHubUrl(release.html_url) ? release.html_url : RELEASES_PAGE_URL
     document.querySelector('#release-details').hidden = false
     document.querySelector('#release-version').textContent = version
@@ -143,14 +144,14 @@ const renderRelease = async (release) => {
   const date = formatDate(release.published_at)
   replaceWithDownloadLink(apk, version)
   document.querySelector('#download-title').setAttribute('aria-label', `Download Contri ${version}`)
-  document.querySelector('#download-description').textContent = `Download ${apk.name} for Android from the latest stable Contri release.`
+  document.querySelector('#download-description').textContent = `Download ${apk.name} for Android from the latest Contri release.`
   document.querySelector('#release-details').hidden = false
   document.querySelector('#release-version').textContent = version
   document.querySelector('#release-size').textContent = formatBytes(apk.size)
   document.querySelector('#release-date').textContent = date
   document.querySelector('#release-panel-version').textContent = version
   document.querySelector('#release-panel-description').textContent = `${apk.name} · ${formatBytes(apk.size)} · Published ${date}.`
-  document.querySelector('.release-panel-label').textContent = 'LATEST STABLE ANDROID RELEASE'
+  document.querySelector('.release-panel-label').textContent = 'LATEST ANDROID RELEASE'
   document.querySelector('#release-panel-link').href = isTrustedGitHubUrl(release.html_url) ? release.html_url : RELEASES_PAGE_URL
   releaseState.textContent = 'APK available'
 
@@ -185,25 +186,25 @@ const renderRelease = async (release) => {
 
 const renderHistory = (releases) => {
   releaseHistory.replaceChildren()
-  const stableReleases = releases
-    .filter(isStableRelease)
+  const published = releases
+    .filter(isPublishedRelease)
     .sort((a, b) => new Date(b.published_at || b.created_at || 0) - new Date(a.published_at || a.created_at || 0))
 
-  if (!stableReleases.length) {
+  if (!published.length) {
     const empty = document.createElement('p')
     empty.className = 'history-empty'
-    empty.textContent = 'No stable Android releases have been published yet.'
+    empty.textContent = 'No Android releases have been published yet.'
     releaseHistory.append(empty)
     return
   }
 
-  stableReleases.slice(0, 5).forEach((release) => {
+  published.slice(0, 5).forEach((release) => {
     const row = document.createElement('article')
     row.className = 'history-row'
     const copy = document.createElement('div')
     copy.className = 'history-row-main'
     const title = document.createElement('strong')
-    title.textContent = release.tag_name || release.name || 'Contri release'
+    title.textContent = releaseVersion(release)
     const date = document.createElement('small')
     const apk = selectApkAsset(release)
     date.textContent = apk
@@ -222,7 +223,7 @@ const renderHistory = (releases) => {
 
 const loadReleaseData = async () => {
   const [latestResult, historyResult] = await Promise.allSettled([
-    fetchLatestStable(),
+    fetchLatestRelease(),
     fetchJson(RELEASE_HISTORY_API_URL),
   ])
 
@@ -241,7 +242,7 @@ const loadReleaseData = async () => {
   }
 
   if (latestResult.reason?.status === 404) {
-    setUnavailable('No stable Android release has been published yet. Check back here after the first APK release.', 'Coming soon')
+    setUnavailable('No Android release has been published yet. Check back here after the first APK release.', 'Coming soon')
   } else {
     setUnavailable('Release information could not be loaded right now. Visit the official GitHub Releases page for the latest APK.', 'Release status unavailable')
   }

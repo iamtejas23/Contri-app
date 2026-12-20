@@ -1,8 +1,7 @@
 export const RELEASES_API_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases'
 export const LATEST_RELEASE_API_URL = `${RELEASES_API_URL}/latest`
 export const RELEASES_PAGE_URL = 'https://github.com/iamtejas23/Contri-app/releases'
-// Older CI pre-releases are still listed, so fetch a full page to keep
-// enough stable releases in view for the history list.
+// Fetch a full page so the history list is not limited to the newest few.
 export const RELEASE_HISTORY_API_URL = `${RELEASES_API_URL}?per_page=100`
 
 export const isTrustedGitHubUrl = (value) => {
@@ -31,6 +30,31 @@ const STABLE_TAG = /^v?\d+\.\d+\.\d+$/
 
 export const isStableTag = (tag) => typeof tag === 'string' && STABLE_TAG.test(tag.trim())
 
+// Builds GitHub Actions publishes from main: tag ci-1.5.2-23, APK Contri-App-1.5.2-ci.23.apk.
+const CI_TAG = /^ci-(\d+\.\d+\.\d+)-([1-9]\d*)$/
+
+export const isCiTag = (tag) => typeof tag === 'string' && CI_TAG.test(tag.trim())
+
+/** A normal (not draft, not pre-release) Contri release: an official vX.Y.Z or a CI build from main. */
+export const isPublishedRelease = (release) => Boolean(
+  release && typeof release === 'object' && !release.draft && !release.prerelease
+  && (isStableTag(release.tag_name) || isCiTag(release.tag_name)),
+)
+
+/** The version people see: v1.5.1 for an official tag, v1.5.2 for a CI build of 1.5.2, as on GitHub. */
+export const releaseVersion = (release) => {
+  const tag = String(release?.tag_name ?? '').trim()
+  const ci = CI_TAG.exec(tag)
+  if (ci) return `v${ci[1]}`
+  return tag.startsWith('v') ? tag : `v${tag}`
+}
+
+/** The label in the asset names: v1.5.1, or 1.5.2-ci.23 for tag ci-1.5.2-23. */
+const assetLabel = (tag) => {
+  const ci = CI_TAG.exec(tag)
+  return ci ? `${ci[1]}-ci.${ci[2]}` : tag
+}
+
 export const isStableRelease = (release) => Boolean(
   release && typeof release === 'object' && !release.draft && !release.prerelease && isStableTag(release.tag_name),
 )
@@ -42,7 +66,7 @@ export const latestStableRelease = (releases) => (
 )
 
 export const validateLatestRelease = (release) => {
-  if (!isStableRelease(release)
+  if (!isPublishedRelease(release)
     || typeof release.tag_name !== 'string'
     || !release.tag_name.trim()
     || !Array.isArray(release.assets)
@@ -63,7 +87,7 @@ export const selectApkAsset = (release) => {
   ))
   if (!candidates.length) return null
 
-  const tag = release.tag_name.toLowerCase()
+  const tag = assetLabel(release.tag_name).toLowerCase()
   return candidates.find((asset) => asset.name.toLowerCase() === `contri-app-${tag}.apk`)
     || candidates.find((asset) => /(?:universal|release)/i.test(asset.name) && !/debug/i.test(asset.name))
     || candidates.find((asset) => asset.name.toLowerCase().includes(tag) && !/debug/i.test(asset.name))
@@ -78,7 +102,7 @@ export const selectChecksumAsset = (release, apk) => {
     && /(?:sha-?256|checksum)/i.test(asset.name)
     && isTrustedGitHubUrl(asset.browser_download_url)
   ))
-  const tag = release.tag_name.toLowerCase()
+  const tag = assetLabel(release.tag_name).toLowerCase()
   return candidates.find((asset) => asset.name.toLowerCase().includes(tag))
     || candidates.find((asset) => asset.name.toLowerCase().includes(apk.name.toLowerCase()))
     || candidates[0]
@@ -111,17 +135,22 @@ export const fetchJson = async (url, fetchImpl = fetch) => {
   return response.json()
 }
 
+/** The release GitHub marks "Latest", the same one the repository page shows. */
+export const fetchLatestRelease = async (fetchImpl = fetch) => (
+  validateLatestRelease(await fetchJson(LATEST_RELEASE_API_URL, fetchImpl))
+)
+
 /**
- * The official release. GitHub's "Latest" can be a CI build from main, so when it is,
+ * The newest official vX.Y.Z release. GitHub's "Latest" can be a CI build from main, so when it is,
  * look through the release list for the newest plain vX.Y.Z tag.
  */
 export const fetchLatestStable = async (fetchImpl = fetch) => {
   const latest = await fetchJson(LATEST_RELEASE_API_URL, fetchImpl)
-  if (isStableRelease(latest)) return validateLatestRelease(latest)
+  if (isStableRelease(latest)) return latest
   for (let page = 1; page <= 10; page += 1) {
     const releases = await fetchJson(`${RELEASE_HISTORY_API_URL}&page=${page}`, fetchImpl)
     const stable = latestStableRelease(releases)
-    if (stable) return validateLatestRelease(stable)
+    if (stable) return stable
     if (!Array.isArray(releases) || releases.length < 100) break
   }
   throw new Error('GitHub lists no stable release.')
