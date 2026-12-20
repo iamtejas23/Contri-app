@@ -91,6 +91,21 @@ test('a test build is above the installed release, and the next release installs
   for (const run of ['', '0', '1\n2', undefined]) assert.throws(() => planVersion({ repoVersion: '1.5.1', latestTag: 'v1.5.1', run }))
 })
 
+test('every published build gets a new version, so a push never repeats the last one', () => {
+  const next = (newestTag, repoVersion = '1.5.1') => planVersion({ repoVersion, latestTag: 'v1.5.1', newestTag, run: '27' })
+  assert.deepEqual([next('ci-1.5.2-26').tag, next('ci-1.5.2-26').name, next('ci-1.5.2-26').code], ['ci-1.5.3-27', '1.5.3-ci.27', 1005004])
+  assert.equal(next('ci-1.5.3-26').version, '1.5.4')
+  assert.equal(next('v1.5.4').version, '1.5.5')
+  assert.equal(next('ci-1.5.9-26').version, '1.5.10')
+  // A version set by hand in package.json wins while it is higher.
+  assert.equal(next('ci-1.5.9-26', '1.6.0').version, '1.6.0')
+  assert.equal(next('ci-1.6.0-26', '1.6.0').version, '1.6.1')
+  // The release keeps its own version, whatever the newest build is.
+  assert.equal(planVersion({ repoVersion: '1.5.4', latestTag: 'v1.5.1', newestTag: 'ci-1.5.3-26', tag: 'v1.5.4' }).version, '1.5.4')
+  assert.throws(() => next('ci-1.5.3-27'), /already published/)
+  for (const bad of ['', 'latest', 'ci-1.5.2-0']) assert.throws(() => next(bad), /not the tag/, bad)
+})
+
 test('every run gets its own tag, name and files, and none can pass for a stable tag', () => {
   const plans = ['17', '18', '117'].map((run) => planVersion({ repoVersion: '1.5.1', latestTag: 'v1.5.1', run }))
   assert.deepEqual(plans[0], { tag: 'ci-1.5.2-17', version: '1.5.2', name: '1.5.2-ci.17', code: 1005003, file: 'Contri-App-1.5.2-ci.17.apk', sums: 'contri-1.5.2-ci.17-sha256.txt' })

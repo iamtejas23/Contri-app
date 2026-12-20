@@ -134,7 +134,7 @@ jobs:
           stable="$(node scripts/newest-release.mjs --stable < "$RUNNER_TEMP/published")"
           newest="$(node scripts/newest-release.mjs < "$RUNNER_TEMP/published")"
           echo "Official release: $stable. Newest build: $newest."
-          node scripts/ci-version.mjs --latest "$stable" --tag "$TAG" --run "$RUN_NUMBER" > "$RUNNER_TEMP/version"
+          node scripts/ci-version.mjs --latest "$stable" --newest "$newest" --tag "$TAG" --run "$RUN_NUMBER" > "$RUNNER_TEMP/version"
           cat "$RUNNER_TEMP/version" | tee -a "$GITHUB_OUTPUT"
           gh release download "$stable" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-*.apk" --output "$RUNNER_TEMP/previous.apk"
           gh release download "$newest" --repo "$GITHUB_REPOSITORY" --pattern "Contri-App-*.apk" --output "$RUNNER_TEMP/newest.apk"

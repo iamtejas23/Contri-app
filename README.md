@@ -118,7 +118,7 @@ Both use the recipe in `.github/workflows/android-build.yml`. Pull requests from
 
 ### CI builds from `main`
 
-Every eligible successful push to `main` uses the app version for its CI release; it does not increment the version automatically. For example, if the app version is `1.5.2`, the release is titled **Contri v1.5.2** and tagged `ci-1.5.2-20`. The number is the GitHub Actions run number, so each build has its own tag. Pull requests and runs started by hand do not create a release, and neither does a push that changes only `docs/` or Markdown files.
+Every eligible successful push to `main` gets the next version automatically: one patch above the newest published build. After `ci-1.5.2-26`, the next release is titled **Contri v1.5.3** and tagged `ci-1.5.3-27`. The last number is the GitHub Actions run number. For a bigger step, such as 1.6.0, raise the version in the repository; it is used while it is higher than the newest build. Pull requests and runs started by hand do not create a release, and neither does a push that changes only `docs/` or Markdown files.
 
 **GitHub's "Latest" means the newest build, not the official version.** A CI build replaces the official release as Latest, and `releases/latest` then points to it. CI builds passed the automated checks but nobody approved them as stable. The official version is the highest plain `vX.Y.Z` tag. The website and the in-app update check both show Latest, and the app compares builds of the same version by run number. Apps up to v1.5.1 show an error in their update check while a CI build is Latest, and the CI builds up to `ci-1.5.2-24` still show the official version instead.
 
@@ -172,7 +172,7 @@ bash scripts/setup-ci-secrets.sh --upload
 
 ### Versions
 
-versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`. A test build is named after the next version, for example `1.5.2-ci.42`, and has that version's versionCode. It installs over the current release, and the next release installs over it.
+versionCode is `MAJOR × 1,000,000 + MINOR × 1,000 + PATCH + 1`. A test build is one patch above the newest published build, for example `1.5.3-ci.42`, and has that version's versionCode, so it installs over everything before it. An official release must be at least the version of the newest build.
 
 A build is also refused when its versionCode is below that of the newest published build. So once `main` has moved to 1.6.0, a v1.5.3 can no longer be released: phones with a 1.6.0 CI build would refuse it.
 
