@@ -25,7 +25,7 @@ if [[ "${TAG:-}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
 elif [[ "${TAG:-}" =~ ^ci-([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)$ ]]; then
   VERSION="${BASH_REMATCH[1]}-ci.${BASH_REMATCH[2]}"
   LABEL="$VERSION"
-  TITLE="Contri $VERSION (CI build)"
+  TITLE="Contri v${BASH_REMATCH[1]}"
   [[ "${GITHUB_EVENT_NAME:-}" == push && "${GITHUB_REF:-}" == refs/heads/main ]] || die "CI builds are released from pushes to main only."
   # GitHub creates the tag on this commit at the moment the draft is published.
   CREATE=(--target "$GITHUB_SHA")

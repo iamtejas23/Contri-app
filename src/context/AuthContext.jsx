@@ -11,9 +11,9 @@ import {
   logoutUser,
 } from '../services/auth'
 import { updateUserProfileDoc } from '../services/users'
+import { startAuthSession } from '../lib/authSession.js'
 import { AuthContext } from './auth-context'
 
-const AUTH_RESTORE_TIMEOUT_MS = 15000
 const SIGN_OUT_RELOAD_DELAY_MS = 1200
 
 export const AuthProvider = ({ children }) => {
@@ -21,85 +21,26 @@ export const AuthProvider = ({ children }) => {
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    let unsubscribeProfile = () => {}
-    let generation = 0
-    let initializationTimeout
-    let hadUser = false
-
-    const startInitializationFailsafe = () => {
-      clearTimeout(initializationTimeout)
-      initializationTimeout = setTimeout(() => setLoading(false), AUTH_RESTORE_TIMEOUT_MS)
-    }
-
-    startInitializationFailsafe()
-
-    const unsubscribeAuth = onAuthStateChanged(auth, async (nextUser) => {
-      const currentGeneration = ++generation
-      clearTimeout(initializationTimeout)
-      unsubscribeProfile()
-      setProfile(null)
-      setLoading(true)
-
-      if (!nextUser) {
-        setUser(null)
-        setLoading(false)
-        if (hadUser) {
-          // Covers sign-out and both account deletion flows. Cached trips must
-          // not stay readable for the next person on this device. Firestore
-          // cannot be reused after this, so reload once messages were readable.
-          hadUser = false
-          clearFirestoreCache()
-            .catch(() => { /* Another open tab still uses the cache and clears it itself. */ })
-            .finally(() => setTimeout(() => globalThis.location.reload(), SIGN_OUT_RELOAD_DELAY_MS))
-        }
-        return
-      }
-
-      hadUser = true
-      setUser(nextUser)
-      startInitializationFailsafe()
-
-      try {
-        await ensureUserProfile(nextUser)
-        if (currentGeneration !== generation) return
-        unsubscribeProfile = onSnapshot(
-          doc(db, 'users', nextUser.uid),
-          (snapshot) => {
-            if (currentGeneration !== generation) return
-            clearTimeout(initializationTimeout)
-            setProfile(
-              snapshot.exists()
-                ? {
-                    uid: snapshot.id,
-                    ...snapshot.data(),
-                  }
-                : null,
-            )
-            setLoading(false)
-          },
-          () => {
-            if (currentGeneration !== generation) return
-            clearTimeout(initializationTimeout)
-            setProfile(null)
-            setLoading(false)
-          },
-        )
-      } catch {
-        if (currentGeneration !== generation) return
-        clearTimeout(initializationTimeout)
-        setProfile(null)
-        setLoading(false)
-      }
-    })
-
-    return () => {
-      generation += 1
-      clearTimeout(initializationTimeout)
-      unsubscribeAuth()
-      unsubscribeProfile()
-    }
-  }, [])
+  useEffect(() => startAuthSession({
+    subscribeAuth: (listener) => onAuthStateChanged(auth, listener),
+    syncProfile: ensureUserProfile,
+    subscribeProfile: (uid, onNext, onError) => onSnapshot(
+      doc(db, 'users', uid),
+      (snapshot) => onNext(snapshot.exists() ? { uid: snapshot.id, ...snapshot.data() } : null),
+      onError,
+    ),
+    onUser: setUser,
+    onProfile: setProfile,
+    onLoading: setLoading,
+    // Covers sign-out and both account deletion flows. Cached trips must not
+    // stay readable for the next person on this device. Firestore cannot be
+    // reused after this, so reload once messages were readable.
+    onSignedOut: () => {
+      clearFirestoreCache()
+        .catch(() => { /* Another open tab still uses the cache and clears it itself. */ })
+        .finally(() => setTimeout(() => globalThis.location.reload(), SIGN_OUT_RELOAD_DELAY_MS))
+    },
+  }), [])
 
   const value = useMemo(
     () => ({

@@ -117,7 +117,7 @@ test('an altered upload stays a draft, and an altered public file is taken back'
 test('a push to main becomes a normal release of that commit, and Latest once its download matched', () => {
   const result = publish(CI)
   assert.ok(result.ok, result.out)
-  assert.match(result.log, /^create release create ci-9\.9\.9-17 Contri-App-9\.9\.9-ci\.17\.apk contri-9\.9\.9-ci\.17-sha256\.txt --target c1 --draft --title Contri 9\.9\.9-ci\.17 \(CI build\) [^\n]*\nedit ci-9\.9\.9-17 --draft=false --prerelease=false --latest=false\nedit ci-9\.9\.9-17 --latest\n$/)
+  assert.match(result.log, /^create release create ci-9\.9\.9-17 Contri-App-9\.9\.9-ci\.17\.apk contri-9\.9\.9-ci\.17-sha256\.txt --target c1 --draft --title Contri v9\.9\.9 --notes-file [^\n]*\nedit ci-9\.9\.9-17 --draft=false --prerelease=false --latest=false\nedit ci-9\.9\.9-17 --latest\n$/)
   assert.deepEqual([result.public, result.latest], [true, CI.TAG])
   assert.ok(result.out.includes(`The public APK is the file this run built: ${sha('apk bytes')}`))
   for (const part of ['Commit: c1', 'Build number: 17', 'versionCode 9009010', sha('apk bytes'), config.signingCertSha256, 'not a stable release', config.packageId, '9 bytes', '[v0.0.1](https://github.test/o/r/releases/tag/v0.0.1)', 'https://github.test/o/r/actions/runs/7']) {

@@ -377,17 +377,15 @@ html[data-keyboard-open='true'] .undo-region { bottom: .75rem; }
 .contri-splash::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, #031a23 0%, rgb(3 26 35 / 68%) 18%, rgb(3 26 35 / 42%) 48%, #031a23 100%), radial-gradient(ellipse at 50% 46%, rgb(9 92 102 / 42%), transparent 62%); content: ''; }
 .contri-splash__art { position: absolute; z-index: -2; inset: 0; background-image: url('/images/auth-sunset.webp'); background-position: center 54%; background-size: cover; opacity: .88; }
 .contri-splash__content { display: flex; width: min(100%, 26rem); flex-direction: column; align-items: center; padding-block: 2rem; text-align: center; }
-.contri-splash__mark { width: 5.25rem; height: 5.25rem; overflow: hidden; border: 1px solid rgb(255 197 66 / 50%); border-radius: 1.35rem; background: #092a32; box-shadow: 0 0 40px rgb(255 165 42 / 30%), 0 15px 40px rgb(0 0 0 / 30%); animation: splash-mark-in .55s cubic-bezier(.2, .8, .25, 1) both; }
+.contri-splash__mark { width: 5.25rem; height: 5.25rem; overflow: hidden; border: 1px solid rgb(255 197 66 / 50%); border-radius: 1.35rem; background: #092a32; box-shadow: 0 0 40px rgb(255 165 42 / 30%), 0 15px 40px rgb(0 0 0 / 30%); }
 .contri-splash__logo { width: 100%; height: 100%; object-fit: cover; }
-.contri-splash__wordmark { margin: 1.15rem 0 0; color: #fffdf6; font-family: 'Anek Latin', Roboto, sans-serif; font-size: clamp(2.5rem, 12vw, 3.5rem); font-weight: 750; letter-spacing: -0.045em; line-height: 1; text-shadow: 0 3px 25px rgb(0 0 0 / 42%); animation: splash-copy-in .55s .08s cubic-bezier(.2, .8, .25, 1) both; }
-.contri-splash__tagline { margin: .55rem 0 0; color: #ffe5a6; font-size: 1rem; font-weight: 550; letter-spacing: .01em; text-shadow: 0 2px 16px rgb(0 0 0 / 75%); animation: splash-copy-in .55s .18s cubic-bezier(.2, .8, .25, 1) both; }
+.contri-splash__wordmark { margin: 1.15rem 0 0; color: #fffdf6; font-family: 'Anek Latin', Roboto, sans-serif; font-size: clamp(2.5rem, 12vw, 3.5rem); font-weight: 750; letter-spacing: -0.045em; line-height: 1; text-shadow: 0 3px 25px rgb(0 0 0 / 42%); }
+.contri-splash__tagline { margin: .55rem 0 0; color: #ffe5a6; font-size: 1rem; font-weight: 550; letter-spacing: .01em; text-shadow: 0 2px 16px rgb(0 0 0 / 75%); }
 .contri-splash__loader { position: relative; width: 5.5rem; height: 2px; margin-top: 2rem; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 25%); }
 .contri-splash__loader::after { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, #ffd15c, transparent); content: ''; animation: splash-progress 1.8s ease-in-out infinite; }
-@keyframes splash-mark-in { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes splash-copy-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes splash-progress { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .contri-splash__credit { position: fixed; right: 0; bottom: max(.25rem, env(safe-area-inset-bottom, 0px)); left: 0; display: block; padding: .625rem 1rem; color: rgb(233 242 237 / 72%); font-size: .65rem; font-weight: 650; letter-spacing: .2em; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .contri-splash__mark, .contri-splash__wordmark, .contri-splash__tagline { animation: none; } .contri-splash__loader::after { animation: none; width: 100%; opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .contri-splash__loader::after { animation: none; width: 100%; opacity: .65; } }
 
 /* ── QR scanner (always over live camera, so fixed white) ───────── */
 .scanner-corner { position: absolute; z-index: 2; width: 2.25rem; height: 2.25rem; border: solid #fff; border-width: 3px 0 0 3px; border-radius: .75rem 0 0 0; }

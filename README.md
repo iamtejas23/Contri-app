@@ -118,7 +118,7 @@ Both use the recipe in `.github/workflows/android-build.yml`. Pull requests from
 
 ### CI builds from `main`
 
-Every successful push to `main` creates a normal GitHub Release such as **Contri 1.5.2-ci.20 (CI build)** with the tag `ci-1.5.2-20`, the APK and its checksum. The number is the run number, so each build has its own. Pull requests and runs started by hand do not create one, and neither does a push that changes only `docs/` or Markdown files.
+Every eligible successful push to `main` uses the app version for its CI release; it does not increment the version automatically. For example, if the app version is `1.5.2`, the release is titled **Contri v1.5.2** and tagged `ci-1.5.2-20`. The number is the GitHub Actions run number, so each build has its own tag. Pull requests and runs started by hand do not create a release, and neither does a push that changes only `docs/` or Markdown files.
 
 **GitHub's "Latest" means the newest build, not the official version.** A CI build replaces the official release as Latest, and `releases/latest` then points to it. CI builds passed the automated checks but nobody approved them as stable. The official version is the highest plain `vX.Y.Z` tag, and the website and the in-app update check look for that one. Apps up to v1.5.1 only read Latest, so their update check shows an error while a CI build has it.
 
@@ -142,7 +142,7 @@ Those APKs were also built without the Firebase settings, so sign-in and push co
 
 | Tool | Version |
 | --- | --- |
-| Node.js / npm | 22.23.5 / 10.9.9 |
+| Node.js / npm | 24.24.0 / 11.21.3 |
 | JDK | 21.0.13 |
 | Gradle / Android Gradle Plugin | 8.11.1 / 8.9.1 |
 | Android platform / build-tools | 36 / 35.0.0 |
