@@ -13,7 +13,7 @@ import { APP_SECRETS, decode, parseWebEnv, runCommand, servicesProblems, SIGNING
 import { planVersion } from '../scripts/ci-version.mjs'
 import { newestRelease } from '../scripts/newest-release.mjs'
 import { archiveProblems, assetProblems, firebaseProblems } from '../scripts/verify-apk.mjs'
-import { toStableRelease } from '../src/lib/appVersion.js'
+import { toRelease } from '../src/lib/appVersion.js'
 
 const work = mkdtempSync(join(tmpdir(), 'contri-pipeline-'))
 after(() => rmSync(work, { recursive: true, force: true }))
@@ -95,10 +95,11 @@ test('every run gets its own tag, name and files, and none can pass for a stable
   const plans = ['17', '18', '117'].map((run) => planVersion({ repoVersion: '1.5.1', latestTag: 'v1.5.1', run }))
   assert.deepEqual(plans[0], { tag: 'ci-1.5.2-17', version: '1.5.2', name: '1.5.2-ci.17', code: 1005003, file: 'Contri-App-1.5.2-ci.17.apk', sums: 'contri-1.5.2-ci.17-sha256.txt' })
   for (const key of ['tag', 'name', 'file', 'sums']) assert.equal(new Set(plans.map((plan) => plan[key])).size, plans.length, key)
-  for (const { tag } of plans) {
+  for (const { tag, name } of plans) {
     assert.doesNotMatch(tag, /^v/)
     assert.equal(isStableTag(tag), false)
-    assert.equal(toStableRelease({ tag_name: tag, prerelease: false, draft: false }), null)
+    // The app compares this with its own installed version name.
+    assert.equal(toRelease({ tag_name: tag, prerelease: false, draft: false }).version, name)
     assert.throws(() => planVersion({ repoVersion: '1.5.2', latestTag: 'v1.5.1', tag }), /not a vX\.Y\.Z tag/)
   }
 })

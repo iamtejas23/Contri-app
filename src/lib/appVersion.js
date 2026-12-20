@@ -1,10 +1,10 @@
-// Latest stable release lookup + comparison with the installed app version.
+// Latest release lookup + comparison with the installed app version.
 // Public, unauthenticated GitHub API; no tokens. Pure helpers are exported for tests.
 
 export const RELEASES_LATEST_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases/latest'
-export const RELEASES_LIST_URL = 'https://api.github.com/repos/iamtejas23/Contri-app/releases?per_page=100'
 export const RELEASES_PAGE_URL = 'https://github.com/iamtejas23/Contri-app/releases'
-export const RELEASE_CACHE_KEY = 'contri-latest-release'
+// v2: the first key only ever held official releases, so its value can be out of date.
+export const RELEASE_CACHE_KEY = 'contri-latest-release-v2'
 export const RELEASE_CACHE_TTL_MS = 6 * 60 * 60 * 1000
 
 const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/
@@ -29,30 +29,48 @@ export const compareVersions = (a, b) => {
   return 0
 }
 
+/** The run number of a build from main ("1.5.2-ci.24" -> 24), Infinity for an official version, else null. */
+const buildRank = (value) => {
+  const suffix = parseVersion(value)?.suffix
+  if (suffix === '') return Infinity
+  const run = /^-ci\.(\d+)$/.exec(suffix ?? '')
+  return run ? Number(run[1]) : null
+}
+
 const isTrustedReleaseUrl = (url) => typeof url === 'string' && url.startsWith(`${RELEASES_PAGE_URL}/`)
 
-/** Validates a GitHub release payload; drafts, pre-releases and odd tags are rejected. */
-export const toStableRelease = (payload) => {
+const OFFICIAL_TAG = /^v?(\d+\.\d+\.\d+)$/
+const CI_TAG = /^ci-(\d+\.\d+\.\d+)-([1-9]\d*)$/
+
+/**
+ * Validates a GitHub release payload: an official vX.Y.Z, or a build from main
+ * (tag ci-1.5.2-24, which installs as 1.5.2-ci.24). Anything else is rejected.
+ */
+export const toRelease = (payload) => {
   if (!payload || typeof payload !== 'object' || payload.draft || payload.prerelease) return null
   const tag = String(payload.tag_name || '')
-  const parsed = parseVersion(tag)
-  if (!parsed || parsed.suffix) return null
+  const ci = CI_TAG.exec(tag)
+  const version = ci ? `${ci[1]}-ci.${ci[2]}` : OFFICIAL_TAG.exec(tag)?.[1]
+  if (!version) return null
   return {
     tag,
-    version: `${parsed.major}.${parsed.minor}.${parsed.patch}`,
+    version,
     url: isTrustedReleaseUrl(payload.html_url) ? payload.html_url : `${RELEASES_PAGE_URL}/tag/${encodeURIComponent(tag)}`,
     publishedAt: payload.published_at || null,
   }
 }
 
 /**
- * 'up-to-date' | 'update-available' | 'ahead' (newer test build) | 'unknown'
- * A CI/test build (e.g. 1.3.3-ci.5) of the same X.Y.Z as the release counts as up to date.
+ * 'up-to-date' | 'update-available' | 'ahead' | 'unknown'
+ * Builds of the same X.Y.Z are ordered by run number, and the official X.Y.Z comes after them all,
+ * as in scripts/newest-release.mjs.
  */
 export const getUpdateStatus = (installedVersion, latestRelease) => {
   if (!installedVersion || !latestRelease) return 'unknown'
-  const result = compareVersions(installedVersion, latestRelease.version)
+  let result = compareVersions(installedVersion, latestRelease.version)
   if (result === null) return 'unknown'
+  const [installed, latest] = [installedVersion, latestRelease.version].map(buildRank)
+  if (result === 0 && installed !== null && latest !== null && installed !== latest) result = installed > latest ? 1 : -1
   if (result < 0) return 'update-available'
   if (result > 0) return 'ahead'
   return 'up-to-date'
@@ -63,7 +81,7 @@ export const readCachedRelease = (storage = globalThis.localStorage) => {
     const raw = storage?.getItem(RELEASE_CACHE_KEY)
     if (!raw) return null
     const data = JSON.parse(raw)
-    const release = toStableRelease({ tag_name: data?.tag, html_url: data?.url, published_at: data?.publishedAt })
+    const release = toRelease({ tag_name: data?.tag, html_url: data?.url, published_at: data?.publishedAt })
     if (!release || !Number.isFinite(data?.fetchedAt)) return null
     return { ...release, fetchedAt: data.fetchedAt }
   } catch {
@@ -88,21 +106,15 @@ export class ReleaseLookupError extends Error {
   }
 }
 
-const newestStable = (payloads) => payloads.map(toStableRelease).filter(Boolean)
-  .sort((a, b) => compareVersions(b.version, a.version))[0] || null
-
-/**
- * Fetches the latest stable release. Throws ReleaseLookupError with a `kind`.
- * GitHub's "Latest" can be a CI build from main; then the release list has the stable one.
- */
+/** Fetches the release GitHub marks "Latest" in one request. Throws ReleaseLookupError with a `kind`. */
 export const fetchLatestRelease = async ({ fetchImpl = globalThis.fetch, timeoutMs = 8000, online = globalThis.navigator?.onLine ?? true } = {}) => {
   if (online === false) throw new ReleaseLookupError('offline', 'You are offline.')
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
-  const read = async (url) => {
+  try {
     let response
     try {
-      response = await fetchImpl(url, {
+      response = await fetchImpl(RELEASES_LATEST_URL, {
         headers: { Accept: 'application/vnd.github+json' },
         signal: controller.signal,
         cache: 'no-store',
@@ -115,23 +127,15 @@ export const fetchLatestRelease = async ({ fetchImpl = globalThis.fetch, timeout
       throw new ReleaseLookupError('rate-limited', 'GitHub is rate-limiting update checks.')
     }
     if (!response.ok) throw new ReleaseLookupError('http', `GitHub returned ${response.status}.`)
+    let payload
     try {
-      return await response.json()
+      payload = await response.json()
     } catch {
       throw new ReleaseLookupError('invalid', 'GitHub returned an unexpected response.')
     }
-  }
-  try {
-    const latest = toStableRelease(await read(RELEASES_LATEST_URL))
-    if (latest) return latest
-    for (let page = 1; page <= 10; page += 1) {
-      const releases = await read(`${RELEASES_LIST_URL}&page=${page}`)
-      if (!Array.isArray(releases)) break
-      const stable = newestStable(releases)
-      if (stable) return stable
-      if (releases.length < 100) break
-    }
-    throw new ReleaseLookupError('invalid', 'No stable release found.')
+    const release = toRelease(payload)
+    if (!release) throw new ReleaseLookupError('invalid', 'The latest release has an unexpected format.')
+    return release
   } finally {
     clearTimeout(timer)
   }

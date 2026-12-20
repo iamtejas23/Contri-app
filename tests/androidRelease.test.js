@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { config, readRepoFile, versionCodeFor, versionReferences } from '../scripts/android-tools.mjs'
 import { identityProblems } from '../scripts/verify-apk.mjs'
 import { latestStableRelease } from '../docs/release-data.js'
-import { toStableRelease } from '../src/lib/appVersion.js'
+import { toRelease } from '../src/lib/appVersion.js'
 
 const apk = (patch = {}) => ({
   packageId: config.packageId, versionName: '1.5.0', versionCode: 1005001, minSdk: config.minSdk, targetSdk: config.targetSdk,
@@ -155,5 +155,5 @@ test('old CI pre-releases are ignored by the website and the in-app version chec
   const stable = { tag_name: 'v1.4.3', prerelease: false, draft: false, published_at: '2026-12-16T01:37:45Z' }
   const ci = { tag_name: 'v1.4.4-ci.13', prerelease: true, draft: false, published_at: '2026-12-16T01:49:39Z' }
   assert.equal(latestStableRelease([ci, stable]).tag_name, 'v1.4.3')
-  assert.equal(toStableRelease({ ...ci, prerelease: false }), null)
+  assert.equal(toRelease({ ...ci, prerelease: false }), null)
 })

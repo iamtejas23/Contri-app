@@ -12,7 +12,8 @@ import {
 
 /**
  * Installed version comes from native app metadata (App.getInfo) on Android.
- * The latest stable release is cached; a fresh cache skips the network call.
+ * The latest release is cached; a fresh cache skips the network call unless the
+ * app was updated past it since.
  */
 export const useAppVersion = () => {
   const [installed, setInstalled] = useState(null) // { version, build } | null on web
@@ -20,18 +21,9 @@ export const useAppVersion = () => {
   const [loading, setLoading] = useState(() => !isCacheFresh(readCachedRelease()))
   const [error, setError] = useState(null) // ReleaseLookupError kind
 
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return undefined
-    let cancelled = false
-    CapacitorApp.getInfo()
-      .then((info) => { if (!cancelled) setInstalled({ version: info.version, build: info.build }) })
-      .catch(() => { if (!cancelled) setInstalled(null) })
-    return () => { cancelled = true }
-  }, [])
-
-  const check = useCallback(async ({ force = false } = {}) => {
+  const check = useCallback(async ({ force = false, installedVersion } = {}) => {
     const cached = readCachedRelease()
-    if (!force && isCacheFresh(cached)) {
+    if (!force && isCacheFresh(cached) && getUpdateStatus(installedVersion, cached) !== 'ahead') {
       setRelease(cached)
       setLoading(false)
       return
@@ -53,7 +45,13 @@ export const useAppVersion = () => {
 
   useEffect(() => {
     let active = true
-    const run = async () => { if (active) await check() }
+    const run = async () => {
+      let info = null
+      if (Capacitor.isNativePlatform()) info = await CapacitorApp.getInfo().catch(() => null)
+      if (!active) return
+      if (info) setInstalled({ version: info.version, build: info.build })
+      await check({ installedVersion: info?.version })
+    }
     run()
     return () => { active = false }
   }, [check])

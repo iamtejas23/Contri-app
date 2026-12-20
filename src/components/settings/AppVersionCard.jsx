@@ -46,7 +46,7 @@ export const AppVersionCard = () => {
               <SkeletonText align="end" className="mt-0.5 text-xs" width="w-24" />
             </>
           ) : (
-            <p className="mt-1 font-display text-xl font-semibold text-ink">{release?.tag || '—'}</p>
+            <p className="mt-1 font-display text-xl font-semibold text-ink">{release ? `v${release.version}` : '—'}</p>
           )}
           {release?.publishedAt ? <p className="mt-0.5 text-xs text-ink-2">{formatDate(release.publishedAt, 'dd MMM yyyy')}</p> : null}
         </div>
