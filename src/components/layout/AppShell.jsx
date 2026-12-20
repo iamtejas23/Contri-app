@@ -1,4 +1,4 @@
-import { Map, Settings2, UserCircle2 } from 'lucide-react'
+import { Map, Settings, UserRound } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 
@@ -13,8 +13,8 @@ import { NotificationCenter } from '../notifications/NotificationCenter'
 
 const navItems = [
   { to: '/', label: 'Trips', icon: Map },
-  { to: '/profile', label: 'Profile', icon: UserCircle2 },
-  { to: '/settings', label: 'Settings', icon: Settings2 },
+  { to: '/profile', label: 'Profile', icon: UserRound },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 const readMotionMs = (name, fallback) => {
@@ -62,12 +62,15 @@ export const AppShell = () => {
   return (
     <div className="min-h-dvh text-ink">
       {/* Top header */}
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 bg-canvas pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 py-2.5 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-4 sm:px-6 lg:px-8">
           <NavLink aria-label="contri home" className="flex min-w-0 items-center gap-2.5 rounded-xl" to="/">
-            <BrandMark className="h-8 w-8 rounded-lg" />
+            <BrandMark className="h-10 w-10 rounded-lg" />
             <div className="min-w-0">
-              <p className="font-display text-xl font-bold lowercase leading-none tracking-[-0.02em] text-ink">contri</p>
+              <p className="text-xl font-bold leading-none tracking-[-0.03em] text-ink">
+                {/* The dot on the last letter is the brand amber. */}
+                contr<span className="relative">ı<span className="absolute left-1/2 top-[0.12em] h-[0.2em] w-[0.2em] -translate-x-1/2 rounded-full bg-brand" /></span>
+              </p>
               <p className="mt-1 hidden whitespace-nowrap text-2xs font-medium leading-none text-ink-2 lg:block">
                 Travel together. Split together.
               </p>
@@ -96,20 +99,21 @@ export const AppShell = () => {
           </nav>
 
           {/* User section */}
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <div className="hidden min-w-0 max-w-[12rem] text-right md:block">
               <p className="truncate text-sm font-semibold leading-none text-ink">{displayName}</p>
               <p className="mt-1 truncate text-xs text-ink-2">{profile?.email || (user?.isAnonymous ? 'Guest account' : 'Traveler')}</p>
             </div>
             {user?.isAnonymous ? <Badge className="hidden sm:inline-flex" dot tone="amber">Guest</Badge> : null}
             <NotificationCenter currentUserPhotoURL={profile?.photoURL || user?.photoURL} uid={user?.uid} />
+            <span aria-hidden="true" className="h-6 w-px flex-none bg-line" />
             <NavLink
               aria-label={`Open profile for ${displayName}`}
               className="flex h-11 w-11 flex-none items-center justify-center rounded-full transition-colors hover:bg-inset"
               title="Open your profile"
               to="/profile"
             >
-              <Avatar name={displayName} size="sm" src={profile?.photoURL || user?.photoURL} uid={user?.uid} />
+              <Avatar name={displayName} size="md" src={profile?.photoURL || user?.photoURL} uid={user?.uid} />
             </NavLink>
           </div>
         </div>
@@ -124,11 +128,11 @@ export const AppShell = () => {
 
       {/* Mobile bottom nav */}
       <nav aria-label="Primary" ref={bottomNavRef} className="app-bottom-nav fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:hidden">
-        <div className="mx-auto flex max-w-md items-stretch justify-around pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1">
+        <div className="mx-auto flex max-w-md items-stretch justify-around pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1.5">
           {navItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
-              className="nav-pill flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pb-1 text-xs font-medium text-ink-2"
+              className="nav-pill flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 pb-1.5 text-xs font-medium text-ink-2"
               end={to === '/'}
               to={to}
             >

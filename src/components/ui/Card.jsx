@@ -14,7 +14,7 @@ export const Card = forwardRef(({ className, children, tone = 'default', as: Com
   <Component
     ref={ref}
     className={cn(
-      'min-w-0 rounded-xl',
+      'min-w-0 rounded-2xl',
       !hasOwnPadding(className) && 'p-4 sm:p-5',
       tone === 'inset' ? 'bg-inset/60' : 'border border-line bg-surface',
       className,

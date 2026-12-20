@@ -18,11 +18,11 @@ export const LoadingScreen = () => {
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return undefined
-    StatusBar.setBackgroundColor({ color: '#031a23' }).catch(() => {})
+    StatusBar.setBackgroundColor({ color: '#0a0b0e' }).catch(() => {})
     StatusBar.setStyle({ style: Style.Light }).catch(() => {})
     return () => {
       const isDark = resolveTheme(preference, window.matchMedia('(prefers-color-scheme: dark)').matches) === 'dark'
-      StatusBar.setBackgroundColor({ color: isDark ? '#0F1312' : '#F3F4F2' }).catch(() => {})
+      StatusBar.setBackgroundColor({ color: isDark ? '#0A0B0E' : '#F6F5F3' }).catch(() => {})
       StatusBar.setStyle({ style: isDark ? Style.Light : Style.Dark }).catch(() => {})
     }
   }, [preference])

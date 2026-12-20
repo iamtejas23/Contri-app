@@ -83,15 +83,13 @@ export const NotificationCenter = ({ uid, currentUserPhotoURL }) => {
       <button
         aria-expanded={open}
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
-        className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-inset hover:text-ink"
+        className="relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-inset"
         onClick={() => setOpen(true)}
         type="button"
       >
-        <Bell aria-hidden="true" className="h-5 w-5" />
+        <Bell aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
         {unreadCount > 0 ? (
-          <span aria-hidden="true" className="absolute -right-1 -top-1 min-w-5 rounded-full bg-debit px-1.5 py-0.5 text-center text-2xs font-bold leading-4 text-surface ring-2 ring-surface">
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
+          <span aria-hidden="true" className="absolute right-2.5 top-2 h-2.5 w-2.5 rounded-full bg-brand ring-2 ring-canvas" />
         ) : null}
       </button>
 

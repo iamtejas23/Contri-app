@@ -14,7 +14,7 @@ export const BudgetBar = ({ spent = 0, budget = 0, currency = 'INR' }) => {
 
   const percent = Math.round(ratio * 100)
   const nearLimit = !over && ratio >= 0.85
-  const barTone = over ? 'bg-debit' : nearLimit ? 'bg-warn' : 'bg-brand'
+  const barTone = over ? 'bg-debit' : nearLimit ? 'bg-warn' : 'bg-credit'
 
   return (
     <div className="rounded-xl border border-line bg-surface p-4">

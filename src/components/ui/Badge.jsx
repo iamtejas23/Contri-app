@@ -18,7 +18,7 @@ const tones = {
 export const Badge = ({ children, className, tone = 'default', dot = false }) => (
   <span
     className={cn(
-      'inline-flex min-w-0 items-center gap-1.5 rounded-sm px-2 py-0.5 text-2xs font-semibold',
+      'inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-2xs font-semibold',
       tones[tone] ?? tones.default,
       className,
     )}

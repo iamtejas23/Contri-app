@@ -1,4 +1,4 @@
-import { Link2, Map, Plus, Search } from 'lucide-react'
+import { Link2, Map, Plus, Search, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
@@ -14,11 +14,21 @@ import { Button } from '../components/ui/Button'
 import { Presence } from '../components/ui/presence'
 import { staggerStyle } from '../components/ui/listMotion'
 import { EmptyState } from '../components/ui/EmptyState'
-import { fieldClassName } from '../components/ui/Input'
 import { SkeletonField, SkeletonText } from '../components/ui/Skeleton'
 import { TripCardsSkeleton } from '../components/skeletons/TripCardSkeleton'
 import { TripCard } from '../components/trips/TripCard'
 import { TripFormModal } from '../components/trips/TripFormModal'
+
+/** Faint contour lines behind the greeting, like a trail map. */
+const TrailLines = () => (
+  <svg aria-hidden="true" className="pointer-events-none absolute -right-4 -top-5 h-28 w-56 text-brand opacity-25" fill="none" stroke="currentColor" strokeDasharray="1.5 3" viewBox="0 0 224 112">
+    <path d="M224 14c-22-10-40 6-58 2s-30-10-44 0-4 26-22 32-40 2-54 14-24 22-40 20" />
+    <path d="M224 30c-18-8-34 6-52 4s-28-8-38 2 0 22-18 30-36 4-48 14-18 20-34 20" />
+    <path d="M224 46c-16-6-30 6-46 5s-24-6-32 3 2 18-14 26-32 6-42 14-14 14-22 14" />
+    <path d="M224 62c-14-5-26 5-40 4s-20-3-26 4 0 14-12 21-24 6-32 13" />
+    <path d="M224 78c-12-4-22 4-34 4s-15 0-20 5-2 10-12 15" />
+  </svg>
+)
 
 export const HomePage = () => {
   const navigate = useNavigate()
@@ -61,64 +71,79 @@ export const HomePage = () => {
   const firstName = getDisplayName(profile || user).split(' ')[0]
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-3">
-      <h1 className="truncate font-display text-xl font-semibold text-ink">Welcome back, {firstName}</h1>
+    <div className="space-y-6 sm:space-y-8">
+      <div className="space-y-4">
+        <div className="relative -mt-2 sm:mt-0">
+          <TrailLines />
+          <h1 className="relative min-w-0 text-2xl font-bold tracking-[-0.02em] text-ink">
+            <span className="block text-lg font-normal tracking-normal text-ink-2">Welcome back,</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate">{firstName}</span>
+              <span aria-hidden="true">👋</span>
+            </span>
+          </h1>
+        </div>
 
-      {/* Brand block: the one place the petrol panel appears on Home. */}
-      <section className="overflow-hidden rounded-xl bg-panel text-white">
-        <div className="px-5 py-6 sm:px-8 sm:py-8">
-          <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl">
-            Trip khatam.<br />
-            <span className="text-panel-ink/75">Hisab bhi khatam.</span>
-          </h2>
-          <p className="mt-3 max-w-xl text-[0.9375rem] leading-relaxed text-panel-ink/85">
-            Log diesel, toll, food, and hotel as they happen. See who owes whom,
-            pay with UPI, and send the hisab on WhatsApp.
-          </p>
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-            <Button onClick={() => setShowCreateModal(true)} size="lg" type="button" variant="white">
-              <Plus aria-hidden="true" className="h-4 w-4" />
+        {/* Brand block: the one illustrated surface on Home. */}
+        <section className="trip-hero text-white">
+          <div className="trip-hero__scene px-[1.125rem] pb-[8.75rem] pt-5 sm:px-8 sm:pb-12 sm:pt-8">
+            <img alt="" className="trip-hero__art" decoding="async" fetchPriority="high" height="730" src="/images/trip-hero.webp" width="777" />
+            <h2 className="relative w-fit text-[1.625rem] font-bold leading-[1.15] tracking-[-0.02em] text-white sm:text-3xl">
+              Trip khatam.<br />
+              <span className="text-[#F7991F]">Hisab bhi khatam.</span>
+              <svg aria-hidden="true" className="absolute -right-4 top-1 h-6 w-7" fill="none" stroke="#F7991F" strokeLinecap="round" strokeWidth="3" viewBox="0 0 28 24">
+                <path d="M4 3 5 12M17 5l-5 8M25 14l-7 4" />
+              </svg>
+            </h2>
+            <p className="mt-2.5 max-w-[18.5rem] text-[0.8125rem] leading-[1.4] text-white/90 sm:max-w-sm sm:text-base sm:leading-relaxed">
+              Log diesel, toll, food, and hotel as they happen. See who owes whom,
+              pay with UPI, and send the hisab on WhatsApp.
+            </p>
+          </div>
+          <div className="relative -mt-4 grid grid-cols-2 gap-2 px-3.5 pb-3.5 sm:flex sm:flex-wrap sm:gap-3 sm:px-8">
+            <Button onClick={() => setShowCreateModal(true)} type="button" variant="white">
+              <Plus aria-hidden="true" />
               Create trip
             </Button>
             <Button
-              className="border border-white/40 text-white hover:bg-white/10 hover:text-white active:bg-white/15"
+              className="border border-white/25 bg-[#1B1F26] text-white hover:bg-[#262B33] active:bg-[#30353E]"
               onClick={() => navigate('/join')}
-              size="lg"
               type="button"
-              variant="ghost"
+              variant="plain"
             >
-              <Link2 aria-hidden="true" className="h-4 w-4" />
+              <Link2 aria-hidden="true" />
               Join trip
             </Button>
           </div>
           {loading ? (
-            <SkeletonText className="mt-5 text-sm" panel width="w-36" />
+            <SkeletonText className="px-5 pb-4 text-sm sm:px-8 sm:pb-6" panel width="w-36" />
           ) : !online && !trips.length ? null : (
-            <p className="mt-5 text-sm text-panel-ink/75">
-              <span className="money font-semibold text-white">{stats.tripCount}</span> {stats.tripCount === 1 ? 'trip' : 'trips'}
-              <span aria-hidden="true"> · </span>
-              <span className="money font-semibold text-white">{stats.memberCount}</span> {stats.memberCount === 1 ? 'traveler' : 'travelers'}
+            <p className="flex items-center gap-2 px-5 pb-4 text-sm text-panel-ink/75 sm:px-8 sm:pb-6">
+              <Users aria-hidden="true" className="h-4 w-4 flex-none" />
+              <span>
+                <span className="money font-semibold text-white">{stats.tripCount}</span> {stats.tripCount === 1 ? 'trip' : 'trips'}
+                <span aria-hidden="true" className="px-1.5">•</span>
+                <span className="money font-semibold text-white">{stats.memberCount}</span> {stats.memberCount === 1 ? 'traveler' : 'travelers'}
+              </span>
             </p>
           )}
-        </div>
-      </section>
+        </section>
       </div>
 
       {/* Trips */}
       <section aria-labelledby="home-trips-heading">
-        <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
-          <h2 className="font-display text-xl font-semibold text-ink" id="home-trips-heading">
+        <div className="mb-3.5 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-end sm:justify-between">
+          <h2 className="text-xl font-bold tracking-[-0.02em] text-ink" id="home-trips-heading">
             Open a hisab
           </h2>
           <div className="flex w-full items-center gap-2 sm:w-auto">
             {waiting ? <SkeletonField className="min-w-0 flex-1 sm:w-56 sm:flex-none" /> : null}
             {trips.length > 0 && (
               <div className="relative min-w-0 flex-1 sm:flex-none">
-                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-ink-2" />
                 <input
                   aria-label="Search trips"
-                  className={`${fieldClassName} min-h-11 py-2 pl-9 sm:w-56`}
+                  className="h-12 w-full min-w-0 rounded-xl border border-line bg-surface pl-11 pr-3 text-base text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-3 focus:border-brand focus:ring-2 focus:ring-brand/25 sm:w-64"
                   enterKeyHint="search"
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search trips…"
@@ -127,12 +152,12 @@ export const HomePage = () => {
                 />
               </div>
             )}
-            <Button className="hidden sm:inline-flex" onClick={() => navigate('/join')} size="sm" type="button" variant="secondary">
+            <Button className="hidden sm:inline-flex" onClick={() => navigate('/join')} type="button" variant="secondary">
               <Link2 aria-hidden="true" className="h-4 w-4" />
               Join trip
             </Button>
-            <Button className="h-11 flex-shrink-0" onClick={() => setShowCreateModal(true)} size="sm" type="button">
-              <Plus aria-hidden="true" className="h-4 w-4" />
+            <Button className="flex-shrink-0" onClick={() => setShowCreateModal(true)} type="button">
+              <Plus aria-hidden="true" />
               New trip
             </Button>
           </div>

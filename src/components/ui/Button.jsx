@@ -2,7 +2,7 @@ import { LoaderCircle } from 'lucide-react'
 
 import { cn } from '../../lib/utils'
 
-// One shape (12px radius), flat fills, a single petrol accent. Pressed state is a
+// One shape (16px radius), flat fills, a single amber accent. Pressed state is a
 // darker fill, not a scale bounce.
 const variants = {
   primary: 'bg-brand text-on-brand hover:bg-brand/90 active:bg-brand/80',
@@ -12,7 +12,8 @@ const variants = {
   danger: 'bg-debit text-surface hover:bg-debit/90 active:bg-debit/80',
   'danger-ghost': 'text-debit hover:bg-debit-tint active:bg-debit/15',
   'danger-outline': 'border border-debit/30 bg-surface text-debit hover:bg-debit-tint active:bg-debit/15',
-  white: 'bg-white text-[#0B4551] hover:bg-white/90 active:bg-white/80', // on dark panels only
+  plain: '', // the caller brings its own fill, on dark panels
+  white: 'bg-white text-[#141518] hover:bg-white/90 active:bg-white/80', // on dark panels only
 }
 
 const sizes = {

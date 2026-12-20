@@ -13,7 +13,7 @@ import App from './App.jsx'
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('native-app')
   StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {})
-  StatusBar.setBackgroundColor({ color: '#F3F4F2' }).catch(() => {})
+  StatusBar.setBackgroundColor({ color: '#F6F5F3' }).catch(() => {})
   StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
 }
 

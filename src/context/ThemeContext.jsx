@@ -21,7 +21,7 @@ export const ThemeProvider = ({ children }) => {
       document.documentElement.style.colorScheme = resolved
 
       if (Capacitor.isNativePlatform()) {
-        const backgroundColor = resolved === 'dark' ? '#0F1312' : '#F3F4F2' // matches --c-canvas
+        const backgroundColor = resolved === 'dark' ? '#0A0B0E' : '#F6F5F3' // matches --c-canvas
         StatusBar.setBackgroundColor({ color: backgroundColor }).catch(() => {})
         StatusBar.setStyle({ style: resolved === 'dark' ? Style.Light : Style.Dark }).catch(() => {})
       }

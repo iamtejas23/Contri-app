@@ -3,8 +3,8 @@ import { Users } from 'lucide-react'
 import { MemberAvatar } from '../ui/MemberAvatar'
 
 const sizeClasses = {
-  compact: { avatar: 'h-6 w-6', stack: '-space-x-2', badge: 'h-6 w-6 text-2xs', text: 'text-xs' },
-  regular: { avatar: 'h-9 w-9', stack: '-space-x-2.5', badge: 'h-9 w-9 text-2xs', text: 'text-sm' },
+  compact: { avatar: 'h-7 w-7', stack: '-space-x-1', badge: 'h-7 w-7 text-2xs', text: 'text-xs' },
+  regular: { avatar: 'h-9 w-9', stack: '-space-x-1.5', badge: 'h-9 w-9 text-2xs', text: 'text-sm' },
 }
 
 export const TripMembersIndicator = ({ members = [], maxVisible = 3, size = 'compact', className = '' }) => {

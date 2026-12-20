@@ -206,7 +206,7 @@ export const TripFormModal = ({
           </div>
         </div>
 
-        <div className="sticky bottom-0 -mx-4 flex justify-end gap-3 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6">
+        <div className="sticky -bottom-4 -mx-4 -mb-4 flex justify-end gap-3 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-bottom-5 sm:-mx-6 sm:-mb-5 sm:px-6">
           <Button onClick={onClose} type="button" variant="secondary">
             Cancel
           </Button>

@@ -1,5 +1,5 @@
 /**
- * Contri "Carbon copy" tokens. Every colour is a CSS variable defined in
+ * Contri tokens. Every colour is a CSS variable defined in
  * src/index.css (light on :root, dark on html[data-theme='dark']), stored as an
  * RGB triplet so Tailwind opacity modifiers (bg-brand/10) keep working.
  */
@@ -25,9 +25,11 @@ export default {
         // Always-dark brand block (hero panels) in both themes.
         panel: { DEFAULT: token('panel'), ink: token('panel-ink') },
       },
+      // Amber fills stay bright in both themes; amber text needs a darker ink on light surfaces.
+      backgroundColor: { brand: { DEFAULT: token('brand-fill'), tint: token('brand-tint') } },
       fontFamily: {
-        sans: ['Roboto', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
-        display: ['"Anek Latin"', 'Roboto', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'Roboto', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+        display: ['Inter', 'Roboto', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         // Fixed product scale (rem so it follows the Android font-size setting).
@@ -44,12 +46,12 @@ export default {
       borderRadius: {
         sm: '0.375rem', // 6 — badges, chips
         DEFAULT: '0.75rem',
-        md: '0.75rem', // 12 — controls, lists
+        md: '0.75rem', // 12 — small controls
         lg: '0.75rem',
-        xl: '0.75rem',
-        '2xl': '0.75rem',
-        '3xl': '1.25rem', // 20 — sheets, dialogs
-        sheet: '1.25rem',
+        xl: '1rem', // 16 — buttons, fields
+        '2xl': '1.375rem', // 22 — cards
+        '3xl': '1.5rem', // 24 — sheets, dialogs
+        sheet: '1.5rem',
       },
       boxShadow: {
         // Level 2 only: things that float over content.
